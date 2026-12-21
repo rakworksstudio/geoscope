@@ -71,6 +71,38 @@ export function buildScorecard({ snap, brand, insights, matrix }) {
   };
 }
 
+/** Keep Hangul readable in a shared URL (no %EC%8B%A0…), encode only URL-unsafe characters. */
+function readableParam(value) {
+  return Array.from(String(value ?? ''))
+    .map((ch) => (/[A-Za-z0-9\-._~\uAC00-\uD7A3\u3131-\u318E]/.test(ch) ? ch : encodeURIComponent(ch)))
+    .join('');
+}
+
+/**
+ * 성적표 공유 링크.
+ * localhost/127.0.0.1(또는 파일)에서는 127.0.0.1 주소를 공유하지 않고 GenRank.com의
+ * 공식 카테고리 페이지로 연결합니다. 배포 도메인에서는 현재 배포 경로 + 해시 라우트를 쓰고,
+ * brand 파라미터의 한글은 percent-encoding 없이 그대로 남깁니다.
+ */
+export function buildShareLink(snap, brand, loc = typeof window !== 'undefined' ? window.location : null) {
+  const key = snap?.key || snap?.category?.key;
+  if (!key) return '';
+  const sourceUrl = `https://www.genrank.com/ko-kr/c/${encodeURIComponent(key)}`;
+  if (!loc || !loc.hostname) return sourceUrl;
+  const host = String(loc.hostname || '').toLowerCase();
+  const isLocal =
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '::1' ||
+    host === '[::1]' ||
+    host.endsWith('.local') ||
+    loc.protocol === 'file:';
+  if (isLocal) return sourceUrl;
+  const brandSlug = brand?.slug ? readableParam(brand.slug) : '';
+  const qs = `tab=brand${brandSlug ? `&brand=${brandSlug}` : ''}`;
+  return `${loc.origin}${loc.pathname || '/'}#/c/${encodeURIComponent(key)}?${qs}`;
+}
+
 /** "요약 링크/텍스트 복사"용 텍스트 */
 export function scorecardSummaryText(card, link) {
   if (!card) return '';
@@ -284,19 +316,16 @@ export function drawScorecard(canvas, card) {
     ctx.fillText(ellipsize(ctx, val, aiW - 48), x + 24, aiY + 54);
   });
 
-  // 푸터: 측정 주 · 출처 · GeoScope 워터마크
+  // 푸터: 측정 주 · 출처 · GeoScope 워터마크 (한 줄 정렬, 하단 여백 확보)
   ctx.textAlign = 'left';
   ctx.fillStyle = '#cbd5e1';
   ctx.font = `600 22px ${FONT_STACK}`;
-  ctx.fillText(`측정 주 ${card.week} · 방법론 v${card.methodologyVersion} · 출처: GenRank.com`, 80, 598);
+  ctx.fillText(`측정 주 ${card.week} · 방법론 v${card.methodologyVersion} · 출처: GenRank.com`, 80, 596);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(224,231,255,0.85)';
+  ctx.fillStyle = 'rgba(224,231,255,0.88)';
   ctx.font = `800 26px ${FONT_STACK}`;
-  ctx.fillText('GeoScope', W - 80, 597);
-  ctx.fillStyle = 'rgba(165,180,252,0.75)';
-  ctx.font = `600 15px ${FONT_STACK}`;
-  ctx.fillText('GenRank.com 데이터 기반 독립 대시보드', W - 80, 620);
+  ctx.fillText('GeoScope', W - 80, 596);
 
   return true;
 }

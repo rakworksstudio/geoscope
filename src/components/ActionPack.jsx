@@ -135,23 +135,27 @@ export function ReportSheet({ report }) {
 }
 
 /**
- * 실전 액션팩 패널 — brand report tab. The rendered one-page report is the main content;
- * copy / .md download / print(–PDF) / PNG scorecard live in the action toolbar above it
- * (see BrandTab). DOM keeps the `data-actionpack` structure so the print stylesheet can
- * isolate `.report-sheet` on one A4 page.
+ * 실전 액션팩 패널 — brand report tab. 기본 접이식(<details>)으로 두어 상단 요약·성적표와
+ * 같은 수치가 한 화면에 세 번 반복되지 않게 합니다. 펼치면 렌더링된 원페이지 보고서가
+ * 그대로 인쇄·PDF가 되고, DOM은 실행 시 `body.printing-report` 스타일로 `.report-sheet`만
+ * A4 한 장에 격리됩니다.
  */
-export default function ActionPack({ pack = null, scope = 'brand' }) {
+export default function ActionPack({ pack = null, scope = 'brand', open = false }) {
   if (!pack) return null;
   return (
-    <section className="panel ap-panel" data-actionpack="1" data-actionpack-scope={scope} data-actionpack-ready={pack ? '1' : '0'}>
-      <div className="ap-head">
-        <div>
-          <h3 className="panel-title">원페이지 보고서 미리보기 · 실전 액션팩</h3>
-          <p className="panel-sub">
-            지금 화면의 렌더링된 보고서가 그대로 인쇄·PDF가 됩니다. 상단 툴바에서 글 초안 복사(Markdown)·.md 다운로드·PDF 인쇄를 실행하세요.
-          </p>
-        </div>
-      </div>
+    <details
+      className="fold ap-panel ap-fold"
+      data-actionpack="1"
+      data-actionpack-scope={scope}
+      data-actionpack-ready={pack ? '1' : '0'}
+      open={open || undefined}
+    >
+      <summary>
+        <span className="fold-title">원페이지 보고서 미리보기 · 실전 액션팩</span>
+        <span className="fold-hint">
+          출처 TOP 3 · 제목 후보 {pack.titleCandidates.length}개 · 체크리스트 {pack.checklist.length}항목 · 인쇄/PDF 1장
+        </span>
+      </summary>
       <div className="ap-body">
         <p className="ap-disclaimer" data-ap-disclaimer="1">
           {pack.disclaimer}
@@ -171,6 +175,6 @@ export default function ActionPack({ pack = null, scope = 'brand' }) {
           </span>
         </div>
       </div>
-    </section>
+    </details>
   );
 }

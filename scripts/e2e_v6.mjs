@@ -27,7 +27,7 @@ import {
 } from '../src/lib/metrics.js';
 import { buildGlobalGap } from '../src/lib/globalCompare.js';
 import { buildActionPack } from '../src/lib/actionPack.js';
-import { buildScorecard, scorecardSummaryText } from '../src/lib/scorecard.js';
+import { buildScorecard, scorecardSummaryText, buildShareLink } from '../src/lib/scorecard.js';
 import { cleanAnswer, excerptOf, categoryEvidence, verdictMeta, questionUrl } from '../src/lib/questions.js';
 import { fmtPct, fmtPp, fmtInt } from '../src/lib/format.js';
 
@@ -112,7 +112,10 @@ const ccBrand1 = findBrand({ snap: ccSnap, ...ccA }, BRAND1);
 const ccBrand1Ins = brandInsights({ matrix: ccA.matrix, graph: ccA.graph, brand: ccBrand1 });
 const ccPack = buildActionPack({ snap: ccSnap, matrix: ccA.matrix, citations: ccA.citations, brand: ccBrand, insights: ccBrandIns });
 const ccCard = buildScorecard({ snap: ccSnap, brand: ccBrand, insights: ccBrandIns, matrix: ccA.matrix });
-const LINK = `${BASE_URL.origin}${BASE_URL.pathname}#/c/${CC}?tab=brand&brand=${encodeURIComponent(BRAND)}`;
+const ccInfo = readJson(path.join(DATA, 'index.json')).categories.find((c) => c.key === CC);
+const LOCAL_LOC = { hostname: BASE_URL.hostname, protocol: BASE_URL.protocol, origin: BASE_URL.origin, pathname: BASE_URL.pathname };
+const LINK = buildShareLink(ccSnap, ccBrand, LOCAL_LOC);
+const PROD_LINK = buildShareLink(ccSnap, ccBrand, { hostname: 'demo.github.io', protocol: 'https:', origin: 'https://demo.github.io', pathname: '/genrank-contest/' });
 const ccSummaryText = scorecardSummaryText(ccCard, LINK);
 const ccEvidence = categoryEvidence(ccQ);
 
@@ -278,8 +281,19 @@ const report = {};
   await page.waitForSelector('[data-section="global-gap"]');
   await page.waitForFunction(() => document.querySelector('[data-section="global-gap"]')?.dataset.globalStatus === 'ready');
   await page.waitForSelector('[data-qdrill]');
-  await page.waitForTimeout(250);
+  await page.waitForSelector('[data-section="flow-pipeline"] [data-flow-node="root"]');
+  await page.waitForFunction(() => document.querySelector('[data-flow-canvas]')?.dataset.flowMeasured === '1', null, { timeout: 5000 });
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: path.join(SHOTS, 'v6-diag-desktop-top.png') });
+  await page.screenshot({ path: path.join(SHOTS, 'v6-diag-desktop-full.png'), fullPage: true });
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-section="flow-pipeline"]');
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 14, behavior: 'instant' });
+  });
+  await page.waitForTimeout(200);
   await page.screenshot({ path: path.join(SHOTS, 'v6-diag-desktop.png') });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForTimeout(100);
 
   // --- 3 tabs only ---
   const tabIds = await page.locator('.tab-btn').evaluateAll((els) => els.map((e) => e.dataset.tab));
@@ -304,13 +318,118 @@ const report = {};
   check(`diag: 출처 쏠림 ${fmtInt(ccA.citations.hhi)} · ${ccA.citations.hhiLevel.text}`, hhiText.includes(fmtInt(ccA.citations.hhi)) && hhiText.includes(ccA.citations.hhiLevel.text), hhiText);
   check('diag: 1위 도메인·점유율·상위 3곳 점유율', hhiText.includes(d0.domain) && hhiText.includes(fmtPct(ccA.citations.top1Share, 1)) && hhiText.includes(fmtPct(ccA.citations.top3Share, 1)), hhiText);
   const diagTxt = norm(await page.locator('[data-insight="diagnosis"] p').innerText());
-  const rxTxt = norm(await page.locator('[data-insight="prescription"] p').innerText());
   check('diag: 결론 = summaryInsights.diagnosis 일치', diagTxt === norm(ccInsights.diagnosis), diagTxt);
-  check('diag: 오늘 할 일 = summaryInsights.prescription 일치', rxTxt === norm(ccInsights.prescription), rxTxt);
-  check('diag: 결론·오늘 할 일 길이 300자 이내', diagTxt.length <= 300 && rxTxt.length <= 300, `${diagTxt.length}/${rxTxt.length}`);
-  check('diag: 결론/처방의 도메인은 .dom(nowrap)으로 감쌈', (await page.locator('[data-insight="diagnosis"] .dom, [data-insight="prescription"] .dom').count()) > 0);
+  check('diag: 결론 300자 이내', diagTxt.length <= 300, `${diagTxt.length}`);
+  check('diag: 옛 처방 박스 제거(파이프라인 Stage 4로 통합)', (await page.locator('[data-insight="prescription"]').count()) === 0);
+  check('diag: 결론/파이프라인 액션의 도메인은 .dom(nowrap)으로 감쌈', (await page.locator('[data-insight="diagnosis"] .dom, [data-flow-node="action"] .dom').count()) > 0);
   const qdrills = await page.locator('[data-qdrill]').count();
   check('diag: 원문 대질 질문 바로가기 = 질문 4개', qdrills === ccQ.questions.length, qdrills);
+
+  // --- n8n-style interactive node flow ---
+  const flow = page.locator('[data-section="flow-pipeline"]');
+  check('flow: 파이프라인 섹션·도트 그리드 캔버스 존재', (await flow.count()) === 1 && (await flow.locator('[data-flow-canvas]').count()) === 1 && (await flow.locator('[data-flow-canvas]').getAttribute('data-flow-layout')) === 'horizontal');
+  const canvasBg = await flow.locator('[data-flow-canvas]').evaluate((el) => getComputedStyle(el).backgroundImage);
+  check('flow: 캔버스 배경 = 도트 그리드(radial-gradient)', canvasBg.includes('radial-gradient'), canvasBg);
+  const flowNodeKinds = await flow.locator('[data-flow-node]').evaluateAll((els) => els.map((e) => e.dataset.flowNode));
+  const expFlowNodes = ['root', ...ccA.matrix.surfaces.map((_, i) => `ai-${i}`), ...ccA.citations.domains.slice(0, 3).map((_, j) => `source-${j}`), 'action'];
+  check('flow: 노드 11개 (질문 1 + AI 6 + 출처 3 + 액션 1)', flowNodeKinds.join('|') === expFlowNodes.join('|'), JSON.stringify(flowNodeKinds));
+  check('flow: 노드 좌·우(모바일 상·하) 입출력 포트 22개', (await flow.locator('[data-port]').count()) === 22);
+  check('flow: 모든 노드에 컬러바·아이콘·상태 표시등', (await flow.locator('[data-flow-node] .flow-node-bar').count()) === 11 && (await flow.locator('[data-flow-node] .flow-node-icon').count()) === 11 && (await flow.locator('[data-flow-node] .flow-status').count()) === 11);
+
+  const edgeInfo = await flow.locator('[data-flow-edge]').evaluateAll((els) =>
+    els.map((e) => ({ id: e.dataset.flowEdge, kind: e.dataset.flowKind, from: e.dataset.from, to: e.dataset.to, d: e.getAttribute('d') || '', w: parseFloat(e.getAttribute('stroke-width')), op: parseFloat(e.getAttribute('stroke-opacity')) })),
+  );
+  const top3Domains = ccA.citations.domains.slice(0, 3);
+  const expCiteEdges = top3Domains.reduce((n, d) => n + ccA.matrix.surfaces.filter((s) => (d.by_model || []).some((b) => b.model_id === s.model_id && b.responses > 0)).length, 0);
+  check('flow: 베지어 엣지 = 질문→AI 6 + AI→출처 인용 + 출처→액션 3', edgeInfo.length === 6 + expCiteEdges + 3 && edgeInfo.filter((e) => e.kind === 'cite').length === expCiteEdges && edgeInfo.filter((e) => e.kind === 'act').length === 3, JSON.stringify({ total: edgeInfo.length, exp: 6 + expCiteEdges + 3 }));
+  check('flow: 모든 엣지에 베지어 경로(M·C) 존재', edgeInfo.every((e) => e.d.includes('M') && e.d.includes('C')) && edgeInfo.every((e) => e.d.length > 20));
+  const citeWidths = edgeInfo.filter((e) => e.kind === 'cite').map((e) => e.w.toFixed(2));
+  const citeOps = edgeInfo.filter((e) => e.kind === 'cite').map((e) => e.op.toFixed(2));
+  check('flow: AI→출처 엣지 굵기·투명도가 인용 비중에 따라 다름', new Set(citeWidths).size > 1 && new Set(citeOps).size > 1, JSON.stringify({ widths: [...new Set(citeWidths)], ops: [...new Set(citeOps)] }));
+  const portGeom = await flow.evaluate((root) => {
+    const canvas = root.querySelector('[data-flow-canvas]');
+    const cr = canvas.getBoundingClientRect();
+    const ports = {};
+    root.querySelectorAll('[data-port]').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      ports[el.dataset.port] = { x: r.left + r.width / 2 - cr.left, y: r.top + r.height / 2 - cr.top };
+    });
+    const bad = [];
+    let checked = 0;
+    root.querySelectorAll('[data-flow-edge]').forEach((el) => {
+      const nums = (el.getAttribute('d') || '').match(/-?\d+(?:\.\d+)?/g)?.map(Number) || [];
+      const from = ports[el.dataset.from];
+      const to = ports[el.dataset.to];
+      if (!from || !to || nums.length < 8) {
+        bad.push(el.dataset.flowEdge);
+        return;
+      }
+      checked += 1;
+      const s = Math.hypot(nums[0] - from.x, nums[1] - from.y);
+      const e = Math.hypot(nums[nums.length - 2] - to.x, nums[nums.length - 1] - to.y);
+      if (s > 1.5 || e > 1.5) bad.push(`${el.dataset.flowEdge}:${s.toFixed(1)}/${e.toFixed(1)}`);
+    });
+    return { bad, checked };
+  });
+  check('flow: 모든 베지어 커브가 포트 중심에서 출발해 포트 중심에 꽂힘', portGeom.checked === edgeInfo.length && portGeom.bad.length === 0, JSON.stringify(portGeom.bad));
+
+  const rootTxt = norm(await flow.locator('[data-flow-node="root"]').innerText());
+  check('flow: 질문 노드 = 카테고리명·측정 주·질문 수·합의도 배지', rootTxt.includes(ccSnap.name_ko) && rootTxt.includes(WEEK) && rootTxt.includes(`질문 ${fmtInt(ccInfo.questions)}개`) && rootTxt.includes(`${Math.round(ccA.matrix.consensus)}/100`), rootTxt);
+  for (let i = 0; i < ccA.matrix.perSurface.length; i += 1) {
+    const ps = ccA.matrix.perSurface[i];
+    const node = flow.locator(`[data-flow-node="ai-${i}"]`);
+    const txt = norm(await node.innerText());
+    const cited = ccA.citations.perModelTop[i].totalResponses;
+    check(
+      `flow: AI 노드 ${i + 1} ${ps.surface.short} = 이름·1위 브랜드·인용 건수·상태 점`,
+      txt.includes(ps.surface.short) && txt.includes(`1위 ${ps.leader.name}`) && txt.includes(`인용 ${fmtInt(cited)}건`) && (await node.locator('.flow-status').count()) === 1,
+      txt,
+    );
+  }
+  for (let j = 0; j < top3Domains.length; j += 1) {
+    const d = top3Domains[j];
+    const node = flow.locator(`[data-flow-node="source-${j}"]`);
+    const txt = norm(await node.innerText());
+    check(
+      `flow: 출처 노드 ${j + 1} ${d.domain} = 도메인(.dom)·점유율·AI N/6곳 배지·유형 태그`,
+      txt.includes(d.domain) && txt.includes(fmtPct(d.share, 1)) && txt.includes(`AI ${d.citeModels}/${ccA.matrix.n}곳 인용`) && txt.includes(typeLabel(d.type)) && (await node.locator('.flow-domain.dom').count()) === 1,
+      txt,
+    );
+  }
+  const expActionDomain = (ccInsights.prescription.match(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/i) || [top3Domains[0].domain])[0];
+  const actionTxt = norm(await flow.locator('[data-flow-node="action"]').innerText());
+  check('flow: 액션 노드 = 최우선 공략 도메인·실행 액션 1줄·브랜드 리포트 버튼', actionTxt.includes(expActionDomain) && actionTxt.includes(norm(ccInsights.prescription.split('. ')[0])) && actionTxt.includes('내 브랜드 리포트 보기 →') && (await flow.locator('[data-flow-action-btn]').count()) === 1, actionTxt);
+
+  // source click → highlights connected AI nodes + edges only
+  const d0src = top3Domains[0];
+  const d0Ais = ccA.matrix.surfaces.map((s, i) => ({ i, bm: (d0src.by_model || []).find((b) => b.model_id === s.model_id) })).filter((x) => (x.bm?.responses || 0) > 0).map((x) => x.i);
+  const expSource0Edges = [...d0Ais.map((i) => `ai-${i}-src-0`), 'src-0-act', ...d0Ais.map((i) => `root-ai-${i}`)].sort();
+  await flow.locator('[data-flow-node="source-0"]').click();
+  await page.waitForTimeout(200);
+  const activeEdges0 = await flow.locator('[data-flow-edge].is-active').evaluateAll((els) => els.map((e) => e.dataset.flowEdge).sort());
+  check('flow: 출처 클릭 → 연결된 인용 엣지·AI만 하이라이트', activeEdges0.join('|') === expSource0Edges.join('|'), `${activeEdges0.join('|')} vs ${expSource0Edges.join('|')}`);
+  check('flow: 출처 클릭 → 선택 노드 active·비연결 노드 dim·상세 갱신', (await flow.locator('[data-flow-node="source-0"]').getAttribute('data-flow-state')) === 'active' && (await flow.locator('[data-flow-node].is-dim').count()) > 0 && (await flow.locator('[data-flow-detail]').getAttribute('data-flow-active')) === 'source-0' && norm(await flow.locator('[data-flow-detail]').innerText()).includes(d0src.domain));
+  check('flow: 활성 엣지 = 컬러 점선 흐름 애니메이션', await flow.locator('[data-flow-edge].is-active').first().evaluate((el) => { const cs = getComputedStyle(el); return cs.strokeDasharray !== 'none' && cs.animationName === 'flow-dash'; }));
+  // AI click → root + cited sources highlighted
+  await flow.locator('[data-flow-node="ai-0"]').click();
+  await page.waitForTimeout(200);
+  const expAi0Edges = ['root-ai-0', ...top3Domains.map((d, j) => ({ d, j })).filter(({ d }) => (d.by_model || []).some((b) => b.model_id === ccA.matrix.surfaces[0].model_id && b.responses > 0)).map(({ j }) => `ai-0-src-${j}`)].sort();
+  const activeEdgesAi = await flow.locator('[data-flow-edge].is-active').evaluateAll((els) => els.map((e) => e.dataset.flowEdge).sort());
+  check('flow: AI 클릭 → 질문·인용 출처 엣지 하이라이트', activeEdgesAi.join('|') === expAi0Edges.join('|'), `${activeEdgesAi.join('|')} vs ${expAi0Edges.join('|')}`);
+  check('flow: AI 클릭 → 상세·AI 원문 대질 링크', (await flow.locator('[data-flow-detail]').getAttribute('data-flow-active')) === 'ai-0' && norm(await flow.locator('[data-flow-detail]').innerText()).includes(ccA.matrix.perSurface[0].leader.name) && (await flow.locator('[data-flow-detail] a[href*="tab=duel"]').count()) === 1);
+  // click again → unpin, then leave hover → no highlight
+  await flow.locator('[data-flow-node="ai-0"]').click();
+  await page.waitForTimeout(120);
+  await flow.locator('.flow-head').hover();
+  await page.waitForTimeout(150);
+  check('flow: 같은 노드 다시 클릭 → 선택 해제(흐림 0)', (await flow.locator('[data-flow-node].is-dim').count()) === 0 && (await flow.locator('[data-flow-edge].is-active').count()) === 0 && (await flow.locator('[data-flow-detail]').getAttribute('data-flow-active')) === 'none');
+  // hover source → highlight, leave → reset
+  await flow.locator('[data-flow-node="source-1"]').hover();
+  await page.waitForTimeout(150);
+  check('flow: 출처 hover → 연결 노드·엣지 하이라이트', (await flow.locator('[data-flow-node="source-1"]').getAttribute('data-flow-state')) === 'active' && (await flow.locator('[data-flow-edge].is-active').count()) > 0 && (await flow.locator('[data-flow-node].is-dim').count()) > 0);
+  await flow.locator('.flow-head').hover();
+  await page.waitForTimeout(150);
+  check('flow: hover 벗어나면 원상복귀', (await flow.locator('[data-flow-node].is-dim').count()) === 0 && (await flow.locator('[data-flow-edge].is-active').count()) === 0);
 
   // --- no raw markdown on the main screen ---
   const diagPanelText = await page.locator('[data-tab-panel="diag"]').innerText();
@@ -453,6 +572,13 @@ const report = {};
   check('diag: 금지 AI 문체·옛 지표명 없음', !BANNED_COPY.some((w) => fullText.includes(w)), BANNED_COPY.filter((w) => fullText.includes(w)).join(', '));
   await checkDom('diag 데스크톱(전체 펼침)', page);
   checkNoOverflow('diag(전체 펼침) 데스크톱', await overflowInfo(page));
+
+  // --- flow action button → brand report ---
+  await page.locator('[data-flow-action-btn]').click();
+  await page.waitForSelector('[data-tab-panel="brand"] .brand-summary');
+  await page.waitForTimeout(250);
+  const fp = paramsOf(await hashOf(page));
+  check('flow: Stage 4 버튼 → 내 브랜드 리포트 이동', fp.tab === 'brand' && fp.brand === ccA.matrix.rows[0].slug && (await page.locator('.brand-summary').getAttribute('data-brand')) === ccA.matrix.rows[0].name, JSON.stringify(fp));
 
   await ctx.close();
 }
@@ -711,14 +837,23 @@ const report = {};
 
   check('brand: 활성 탭 = brand · 해시 tab=brand&brand', (await page.locator('.tab-btn[aria-selected="true"]').getAttribute('data-tab')) === 'brand' && paramsOf(await hashOf(page)).brand === BRAND);
 
-  // --- toolbar at top ---
+  // --- brand picker: 검색+드롭다운 한 줄, 빠른 선택 5개 한 줄 ---
+  const finderTop = page.locator('.v6-finder-top');
+  check('brand: 브랜드 선택기 = 검색창+드롭다운 한 줄 통합', (await finderTop.locator('.finder-search').count()) === 1 && (await finderTop.locator('select.v6-finder-select').count()) === 1);
+  const fsBox = await finderTop.locator('.finder-search').boundingBox();
+  const selBox = await finderTop.locator('select.v6-finder-select').boundingBox();
+  check('brand: 검색창·드롭다운 같은 줄(중심 y 차이 6px 이내)', fsBox && selBox && Math.abs((fsBox.y + fsBox.height / 2) - (selBox.y + selBox.height / 2)) < 6, JSON.stringify({ fsBox, selBox }));
+  check('brand: 빠른 선택 칩 5개 + 빠른 선택 줄에 드롭다운 제거', (await page.locator('.finder-quick .chip').count()) === 5 && (await page.locator('.finder-quick select').count()) === 0);
+
+  // --- export toolbar: scorecard preview right side ---
   const tb = page.locator('.v6-toolbar');
   const actions = await tb.locator('[data-action]').evaluateAll((els) => els.map((e) => e.dataset.action));
-  check('brand: 상단 액션 툴바 5버튼', actions.join('|') === 'copy-actionpack|download-actionpack|print-report|download-scorecard|copy-scorecard', JSON.stringify(actions));
+  check('brand: 액션 툴바 5버튼', actions.join('|') === 'copy-actionpack|download-actionpack|print-report|download-scorecard|copy-scorecard', JSON.stringify(actions));
   check('brand: 툴바 라벨 = 글 초안 복사 · .md · PDF 인쇄 · PNG 저장 · 요약 복사', norm(await tb.locator('[data-action="copy-actionpack"]').innerText()) === '글 초안 복사 (Markdown)' && norm(await tb.locator('[data-action="download-actionpack"]').innerText()) === '.md 다운로드' && norm(await tb.locator('[data-action="print-report"]').innerText()) === 'PDF 인쇄 / 저장' && norm(await tb.locator('[data-action="download-scorecard"]').innerText()) === '성적표 이미지 저장 (PNG)' && norm(await tb.locator('[data-action="copy-scorecard"]').innerText()) === '요약 링크·텍스트 복사');
   const tbBox = await tb.boundingBox();
-  const summaryBox = await page.locator('.brand-summary').boundingBox();
-  check('brand: 툴바가 리포트 본문보다 위에 위치', tbBox && summaryBox && tbBox.y < summaryBox.y);
+  const cvBox = await page.locator('[data-scorecard-canvas]').boundingBox();
+  check('brand: 액션 툴바가 성적표 미리보기 우측 사이드에 배치', (await page.locator('[data-scorecard] .v6-toolbar').count()) === 1 && tbBox && cvBox && tbBox.x >= cvBox.x + cvBox.width - 1, JSON.stringify({ tbBox, cvBox }));
+  check('brand: 상단 별도 툴바 패널 제거(바로 아래 브랜드 요약)', (await page.locator('.tab-panel.v6-brand > .v6-toolbar').count()) === 0);
 
   // --- no raw markdown anywhere on the screen ---
   check('brand: 생 마크다운 pre/box 없음 (.ap-md · [data-ap-markdown] 없음)', (await page.locator('.ap-md, [data-ap-markdown]').count()) === 0);
@@ -788,9 +923,18 @@ const report = {};
   check('brand: 성적표 canvas 1200×630 미리보기', canvasInfo.w === 1200 && canvasInfo.h === 630 && canvasInfo.colors > 20, JSON.stringify(canvasInfo));
   const scText = (await page.locator('[data-scorecard-text]').innerText()).trim();
   check('brand: 성적표 요약 텍스트 일치', scText === ccSummaryText.trim(), `${scText.slice(0, 120)} vs ${ccSummaryText.slice(0, 120)}`);
+  check('brand: 공유 링크에 127.0.0.1·localhost 없음 (GenRank 카테고리 URL)', !/127\.0\.0\.1|localhost/.test(scText) && scText.includes('https://www.genrank.com/ko-kr/c/services-financial-creditcards') && LINK === 'https://www.genrank.com/ko-kr/c/services-financial-creditcards', scText.split('\n').slice(-1)[0]);
+  check('brand: 공유 링크에 %EC%8B%A0 같은 한글 퍼센트 인코딩 없음', !/%[0-9A-F]{2}/i.test(PROD_LINK.split('brand=')[1] || ''), PROD_LINK);
+  check('brand: 배포 도메인 공유 링크 = 배포 경로 + 읽히는 한글 brand', PROD_LINK === 'https://demo.github.io/genrank-contest/#/c/services-financial-creditcards?tab=brand&brand=신한카드-deep-oil', PROD_LINK);
 
-  // --- rendered one-page report card ---
+  // --- rendered one-page report card (기본 접이식) ---
+  const apFold = page.locator('[data-actionpack]');
   const rs = page.locator('[data-report-sheet]');
+  check('brand: 원페이지 보고서 미리보기 기본 접이식(details 닫힘)', await apFold.evaluate((el) => el.tagName === 'DETAILS' && !el.open));
+  check('brand: 접힌 상태 요약 라벨 표시', norm(await apFold.locator('summary').innerText()).includes('원페이지 보고서 미리보기 · 실전 액션팩'));
+  await apFold.locator('summary').click();
+  await page.waitForTimeout(180);
+  check('brand: 접이식 펼침 → 원페이지 보고서 표시', (await apFold.evaluate((el) => el.open)) && (await rs.isVisible()));
   const rsTxt = norm(await rs.innerText());
   check('brand: 원페이지 보고서 렌더링 (제목·배지·측정 주·출처)', rsTxt.includes(ccPack.report.title) && rsTxt.includes(ccPack.report.badge) && rsTxt.includes(`측정 주 ${WEEK}`) && rsTxt.includes('출처: GenRank.com'));
   check('brand: 보고서 KPI 4개 = 최신 스냅샷', (await rs.locator('.rs-kpi').count()) === 4 && (await rs.locator('.rs-kpi').evaluateAll((els) => els.map((e) => `${e.dataset.reportKpi}`))).join('|') === ccPack.report.kpis.map((k) => k.label).join('|'));
@@ -832,7 +976,10 @@ const report = {};
   await page.waitForTimeout(150);
   check('brand: PNG 저장 피드백 표시', norm(await page.locator('[data-ap-feedback]').innerText()).includes('성적표 PNG를 저장했습니다'), await page.locator('[data-ap-feedback]').innerText());
 
-  // --- print / PDF one page ---
+  // --- print / PDF one page (접힌 보고서도 인쇄 시 자동 펼침) ---
+  await apFold.locator('summary').click();
+  await page.waitForTimeout(120);
+  check('brand: 인쇄 전 보고서 접힘 상태', !(await apFold.evaluate((el) => el.open)));
   await page.evaluate(() => {
     window.__printCalls = 0;
     window.print = () => {
@@ -842,6 +989,7 @@ const report = {};
   await page.locator('[data-action="print-report"]').click();
   await page.waitForTimeout(150);
   check('brand: PDF 인쇄 버튼 → window.print() 1회', (await page.evaluate(() => window.__printCalls)) === 1);
+  check('brand: 인쇄 버튼 → 접힌 보고서 자동 펼침', await apFold.evaluate((el) => el.open));
   check('brand: 인쇄 모드 클래스 적용', await page.evaluate(() => document.body.classList.contains('printing-report')));
   await page.emulateMedia({ media: 'print' });
   await page.waitForTimeout(250);
@@ -888,6 +1036,7 @@ const report = {};
   });
   await page.waitForTimeout(150);
   check('brand: afterprint 후 인쇄 모드 해제', !(await page.evaluate(() => document.body.classList.contains('printing-report'))));
+  check('brand: afterprint 후 보고서 접힘 상태 원복', !(await apFold.evaluate((el) => el.open)));
 
   // --- detail fold ---
   const bd = page.locator('#brand-detail');
@@ -899,8 +1048,8 @@ const report = {};
   // --- screenshots (required deliverables) ---
   await page.goto(`${BASE}#/c/${CC}?tab=brand&brand=${encodeURIComponent(BRAND)}`, { waitUntil: 'networkidle' });
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForSelector('[data-report-sheet]');
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForSelector('[data-report-sheet]', { state: 'attached' });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(SHOTS, 'v6-brand-desktop.png') });
   await page.screenshot({ path: path.join(SHOTS, 'v6-brand-desktop-full.png'), fullPage: true });
@@ -916,6 +1065,9 @@ const report = {};
   const hp1 = paramsOf(await hashOf(page));
   check('brand: 검색 전환 → 해시 brand=신한카드-mr-life', hp1.tab === 'brand' && hp1.brand === BRAND1, JSON.stringify(hp1));
   check('brand(1위): 1순위 경쟁사 대비 라벨', norm(await page.locator('.v6-cmp-panel .panel-title').innerText()).includes(`${benchLabelOf(ccBrand1Ins)} 대비`), await page.locator('.v6-cmp-panel .panel-title').innerText());
+  const apFold1 = page.locator('[data-actionpack]');
+  if (!(await apFold1.evaluate((el) => el.open))) await apFold1.locator('summary').click();
+  await page.waitForTimeout(120);
   check('brand(1위): 성적표·보고서 브랜드 갱신', (await page.locator('[data-scorecard]').getAttribute('data-scorecard-brand')) === ccBrand1.name && norm(await page.locator('[data-report-sheet]').innerText()).includes(ccBrand1.name), await page.locator('[data-scorecard]').getAttribute('data-scorecard-brand'));
   check('brand(1위): 가장 약한 AI 갱신', (await page.locator('[data-cell="weakest"]').getAttribute('data-weakest-ai')) === ccBrand1Ins.weakest.short, await page.locator('[data-cell="weakest"]').getAttribute('data-weakest-ai'));
 
@@ -945,12 +1097,52 @@ const report = {};
   await page.waitForSelector('[data-tab-panel="diag"]');
   await page.waitForSelector('[data-section="global-gap"]');
   await page.waitForFunction(() => document.querySelector('[data-section="global-gap"]')?.dataset.globalStatus === 'ready');
-  await page.waitForTimeout(350);
+  await page.waitForSelector('[data-section="flow-pipeline"] [data-flow-node="root"]');
+  await page.waitForFunction(() => document.querySelector('[data-flow-canvas]')?.dataset.flowMeasured === '1', null, { timeout: 5000 });
+  await page.waitForTimeout(400);
   check('mobile: 탭 3개 표시', (await page.locator('.tab-btn').count()) === 3);
   const tabBoxes = await page.locator('.tab-btn').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
   check('mobile: 탭 3개 한 줄에 배치(가로 넘침 없음)', tabBoxes.length === 3 && tabBoxes.every((w) => w > 90), JSON.stringify(tabBoxes));
   checkNoOverflow('mobile diag', await overflowInfo(page));
   await checkDom('mobile diag', page);
+  // n8n flow on mobile: stacked top→bottom, all edges routed inside the canvas
+  const flowM = page.locator('[data-section="flow-pipeline"]');
+  const flowLayout = await flowM.evaluate((root) => {
+    const canvas = root.querySelector('[data-flow-canvas]');
+    const cr = canvas.getBoundingClientRect();
+    const cols = [...root.querySelectorAll('.flow-col')].map((c) => c.getBoundingClientRect());
+    const edges = [...root.querySelectorAll('[data-flow-edge]')];
+    const nums = edges.map((e) => (e.getAttribute('d') || '').match(/-?\d+(?:\.\d+)?/g)?.map(Number) || []);
+    const xs = nums.flatMap((arr) => arr.filter((_, i) => i % 2 === 0));
+    return {
+      colTops: cols.map((r) => Math.round(r.top)),
+      colLefts: cols.map((r) => Math.round(r.left)),
+      canvasW: Math.round(cr.width),
+      edgeCount: edges.length,
+      edgeWithPath: edges.filter((e) => (e.getAttribute('d') || '').includes('C')).length,
+      minX: xs.length ? Math.min(...xs) : -1,
+      maxX: xs.length ? Math.max(...xs) : -1,
+      canvasH: Math.round(cr.height),
+    };
+  });
+  check('mobile: 파이프라인 상→하 스택(4개 열 y 증가·x 동일)', flowLayout.colTops.every((y, i) => i === 0 || y > flowLayout.colTops[i - 1]) && Math.max(...flowLayout.colLefts) - Math.min(...flowLayout.colLefts) <= 2 && (await flowM.locator('[data-flow-canvas]').getAttribute('data-flow-layout')) === 'vertical', JSON.stringify(flowLayout.colTops));
+  check('mobile: 파이프라인 베지어 엣지 20개 모두 경로 존재', flowLayout.edgeCount === 20 && flowLayout.edgeWithPath === 20);
+  check('mobile: 파이프라인 엣지가 캔버스 가로 범위 안(넘침 없음)', flowLayout.minX >= -1 && flowLayout.maxX <= flowLayout.canvasW + 1, JSON.stringify({ minX: flowLayout.minX, maxX: flowLayout.maxX, canvasW: flowLayout.canvasW }));
+  await flowM.locator('[data-flow-node="source-0"]').scrollIntoViewIfNeeded();
+  await flowM.locator('[data-flow-node="source-0"]').click();
+  await page.waitForTimeout(180);
+  check('mobile: 출처 노드 클릭 → 연결 엣지·노드 하이라이트', (await flowM.locator('[data-flow-node="source-0"]').getAttribute('data-flow-state')) === 'active' && (await flowM.locator('[data-flow-edge].is-active').count()) > 0 && (await flowM.locator('[data-flow-node].is-dim').count()) > 0 && (await flowM.locator('[data-flow-detail]').getAttribute('data-flow-active')) === 'source-0');
+  checkNoOverflow('mobile diag(흐름 선택)', await overflowInfo(page));
+  await flowM.locator('[data-flow-node="source-0"]').click();
+  await page.mouse.move(2, 2);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForTimeout(180);
+  await page.screenshot({ path: path.join(SHOTS, 'v6-diag-mobile-top.png') });
+  await page.screenshot({ path: path.join(SHOTS, 'v6-diag-mobile-full.png'), fullPage: true });
+  await flowM.scrollIntoViewIfNeeded();
+  await flowM.locator('.flow-head').hover();
+  await page.waitForTimeout(150);
+  await flowM.screenshot({ path: path.join(SHOTS, 'v6-diag-mobile.png') });
   await page.locator('#all-sources > summary').scrollIntoViewIfNeeded();
   await page.locator('#all-sources > summary').click();
   await page.waitForTimeout(200);
@@ -980,7 +1172,7 @@ const report = {};
   // brand report
   await page.goto(`${BASE}#/c/${CC}?tab=brand&brand=${encodeURIComponent(BRAND)}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('[data-tab-panel="brand"] .brand-summary');
-  await page.waitForSelector('[data-report-sheet]');
+  await page.waitForSelector('[data-report-sheet]', { state: 'attached' });
   await page.waitForTimeout(400);
   checkNoOverflow('mobile brand', await overflowInfo(page));
   await checkDom('mobile brand', page);
@@ -989,6 +1181,11 @@ const report = {};
   check('mobile: 액션 툴바 5버튼 표시', tbVisible === 5, tbVisible);
   const canvasW = await page.locator('[data-scorecard-canvas]').evaluate((c) => c.getBoundingClientRect().width);
   check('mobile: 성적표 미리보기 canvas 폭 ≤ 375', canvasW > 100 && canvasW <= 375, canvasW);
+  const apFoldM = page.locator('[data-actionpack]');
+  check('mobile: 원페이지 보고서 기본 접힘', !(await apFoldM.evaluate((el) => el.open)));
+  await apFoldM.locator('summary').click();
+  await page.waitForTimeout(200);
+  checkNoOverflow('mobile brand(보고서 펼침)', await overflowInfo(page));
   const sheetBox = await page.locator('[data-report-sheet]').boundingBox();
   check('mobile: 원페이지 보고서가 화면 폭 안', sheetBox && sheetBox.x >= 0 && sheetBox.x + sheetBox.width <= 375.5, JSON.stringify(sheetBox));
   const rsMobileTxt = await page.locator('[data-report-sheet]').innerText();
@@ -1005,16 +1202,18 @@ const report = {};
   const clipM = await page.evaluate(() => navigator.clipboard.readText());
   check('mobile: 요약 링크·텍스트 복사 동작', clipM.trim() === ccSummaryText.trim());
 
-  // required mobile screenshot: fresh reload, then scroll the report toolbar + brand summary into view
+  // required mobile screenshot: fresh reload, then scroll the compact brand picker + summary into view
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('[data-tab-panel="brand"] .brand-summary');
-  await page.waitForSelector('[data-report-sheet]');
+  await page.waitForSelector('[data-report-sheet]', { state: 'attached' });
   await page.waitForTimeout(400);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForTimeout(250);
   await page.evaluate(() => {
-    const tb = document.querySelector('.v6-toolbar');
-    if (tb) window.scrollTo(0, tb.getBoundingClientRect().top + window.scrollY - 120);
+    const f = document.querySelector('.v6-finder');
+    if (f) window.scrollTo({ top: f.getBoundingClientRect().top + window.scrollY - 10, behavior: 'instant' });
   });
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(350);
   await page.screenshot({ path: path.join(SHOTS, 'v6-brand-mobile.png') });
   await ctx.close();
 }

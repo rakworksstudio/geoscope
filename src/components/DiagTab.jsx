@@ -6,6 +6,7 @@ import { HeatCell, RankBadge, DeltaChip, WithDomains } from './common.jsx';
 import GlobalGap from './GlobalGap.jsx';
 import HistoryChart from './HistoryChart.jsx';
 import CoMentionGraph from './CoMentionGraph.jsx';
+import FlowPipeline from './FlowPipeline.jsx';
 
 function SignalCards({ matrix, citations }) {
   const cons = consensusLabel(matrix.consensus);
@@ -440,6 +441,7 @@ export default function DiagTab({
   globalIndex = null,
   liveMode = false,
   selectedBrand = null,
+  questionCount = null,
   onSelectBrand,
   onOpenBrand,
 }) {
@@ -449,17 +451,11 @@ export default function DiagTab({
     <div className="tab-panel v6-diag" data-tab-panel="diag">
       <section className="diag-top" aria-label="핵심 결론">
         <SignalCards matrix={matrix} citations={citations} />
-        <section className="insight-box" aria-label="결론과 오늘 할 일">
+        <section className="insight-box v6-insight-slim" aria-label="결론">
           <div className="insight-row" data-insight="diagnosis">
             <span className="insight-tag">결론</span>
             <p>
               <WithDomains text={insights.diagnosis} />
-            </p>
-          </div>
-          <div className="insight-row rx-card" data-insight="prescription">
-            <span className="insight-tag">오늘 할 일</span>
-            <p>
-              <WithDomains text={insights.prescription} />
             </p>
           </div>
           {qdoc?.questions?.length > 0 && (
@@ -474,6 +470,15 @@ export default function DiagTab({
           )}
         </section>
       </section>
+
+      <FlowPipeline
+        snap={snap}
+        matrix={matrix}
+        citations={citations}
+        qdoc={qdoc}
+        questionCount={questionCount}
+        onOpenBrand={onOpenBrand}
+      />
 
       <MediaTop3 citations={citations} />
       <HeatPanel matrix={matrix} onOpenBrand={onOpenBrand} />

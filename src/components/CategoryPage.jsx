@@ -209,9 +209,6 @@ export default function CategoryPage({ route, go, meta }) {
           </div>
           <div className="meta-chips">
             <span className="meta-chip">
-              측정 주 <b>{week}</b>
-            </span>
-            <span className="meta-chip">
               지난주 <b>{snap.previous_week || '—'}</b>
             </span>
             <span className="meta-chip">
@@ -276,6 +273,7 @@ export default function CategoryPage({ route, go, meta }) {
             globalIndex={globalIndex}
             liveMode={liveMode}
             selectedBrand={brand}
+            questionCount={catInfo?.questions ?? qdoc?.questions?.length ?? null}
             onSelectBrand={selectStay}
             onOpenBrand={selectAndOpen}
           />
@@ -334,7 +332,6 @@ export default function CategoryPage({ route, go, meta }) {
             brand={brand}
             brandSlug={brandSlug}
             onSelectBrand={selectStay}
-            categoryUrl={categoryUrl}
             citations={citations}
           />
         )}

@@ -4,9 +4,9 @@ import { useAsync, categoryHash } from '../lib/hooks.js';
 import { fmtPct, fmtInt, fmtScore, externalUrl } from '../lib/format.js';
 import { brandInsights, typeLabel } from '../lib/metrics.js';
 import { buildActionPack } from '../lib/actionPack.js';
-import { buildScorecard, drawScorecard, scorecardSummaryText } from '../lib/scorecard.js';
+import { buildScorecard, drawScorecard, scorecardSummaryText, buildShareLink } from '../lib/scorecard.js';
 import { copyText, downloadTextFile, downloadCanvasPng } from '../lib/browser.js';
-import { SourceBadge, DeltaChip, IconSearch, WithDomains } from './common.jsx';
+import { DeltaChip, IconSearch, WithDomains } from './common.jsx';
 import ScorecardPanel from './ScorecardPanel.jsx';
 import ActionPack from './ActionPack.jsx';
 
@@ -30,7 +30,7 @@ function safeFilePart(s) {
  * 1200×630 성적표 PNG 미리보기 · 원페이지 보고서(실전 액션팩).
  * Export actions (글 초안 복사 · .md · PDF 인쇄 · PNG · 요약 링크) sit in one clean toolbar.
  */
-export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSelectBrand, categoryUrl, citations = null }) {
+export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSelectBrand, citations = null }) {
   const brandsState = useAsync(() => loadBrands(), []);
   const brandsDoc = brandsState.status === 'success' ? brandsState.data : null;
   const [query, setQuery] = useState('');
@@ -121,8 +121,7 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
 
   const link = useMemo(() => {
     if (!snap || !brand?.slug) return '';
-    const base = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '';
-    return `${base}${categoryHash({ key: snap.key, tab: 'brand', brand: brand.slug })}`;
+    return buildShareLink(snap, brand);
   }, [snap, brand]);
 
   const summaryText = useMemo(() => (card ? scorecardSummaryText(card, link) : ''), [card, link]);
@@ -150,9 +149,14 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
 
   const handlePrint = () => {
     if (!pack) return;
+    // 원페이지 보고서는 기본 접이식이라, 인쇄 직전에 펼쳐 전체 보고서가 A4 한 장으로 나오게 합니다.
+    const reportFold = document.querySelector('[data-actionpack]');
+    const wasOpen = reportFold && 'open' in reportFold ? reportFold.open : null;
+    if (reportFold && 'open' in reportFold) reportFold.open = true;
     document.body.classList.add('printing-report');
     const cleanup = () => {
       document.body.classList.remove('printing-report');
+      if (reportFold && wasOpen !== null) reportFold.open = wasOpen;
       window.removeEventListener('afterprint', cleanup);
     };
     window.addEventListener('afterprint', cleanup);
@@ -176,59 +180,94 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
     flash(ok ? '성적표 요약 텍스트와 링크를 복사했습니다.' : '복사하지 못했습니다. 미리보기 아래 요약 텍스트를 직접 선택해 주세요.');
   };
 
+  const exportToolbar = (
+    <div className="v6-toolbar" role="toolbar" aria-label="브랜드 리포트 내보내기">
+      <div className="v6-toolbar-buttons">
+        <button type="button" className="btn primary" data-action="copy-actionpack" onClick={handleCopyDraft}>
+          글 초안 복사 (Markdown)
+        </button>
+        <button type="button" className="btn" data-action="download-actionpack" onClick={handleDownloadDraft}>
+          .md 다운로드
+        </button>
+        <button type="button" className="btn" data-action="print-report" onClick={handlePrint}>
+          PDF 인쇄 / 저장
+        </button>
+        <button type="button" className="btn" data-action="download-scorecard" onClick={handleDownloadScorecard}>
+          성적표 이미지 저장 (PNG)
+        </button>
+        <button type="button" className="btn" data-action="copy-scorecard" onClick={handleCopySummary}>
+          요약 링크·텍스트 복사
+        </button>
+      </div>
+      <span className="ap-feedback" role="status" data-ap-feedback="1">
+        {feedback}
+      </span>
+    </div>
+  );
+
   return (
     <div className="tab-panel v6-brand" data-tab-panel="brand">
-      <div className="finder" ref={finderRef}>
-        <div className="finder-search">
-          <div className="search-box">
-            <IconSearch />
-            <input
-              type="search"
-              value={query}
-              placeholder={`${snap.name_ko} 상위 20개 브랜드 검색 (예: ${matrix.rows[0]?.name || '브랜드명'})`}
-              aria-label="이 카테고리의 브랜드 검색"
-              autoComplete="off"
-              onFocus={() => setOpen(true)}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setOpen(true);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  if (results[0]) pickBrand(results[0].slug);
-                } else if (e.key === 'Escape') {
-                  setOpen(false);
-                }
-              }}
-            />
-            {query && (
-              <button
-                type="button"
-                className="search-clear"
-                aria-label="검색어 지우기"
-                onClick={() => {
-                  setQuery('');
+      <div className="finder v6-finder" ref={finderRef}>
+        <div className="v6-finder-top">
+          <div className="finder-search">
+            <div className="search-box">
+              <IconSearch />
+              <input
+                type="search"
+                value={query}
+                placeholder={`${snap.name_ko} 상위 20개 브랜드 검색 (예: ${matrix.rows[0]?.name || '브랜드명'})`}
+                aria-label="이 카테고리의 브랜드 검색"
+                autoComplete="off"
+                onFocus={() => setOpen(true)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
                   setOpen(true);
                 }}
-              >
-                ✕
-              </button>
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (results[0]) pickBrand(results[0].slug);
+                  } else if (e.key === 'Escape') {
+                    setOpen(false);
+                  }
+                }}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="search-clear"
+                  aria-label="검색어 지우기"
+                  onClick={() => {
+                    setQuery('');
+                    setOpen(true);
+                  }}
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            {open && q && (
+              <div className="finder-results" role="listbox" aria-label="브랜드 검색 결과">
+                {results.length === 0 && (
+                  <div className="search-empty">{brandsState.status === 'loading' ? '브랜드 목록을 불러오는 중…' : '일치하는 브랜드가 없습니다.'}</div>
+                )}
+                {results.map((r) => (
+                  <button key={`${r.kind}-${r.slug}`} type="button" className="search-item" data-kind={r.kind} onClick={() => pickBrand(r.slug)}>
+                    <span className="si-main">{r.name}</span>
+                    <span className="si-sub">{r.sub}</span>
+                  </button>
+                ))}
+              </div>
             )}
           </div>
-          {open && q && (
-            <div className="finder-results" role="listbox" aria-label="브랜드 검색 결과">
-              {results.length === 0 && (
-                <div className="search-empty">{brandsState.status === 'loading' ? '브랜드 목록을 불러오는 중…' : '일치하는 브랜드가 없습니다.'}</div>
-              )}
-              {results.map((r) => (
-                <button key={`${r.kind}-${r.slug}`} type="button" className="search-item" data-kind={r.kind} onClick={() => pickBrand(r.slug)}>
-                  <span className="si-main">{r.name}</span>
-                  <span className="si-sub">{r.sub}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          <select className="chip select-chip v6-finder-select" value={selectedSlug} aria-label="상위 20개 브랜드 중 선택" onChange={(e) => e.target.value && onSelectBrand(e.target.value)}>
+            <option value="">상위 20개 브랜드 선택…</option>
+            {matrix.rows.map((r) => (
+              <option key={r.id || r.slug} value={r.slug}>
+                {r.rank}위 {r.name}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="finder-quick">
           <span className="finder-quick-label">빠른 선택</span>
@@ -237,14 +276,6 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
               {r.rank}위 {r.name}
             </button>
           ))}
-          <select className="chip select-chip" value={selectedSlug} aria-label="상위 20개 브랜드 중 선택" onChange={(e) => e.target.value && onSelectBrand(e.target.value)}>
-            <option value="">상위 20개 브랜드 선택…</option>
-            {matrix.rows.map((r) => (
-              <option key={r.id || r.slug} value={r.slug}>
-                {r.rank}위 {r.name}
-              </option>
-            ))}
-          </select>
         </div>
       </div>
 
@@ -274,30 +305,6 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
 
       {row && (
         <>
-          {/* 0) Clean export toolbar */}
-          <div className="panel v6-toolbar" role="toolbar" aria-label="브랜드 리포트 내보내기">
-            <div className="v6-toolbar-buttons">
-              <button type="button" className="btn primary" data-action="copy-actionpack" onClick={handleCopyDraft}>
-                글 초안 복사 (Markdown)
-              </button>
-              <button type="button" className="btn" data-action="download-actionpack" onClick={handleDownloadDraft}>
-                .md 다운로드
-              </button>
-              <button type="button" className="btn" data-action="print-report" onClick={handlePrint}>
-                PDF 인쇄 / 저장
-              </button>
-              <button type="button" className="btn" data-action="download-scorecard" onClick={handleDownloadScorecard}>
-                성적표 이미지 저장 (PNG)
-              </button>
-              <button type="button" className="btn" data-action="copy-scorecard" onClick={handleCopySummary}>
-                요약 링크·텍스트 복사
-              </button>
-            </div>
-            <span className="ap-feedback" role="status" data-ap-feedback="1">
-              {feedback}
-            </span>
-          </div>
-
           <section className="panel brand-summary" data-brand={brand.name} data-rank={brand.rank}>
             <div className="bs-head">
               <div className="bs-title">
@@ -306,7 +313,6 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
                 <DeltaChip previousRank={brand.previousRank} rank={brand.rank ?? row.rank} delta={brand.delta} />
                 <span className="bs-score">점수 {fmtScore(brand.score)}</span>
               </div>
-              <SourceBadge week={snap.week_start} href={categoryUrl} />
             </div>
 
             <div className="bs-grid">
@@ -426,7 +432,7 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
             </div>
           </section>
 
-          <ScorecardPanel card={card} canvasRef={scCanvasRef} summaryText={summaryText} />
+          <ScorecardPanel card={card} canvasRef={scCanvasRef} summaryText={summaryText} toolbar={exportToolbar} />
 
           <ActionPack pack={pack} scope="brand" />
 
