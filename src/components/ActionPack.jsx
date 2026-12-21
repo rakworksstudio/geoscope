@@ -50,7 +50,7 @@ export function ReportSheet({ report }) {
                 <th>도메인</th>
                 <th>유형</th>
                 <th className="num">인용 AI</th>
-                <th className="num">점유</th>
+                <th className="num">전체 인용 중 비중</th>
               </tr>
             </thead>
             <tbody>

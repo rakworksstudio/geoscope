@@ -149,7 +149,7 @@ export function buildActionPack({ snap, matrix, citations, brand = null, insight
   const checklist = [];
   if (d0) {
     checklist.push(
-      `${d0.domain}에 「${titleCandidates[0].text}」 같은 비교·순위형 글을 이번 주 안에 발행하세요. AI ${n}곳 중 ${d0.citeModels}곳이 이 도메인을 인용하고 점유율은 ${fmtPct(d0.share, 1)}입니다.`,
+      `${d0.domain}에 「${titleCandidates[0].text}」 같은 비교·순위형 글을 이번 주 안에 발행하세요. AI ${n}곳 중 ${d0.citeModels}곳이 이 도메인을 인용하고 전체 인용 중 비중은 ${fmtPct(d0.share, 1)}입니다.`,
     );
   }
   if (media3[1]) {
@@ -190,7 +190,7 @@ export function buildActionPack({ snap, matrix, citations, brand = null, insight
       `가장 약한 AI: ${weakest.short} ${fmtPct(weakest.rate, 1)}${weakest.rivalRate != null ? ` (vs ${rivalName} ${fmtPct(weakest.rivalRate, 1)}, ${signedPp(weakest.gap)})` : ''}`,
     );
     if (biggestGap && biggestGap.short !== weakest.short) {
-      points.push(`격차가 가장 큰 AI: ${biggestGap.short} ${fmtPct(biggestGap.rate, 1)} vs ${fmtPct(biggestGap.rivalRate, 1)} (${signedPp(biggestGap.gap)})`);
+      points.push(`차이가 가장 큰 AI: ${biggestGap.short} ${fmtPct(biggestGap.rate, 1)} vs ${fmtPct(biggestGap.rivalRate, 1)} (${signedPp(biggestGap.gap)})`);
     }
     if (bestGap && bestGap.short !== strongest.short && bestGap.gap !== biggestGap?.gap) {
       points.push(`가장 앞서는 AI: ${bestGap.short} ${fmtPct(bestGap.rate, 1)} vs ${fmtPct(bestGap.rivalRate, 1)} (${signedPp(bestGap.gap)})`);
@@ -242,7 +242,7 @@ export function buildActionPack({ snap, matrix, citations, brand = null, insight
   md.push(`## 1. 지금 AI ${n}곳이 인용하는 출처 TOP ${media3.length || 3}`);
   md.push('');
   if (media3.length) {
-    md.push('| 순위 | 도메인 | 유형 | 인용 AI | 응답 | 점유율 | 대표 인용 글 |');
+    md.push('| 순위 | 도메인 | 유형 | 인용 AI | 응답 | 전체 인용 중 비중 | 대표 인용 글 |');
     md.push('|---|---|---|---|---|---|---|');
     media3.forEach((m, i) => {
       const title = m.topUrl?.title ? String(m.topUrl.title).replace(/\|/g, '/').slice(0, 80) : '—';
@@ -254,7 +254,7 @@ export function buildActionPack({ snap, matrix, citations, brand = null, insight
     md.push('');
   }
   if (d0) {
-    md.push(`- 1위 ${d0.domain}: AI ${n}곳 중 ${d0.citeModels}곳이 인용, ${fmtInt(d0.responses)}건, 점유율 ${fmtPct(d0.share, 1)}${d0.urls?.[0]?.url ? ` · 대표 글 ${d0.urls[0].url}` : ''}`);
+    md.push(`- 1위 ${d0.domain}: AI ${n}곳 중 ${d0.citeModels}곳이 인용, ${fmtInt(d0.responses)}건, 전체 인용 중 비중 ${fmtPct(d0.share, 1)}${d0.urls?.[0]?.url ? ` · 대표 글 ${d0.urls[0].url}` : ''}`);
     md.push('');
   }
 
@@ -313,7 +313,7 @@ export function buildActionPack({ snap, matrix, citations, brand = null, insight
       {
         label: 'AI끼리 의견 일치',
         value: `${Math.round(matrix.consensus)}/100`,
-        sub: `상위 10개 브랜드 격차 평균 ${(matrix.avgRange * 100).toFixed(1)}%p`,
+        sub: `상위 10개 브랜드 간 차이 평균 ${(matrix.avgRange * 100).toFixed(1)}%p`,
       },
       {
         label: '출처 쏠림',
@@ -323,7 +323,7 @@ export function buildActionPack({ snap, matrix, citations, brand = null, insight
       {
         label: '1위 인용 출처',
         value: d0 ? d0.domain : '—',
-        sub: d0 ? `점유 ${fmtPct(d0.share, 1)} · AI ${d0.citeModels}/${n}` : '데이터 없음',
+        sub: d0 ? `전체 인용 중 비중 ${fmtPct(d0.share, 1)} · AI ${d0.citeModels}/${n}` : '데이터 없음',
       },
       {
         label: brandMode ? `${myName} 언급률` : `${myName} 언급률`,

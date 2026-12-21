@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { fmtPct, fmtPp, fmtInt, externalUrl, safeHttpUrl } from '../lib/format.js';
+import { fmtPct, fmtPp, fmtInt, externalUrl, safeHttpUrl, classifyDomainAction } from '../lib/format.js';
 import { typeLabel, consensusLabel, summaryInsights } from '../lib/metrics.js';
 import { categoryHash } from '../lib/hooks.js';
 import { HeatCell, RankBadge, DeltaChip, WithDomains } from './common.jsx';
@@ -28,7 +28,7 @@ function SignalCards({ matrix, citations }) {
           </div>
         </div>
         <p className="signal-sub">
-          상위 10개 브랜드 · AI 6곳 격차 평균 <b>{fmtPp(matrix.avgRange, 1)}</b>
+          상위 10개 브랜드 · AI 6곳 간 차이 평균 <b>{fmtPp(matrix.avgRange, 1)}</b>
         </p>
       </article>
 
@@ -79,18 +79,22 @@ function MediaTop3({ citations }) {
         <div className="media-grid">
           {media3.map((d, i) => {
             const topUrl = d.urls?.[0];
+            const actionTag = classifyDomainAction(d.domain, d.type);
             return (
               <article key={d.domain} className="media-card" data-media-rank={i + 1} data-domain={d.domain}>
                 <div className="media-top">
                   <span className="media-rank">{i + 1}</span>
                   <b className="media-rate" data-media-kpi="share">{fmtPct(d.share, 1)}</b>
-                  <span className="media-rate-label">점유</span>
+                  <span className="media-rate-label">전체 인용 중 비중</span>
                 </div>
                 <a className="media-domain dom" href={externalUrl(d.domain)} target="_blank" rel="noopener noreferrer">
                   {d.domain}
                 </a>
                 <div className="media-stats">
                   <span className="media-type">{typeLabel(d.type)}</span>
+                  <span className="media-action-tag" data-domain-action={actionTag} title={`이 출처의 실전 공략: ${actionTag}`}>
+                    {actionTag}
+                  </span>
                   <span>
                     AI <b>{d.citeModels}/{surfaceCount}곳</b> 인용
                   </span>
@@ -126,7 +130,7 @@ function HeatPanel({ matrix, onOpenBrand }) {
       <div className="panel-head">
         <div>
           <h2 className="panel-title">AI 6곳 언급률 비교</h2>
-          <p className="panel-sub">셀 = 언급률 · 격차 = 최다−최소 AI(%p) · 행 클릭 시 브랜드 리포트</p>
+          <p className="panel-sub">셀 = 언급률 · 차이 = 가장 높은 AI − 가장 낮은 AI(%p) · 행 클릭 시 브랜드 리포트</p>
         </div>
         {matrix.rows.length > 10 && (
           <button type="button" className="btn small-btn" data-action="toggle-rows" onClick={() => setShowAll((v) => !v)}>
@@ -144,7 +148,7 @@ function HeatPanel({ matrix, onOpenBrand }) {
                   {s.short}
                 </th>
               ))}
-              <th className="num">AI 격차</th>
+              <th className="num">AI 간 차이</th>
               <th className="num">전체 언급률</th>
             </tr>
           </thead>
@@ -361,7 +365,7 @@ function AllSourcesFold({ citations }) {
                     <th>도메인</th>
                     <th>유형</th>
                     <th className="num">응답</th>
-                    <th className="num">점유</th>
+                    <th className="num">전체 인용 중 비중</th>
                     <th className="num">인용 AI</th>
                   </tr>
                 </thead>

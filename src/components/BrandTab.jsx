@@ -145,8 +145,12 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
           : ''
     : '';
   const benchDomains = insights?.benchmarkDomains || [];
-  const maxCmp = aiRows.length ? Math.max(0.05, ...aiRows.flatMap((a) => [a.rate, a.benchmarkRate || 0])) : 0.05;
-  const axisMax = Math.min(1, Math.ceil(maxCmp * 20) / 20);
+  // 터프티 관점: 0~100% 고정 트랙은 비데이터 잉크를 낭비한다.
+  // 카테고리 최대 언급률(브랜드·경쟁사 포함) × 1.15를 5%p 눈금으로 올림, 최소 0~50%, 최대 0~100%.
+  const maxCmp = aiRows.length ? Math.max(0, ...aiRows.flatMap((a) => [a.rate || 0, a.benchmarkRate || 0])) : 0;
+  const axisMax = Math.min(1, Math.max(0.5, Math.ceil(maxCmp * 1.15 * 20) / 20));
+  const axisMaxPct = Math.round(axisMax * 100);
+  const clampPct = (rate) => Math.max(0, Math.min(100, (rate / axisMax) * 100));
 
   const actionLine =
     row && benchName && benchDomains.length
@@ -391,7 +395,7 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
                 <p className="bs-sub bs-weak-who">
                   <b>{weakest?.short || '—'}</b>
                   {weakest ? ` · ${fmtInt(weakest.mentions)}/${fmtInt(weakest.trials)}건` : ''}
-                  {weakest && weakest.gap !== null && benchName ? ` · ${benchName} 대비` : ''}
+                  {weakest && weakest.gap !== null && benchName ? ` · ${benchName}와 차이` : ''}
                 </p>
                 {strongest && (
                   <p className="bs-sub">
@@ -431,11 +435,11 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
             )}
           </section>
 
-          <section className="panel v6-cmp-panel">
+          <section className="panel v6-cmp-panel" data-axis-max={axisMaxPct}>
             <div className="panel-head">
               <div>
                 <h3 className="panel-title">AI 6곳별 언급률 — {benchLabel ? `${benchLabel} 대비` : 'AI별 비교'}</h3>
-                <p className="panel-sub">막대 = {brand.name} · 회색 표식 = {benchName || '비교 기준'} · 오른쪽 숫자 = 차이(브랜드 − 경쟁)</p>
+                <p className="panel-sub">막대 = {brand.name} · 검은 세로선 = {benchName || '비교 기준'} · 오른쪽 숫자 = 차이(브랜드 − 경쟁)</p>
               </div>
               <button type="button" className="btn small-btn brand-csv-btn" data-action="download-csv" onClick={handleDownloadCsv}>
                 CSV 내보내기
@@ -450,6 +454,9 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
                   <i className="cmp-swatch bench" /> {benchName}
                 </span>
               )}
+              <span className="cmp-axis-note" data-axis-max={axisMaxPct}>
+                축 기준 0~{axisMaxPct}%
+              </span>
             </div>
             <div className="cmp-list">
               {aiRows.map((a) => {
@@ -471,9 +478,9 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
                       {isWeak && <em className="weak-tag">최약</em>}
                     </span>
                     <div className="cmp-track">
-                      {a.benchmarkRate != null && <span className="cmp-bench" style={{ width: `${(a.benchmarkRate / axisMax) * 100}%` }} />}
-                      <span className="cmp-fill" style={{ width: `${(a.rate / axisMax) * 100}%` }} />
-                      {a.benchmarkRate != null && <i className="cmp-bench-mark" style={{ left: `${(a.benchmarkRate / axisMax) * 100}%` }} />}
+                      {a.benchmarkRate != null && <span className="cmp-bench" style={{ width: `${clampPct(a.benchmarkRate)}%` }} />}
+                      <span className="cmp-fill" style={{ width: `${clampPct(a.rate)}%` }} />
+                      {a.benchmarkRate != null && <i className="cmp-bench-mark" style={{ left: `${clampPct(a.benchmarkRate)}%` }} />}
                     </div>
                     <span className="cmp-value">{fmtPct(a.rate, 1)}</span>
                     <span className={`cmp-gap ${gap != null && gap < 0 ? 'minus' : 'plus'}`}>{signedPp(gap)}</span>
@@ -501,7 +508,7 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
                       <th className="num">{brand.name} 언급률</th>
                       <th className="num">언급/답변</th>
                       <th className="num">{benchName || '기준'} 언급률</th>
-                      <th className="num">격차</th>
+                      <th className="num">1위와의 차이</th>
                     </tr>
                   </thead>
                   <tbody>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fmtPct, fmtInt, externalUrl, safeHttpUrl } from '../lib/format.js';
+import { fmtPct, fmtInt, externalUrl, safeHttpUrl, classifyDomainAction } from '../lib/format.js';
 import { typeLabel, consensusLabel, summaryInsights } from '../lib/metrics.js';
 import { categoryHash } from '../lib/hooks.js';
 import { WithDomains } from './common.jsx';
@@ -64,6 +64,13 @@ function flowPathStacked(a, b) {
 export default function FlowPipeline({ snap, matrix, citations, qdoc = null, questionCount = null, onOpenBrand = null }) {
   const insights = useMemo(() => summaryInsights({ matrix, citations }), [matrix, citations]);
   const nModels = matrix.n || matrix.surfaces?.length || 6;
+  // 전략가 관점: 가장 많은 AI가 '동시에' 인용하는 도메인 1곳이 최우선 급소.
+  // (AI 6곳 중 몇 곳이 그 도메인을 cited했는지 = citeModels 최대, 동률이면 응답 수 최대)
+  const choke = useMemo(() => {
+    const cross = citations.crossModel || [];
+    if (cross.length) return cross[0];
+    return (citations.domains || [])[0] || null;
+  }, [citations]);
   const canvasRef = useRef(null);
   const [paths, setPaths] = useState({});
   const [pinned, setPinned] = useState(null);
@@ -122,6 +129,7 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
       const typeText = typeLabel(d.type || '');
       const citeModels = d.citeModels ?? aiLinks.length;
       const urls = (d.urls || []).slice(0, 3);
+      const actionTag = classifyDomainAction(d.domain, d.type || '');
       return {
         index: j,
         domain: d.domain,
@@ -130,13 +138,14 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
         citeModels,
         type: d.type || '',
         typeText,
+        actionTag,
         urls,
         topUrl: urls[0] || null,
         aiLinks,
         status: citeModels >= 4 ? 'good' : citeModels >= 3 ? 'warn' : 'purple',
         tip:
           j === 0
-            ? `${d.domain}은(는) AI ${citeModels}/${nModels}곳이 인용하는 ${typeText} 1순위 출처입니다. 이 도메인 안에서 비교·순위형 글을 먼저 올려 점유를 굳히세요.`
+            ? `${d.domain}은(는) AI ${citeModels}/${nModels}곳이 인용하는 ${typeText} 1순위 출처입니다. 이 도메인 안에서 비교·순위형 글을 먼저 올려 인용 비중을 굳히세요.`
             : `${d.domain}에 비교·순위형 글을 올려 AI ${citeModels}/${nModels}곳 답변에 함께 인용되는 자리를 먼저 잡으세요.`,
       };
     });
@@ -201,7 +210,7 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
         stroke: SOURCE_COLORS[s.index % SOURCE_COLORS.length],
         width: 1.5 + 2.6 * w,
         opacity: 0.4 + 0.4 * w,
-        title: `${s.domain} → 공략 액션 · 점유 ${fmtPct(s.share, 1)}`,
+        title: `${s.domain} → 공략 액션 · 전체 인용 중 비중 ${fmtPct(s.share, 1)}`,
       });
     });
     return list.map((e, order) => ({ ...e, order }));
@@ -370,9 +379,10 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
     return topSource ? `${topSource.domain}에 비교·순위형 글을 먼저 올리세요.` : '공략할 출처 데이터가 없습니다.';
   }, [insights, topSource]);
   const actionDomain = useMemo(() => {
+    if (choke?.domain) return choke.domain;
     const m = String(insights?.prescription || '').match(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/i);
     return m?.[0] || topSource?.domain || '—';
-  }, [insights, topSource]);
+  }, [choke, insights, topSource]);
 
   const panelKey = pinned ? (pinned.kind === 'ai' || pinned.kind === 'source' ? `${pinned.kind}-${pinned.index}` : pinned.kind) : 'none';
   const pinnedAi = pinned?.kind === 'ai' ? aiNodes[pinned.index] : null;
@@ -532,7 +542,7 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                 aria-pressed={isPinned('source', s.index)}
                 onClick={() => togglePin({ kind: 'source', index: s.index })}
                 {...hoverProps({ kind: 'source', index: s.index })}
-                title={`${s.domain} · 점유 ${fmtPct(s.share, 1)} · AI ${s.citeModels}/${nModels}곳 인용`}
+                title={`${s.domain} · 전체 인용 중 비중 ${fmtPct(s.share, 1)} · AI ${s.citeModels}/${nModels}곳 인용`}
               >
                 <span className="flow-node-bar" style={{ background: SOURCE_COLORS[s.index % SOURCE_COLORS.length] }} />
                 <span className="flow-node-hero flow-node-src-hero">
@@ -587,6 +597,11 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
               </span>
               <span className="flow-node-title flow-action-domain dom">{actionDomain}</span>
               <span className="flow-action-text">
+                {choke && (
+                  <span className="flow-choke-line" data-choke-domain={choke.domain} data-choke-models={choke.citeModels}>
+                    <b>AI {choke.citeModels}/{nModels}곳 동시 인용</b> — 여기 1곳만 뚫어도 AI 대부분이 따라옵니다.{' '}
+                  </span>
+                )}
                 <WithDomains text={actionLine} />
               </span>
               <button
@@ -613,6 +628,11 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
           <div className="fi-default">
             <span className="fi-tag">오늘의 핵심 처방</span>
             <span className="fi-default-text">
+              {choke && (
+                <span className="fi-choke" data-choke-domain={choke.domain} data-choke-models={choke.citeModels}>
+                  <b className="fi-choke-domain dom">{choke.domain}</b> · <b>AI {choke.citeModels}/{nModels}곳 동시 인용</b> — 여기 1곳만 뚫어도 AI 대부분이 따라옵니다.{' '}
+                </span>
+              )}
               <WithDomains text={actionLine} />
             </span>
             <span className="fi-default-hint">노드를 클릭하면 자세히 열립니다</span>
@@ -709,7 +729,7 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
               </span>
               <b className="fi-title dom">{pinnedSource.domain}</b>
               <span className="fi-kpi">
-                점유 <b>{fmtPct(pinnedSource.share, 1)}</b>
+                전체 인용 중 비중 <b>{fmtPct(pinnedSource.share, 1)}</b>
               </span>
               <span className="fi-kpi">
                 AI <b>{pinnedSource.citeModels}/{nModels}곳</b> 인용
@@ -717,6 +737,7 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
               <span className="fi-kpi fi-kpi-extra">
                 응답 <b>{fmtInt(pinnedSource.responses)}건</b>
               </span>
+              <span className="fi-action-tag" data-domain-action={pinnedSource.actionTag}>{pinnedSource.actionTag}</span>
               <span className="fi-kpi fi-type">{pinnedSource.typeText}</span>
               <a className="fi-cta" href={externalUrl(pinnedSource.domain)} target="_blank" rel="noopener noreferrer">
                 사이트 열기 ↗
@@ -771,7 +792,7 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
               </span>
               <b className="fi-title dom">{actionDomain}</b>
               <span className="fi-kpi">
-                TOP 3 합산 점유 <b>{fmtPct(citations.top3Share, 1)}</b>
+                TOP 3 인용 비중 <b>{fmtPct(citations.top3Share, 1)}</b>
               </span>
               <button
                 type="button"
@@ -783,7 +804,12 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                 내 브랜드 리포트 보기 →
               </button>
             </div>
-            <div className="fi-body">
+            <div className="fi-body fi-body-action">
+              {choke && (
+                <span className="fi-choke-line" data-choke-domain={choke.domain} data-choke-models={choke.citeModels}>
+                  <b>{choke.domain}</b> · AI {choke.citeModels}/{nModels}곳 동시 인용 — 여기 1곳만 뚫어도 AI 대부분이 따라옵니다.
+                </span>
+              )}
               <span className="fi-line">
                 <WithDomains text={insights.prescription} />
               </span>

@@ -311,7 +311,7 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
                       <span style={{ width: `${Math.min(100, (d.models / nModels) * 100)}%` }} />
                     </div>
                     <div className="bd-source-meta">
-                      AI <b>{d.models}/{nModels}곳</b> 인용 · 인용 <b>{fmtInt(d.citations)}건</b> · 점유 <b>{fmtPct(d.share, 1)}</b>
+                      AI <b>{d.models}/{nModels}곳</b> 인용 · 인용 <b>{fmtInt(d.citations)}건</b> · 전체 인용 중 비중 <b>{fmtPct(d.share, 1)}</b>
                     </div>
                     {(d.urls || []).slice(0, 2).map((u, k) => (
                       <a key={`${u.url}-${k}`} className="bd-source-url" href={safeHttpUrl(u.url) || '#invalid-url'} target="_blank" rel="noopener noreferrer" title={u.title || u.url}>
@@ -325,7 +325,7 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
               <p className="muted small">이 질문의 응답에는 인용 출처가 없습니다.</p>
             )}
             <p className="bd-note">
-              판결이 ‘핵심 출처 집중’이면 AI 6곳 중 4곳 이상이 같은 도메인을 인용했거나, 3곳 이상이 같은 도메인을 인용하면서 그 도메인의 인용 점유율이 40% 이상인 경우입니다.
+              판결이 ‘핵심 출처 집중’이면 AI 6곳 중 4곳 이상이 같은 도메인을 인용했거나, 3곳 이상이 같은 도메인을 인용하면서 그 도메인의 전체 인용 중 비중이 40% 이상인 경우입니다.
             </p>
           </section>
 
@@ -368,7 +368,7 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
                 <b>1순위 브랜드</b>는 각 AI 응답의 <code>entities</code> 가운데 <code>rank</code>가 가장 앞선 브랜드입니다. 특정 브랜드를 꼽지 않은 응답은 ‘특정 브랜드 없음’으로 표시합니다.
               </li>
               <li>
-                <b>판결 규칙</b> — 합의됨: AI 6곳 중 4곳 이상이 같은 1순위 브랜드를 꼽고 1순위 브랜드가 2종 이하. 핵심 출처 집중: 한 도메인을 4곳 이상이 인용했거나, 3곳 이상이 인용하면서 인용 점유율이 40% 이상. 나머지: 모델별 분열.
+                <b>판결 규칙</b> — 합의됨: AI 6곳 중 4곳 이상이 같은 1순위 브랜드를 꼽고 1순위 브랜드가 2종 이하. 핵심 출처 집중: 한 도메인을 4곳 이상이 인용했거나, 3곳 이상이 인용하면서 전체 인용 중 비중이 40% 이상. 나머지: 모델별 분열.
               </li>
               <li>
                 백데이터 스냅샷은 42개 정밀 진단 카테고리 가운데 15개 카테고리 · 질문 60개를 대상으로 하며, 측정 주 {active.week_start || qdoc.week_start} · 방법론 v

@@ -83,3 +83,131 @@ export function externalUrl(domain) {
 export function encodePathSegment(value) {
   return encodeURIComponent(String(value ?? ''));
 }
+
+/* ---------- 실전 공략 성격 분류 (SEO/GEO 마케터 실무 관점) ----------
+ * 같은 인용 출처라도 도메인 성격에 따라 마케터가 실제로 할 수 있는 행동이 다릅니다.
+ *  - 직접 발행 가능: 블로그·카페·커뮤니티 (내가 글을 바로 올릴 수 있음)
+ *  - 입점·리뷰 제휴: 비교·리뷰·전문 플랫폼·쇼핑·디렉토리
+ *  - PR·기사 기고: 언론·뉴스·매거진
+ *  - 공식 스펙·FAQ: 브랜드 자사·공식 기관/문서
+ */
+export const DOMAIN_ACTION_TAGS = {
+  publish: '직접 발행 가능',
+  partner: '입점·리뷰 제휴',
+  pr: 'PR·기사 기고',
+  official: '공식 스펙·FAQ',
+};
+
+const PUBLISH_HOSTS = [
+  'blog.naver.com',
+  'cafe.naver.com',
+  'tistory.com',
+  'brunch.co.kr',
+  'velog.io',
+  'dcinside.com',
+  'reddit.com',
+  'clien.net',
+  'kin.naver.com',
+  'a-ha.io',
+  'note.com',
+  'medium.com',
+  'wordpress.com',
+  'blogspot.com',
+  'github.io',
+  'youtube.com',
+  'instagram.com',
+  'threads.net',
+  'facebook.com',
+  'tiktok.com',
+];
+
+const PARTNER_HOSTS = [
+  'card-gorilla.com',
+  'banksalad.com',
+  'danawa.com',
+  'enuri.com',
+  'oliveyoung.co.kr',
+  'glowpick.com',
+  'hwahae.co.kr',
+  'unpa.me',
+  'ajd.co.kr',
+  'soomgo.com',
+  'miso.kr',
+  'skyscanner.co.kr',
+  'skyscanner.net',
+  'trip.com',
+  'agoda.com',
+  'booking.com',
+  'coupang.com',
+  'smartstore.naver.com',
+  'shopping.naver.com',
+  'apps.apple.com',
+  'play.google.com',
+];
+
+const PR_HOSTS = [
+  'news.jkn.co.kr',
+  'mk.co.kr',
+  'v.daum.net',
+  'news.nate.com',
+  'yonhapnews.co.kr',
+  'hankyung.com',
+  'chosun.com',
+  'joongang.co.kr',
+  'donga.com',
+  'khan.co.kr',
+  'hani.co.kr',
+  'sedaily.com',
+  'etnews.com',
+  'ohmynews.com',
+  'pressian.com',
+  'inews24.com',
+  'mt.co.kr',
+  'seoul.co.kr',
+  'fnnews.com',
+  'businesspost.co.kr',
+  'thebell.co.kr',
+  'zdnet.co.kr',
+  'itworld.co.kr',
+  'bloter.net',
+  'sisain.co.kr',
+  'monthly.chosun.com',
+  'gqkorea.co.kr',
+  'elle.co.kr',
+  'vogue.co.kr',
+];
+
+function hostMatches(host, list) {
+  return list.some((d) => host === d || host.endsWith(`.${d}`));
+}
+
+/** 도메인과 GenRank 유형(type)으로 마케터가 실제로 취할 실전 공략 성격 1개를 돌려줍니다. */
+export function classifyDomainAction(domain, type) {
+  const host = String(domain ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '')
+    .replace(/^www\./, '');
+  const t = String(type ?? '').toLowerCase();
+  if (!host) return DOMAIN_ACTION_TAGS.official;
+
+  // 1) 명시적 도메인·패턴 (유형이 portal/other로 온라인 매체라도 정확히 잡습니다)
+  if (hostMatches(host, PUBLISH_HOSTS) || /^blog\./.test(host) || /^cafe\./.test(host) || /\.blog\./.test(host)) {
+    return DOMAIN_ACTION_TAGS.publish;
+  }
+  if (hostMatches(host, PR_HOSTS) || /^news\./.test(host) || /\.news\./.test(host)) {
+    return DOMAIN_ACTION_TAGS.pr;
+  }
+  if (hostMatches(host, PARTNER_HOSTS) || /^(map|place|product|shopping|store|apps)\./.test(host)) {
+    return DOMAIN_ACTION_TAGS.partner;
+  }
+
+  // 2) GenRank.com 유형 폴백
+  if (t === 'community' || t === 'social') return DOMAIN_ACTION_TAGS.publish;
+  if (t === 'shopping' || t === 'directory') return DOMAIN_ACTION_TAGS.partner;
+  if (t === 'media') return DOMAIN_ACTION_TAGS.pr;
+
+  // 3) 브랜드 자사·공식 기관·공식 문서
+  return DOMAIN_ACTION_TAGS.official;
+}

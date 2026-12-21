@@ -3264,3 +3264,136 @@ body {
     letter-spacing: -0.02em;
   }
 }
+
+/* =====================================================================
+   v7.1 — 터프티(데이터 잉크) · 피시킨(실전 공략) · 전략가(단일 급소) · 세종(쉬운 말)
+   ===================================================================== */
+
+/* ---------- 터프티: 동적 축 + 헤어라인 트랙 + 선명한 경쟁사 마커 ---------- */
+.v6-cmp-panel .cmp-legend {
+  align-items: center;
+}
+.cmp-axis-note {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #6b7280;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cmp-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #f4f4f5;
+  box-shadow: inset 0 0 0 1px #f0f0f2;
+}
+.cmp-fill {
+  background: #1d4ed8;
+  border-radius: 999px;
+}
+.cmp-bench {
+  background: #e4e4e7;
+  opacity: 1;
+}
+.cmp-bench-mark {
+  width: 2px;
+  background: #111111;
+}
+.cmp-legend .cmp-swatch.bench {
+  width: 2px;
+  height: 10px;
+  border-radius: 0;
+  background: #111111;
+}
+
+/* ---------- 피시킨: 실전 공략 태그 (출처 카드 · 파이프라인 인스펙터) ---------- */
+.media-action-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid #e4e4e7;
+  background: #fafafa;
+  color: #111111;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.fi-action-tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid #e4e4e7;
+  background: #fafafa;
+  color: #111111;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* ---------- 전략가: 단일 급소 도메인 강조 ---------- */
+.flow-choke-line {
+  font-weight: 700;
+  color: #111111;
+}
+.flow-choke-line b {
+  color: #1d4ed8;
+  font-weight: 900;
+}
+.fi-choke {
+  font-weight: 700;
+  color: #111111;
+}
+.fi-choke b {
+  color: #1d4ed8;
+  font-weight: 800;
+}
+.fi-choke-domain {
+  color: #111111 !important;
+  font-weight: 900;
+}
+.fi-choke-line {
+  font-size: 10.5px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.fi-choke-line b {
+  color: #1d4ed8;
+  font-weight: 900;
+}
+.fi-body-action {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+/* ---------- v7.1 인스펙터: 급소 처방을 한 줄에 끼워 넣지 않고 2줄로 온전히 읽기 ---------- */
+@media (min-width: 901px) {
+  .v6-flow {
+    gap: 6px;
+    padding: 8px 14px 6px;
+  }
+  .fi-default-text {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.4;
+  }
+}
+@media (max-width: 900px) {
+  .flow-detail {
+    padding: 6px 9px;
+  }
+  .flow-detail[data-flow-active='none'] {
+    padding: 5px 9px;
+  }
+  .fi-card {
+    gap: 4px;
+  }
+}

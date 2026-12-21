@@ -113,7 +113,7 @@ export function scorecardSummaryText(card, link) {
   );
   if (card.strongest) lines.push(`가장 강한 AI: ${card.strongest.short} ${fmtPct(card.strongest.rate, 1)}`);
   if (card.weakest) lines.push(`가장 약한 AI: ${card.weakest.short} ${fmtPct(card.weakest.rate, 1)}`);
-  if (card.benchmarkName) lines.push(`${card.benchmarkLabel} 대비: ${signedPp(card.gap)} (${card.benchmarkName} ${card.benchmarkRate !== null ? fmtPct(card.benchmarkRate, 1) : '—'})`);
+  if (card.benchmarkName) lines.push(`${card.benchmarkLabel}와의 차이: ${signedPp(card.gap)} (${card.benchmarkName} ${card.benchmarkRate !== null ? fmtPct(card.benchmarkRate, 1) : '—'})`);
   lines.push(`측정 주 ${card.week} · 출처: GenRank.com`);
   if (link) lines.push(link);
   return lines.join('\n');
@@ -253,7 +253,7 @@ export function drawScorecard(canvas, card) {
       sub: `언급률 ${fmtPct(card.myRate, 1)} (${fmtInt(card.myMentions)}/${fmtInt(card.myTrials)}건)`,
     },
     {
-      label: card.benchmarkName ? '벤치마크 대비' : '벤치마크',
+      label: card.benchmarkName ? (card.benchmarkKind === 'leader' ? '1위와의 차이' : '경쟁사와의 차이') : '1위 비교',
       value: card.benchmarkName ? signedPp(card.gap) : '—',
       sub: card.benchmarkLabel,
     },
