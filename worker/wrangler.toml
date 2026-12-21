@@ -1,0 +1,10 @@
+name = "geoscope-genrank-proxy"
+main = "index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+# The GenRank.com API key is a Worker secret, never a plain-text var:
+#   npx wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml
+#
+# Optional: lock CORS to your GeoScope deployment instead of '*'.
+#   npx wrangler secret put ALLOWED_ORIGIN -c worker/wrangler.toml

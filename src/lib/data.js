@@ -1,0 +1,235 @@
+// Data layer with a dual architecture:
+//
+//   1. LIVE — when a GenRank.com API v2 proxy is connected (worker/index.js or
+//      api/genrank.js via VITE_API_PROXY_URL / the settings drawer's "실시간 API 연결",
+//      or a visitor's own API key), every one of the 622 Korean categories is fetched live:
+//      /categories/{key}/rankings|matrix|citations|history|graph + /questions +
+//      /questions/results (+ /questions/{slug}/results) and assembled by genrankLive.js.
+//   2. SNAPSHOT FALLBACK — with no proxy (plain GitHub Pages static hosting), the loaders
+//      read the weekly snapshot in public/data/*.json (0 extra calls, 0ms) and anything the
+//      snapshot does not cover falls back to the category preview exactly as before.
+//
+// All URLs are relative to the deployed page (Vite base './'), so the same build works at
+// a domain root and under a GitHub Pages project path.
+
+import { getLiveSnapshot, liveFetchJson } from './live.js';
+import { fetchLiveCategory, fetchLiveQuestionsDoc } from './genrankLive.js';
+
+const cache = new Map(); // epoch-aware dynamic loaders
+const staticCache = new Map(); // static snapshot files (shared across epochs)
+
+function dataUrl(path) {
+  const base = import.meta.env.BASE_URL || './';
+  const normalized = base.endsWith('/') ? base : `${base}/`;
+  return `${normalized}data/${path}`;
+}
+
+export class NotFoundError extends Error {
+  constructor(path) {
+    super(`not found: ${path}`);
+    this.status = 404;
+  }
+}
+
+async function rawFetchJson(path) {
+  const url = dataUrl(path);
+  const res = await fetch(url, { cache: 'no-cache' });
+  if (res.status === 404) throw new NotFoundError(path);
+  if (!res.ok) throw new Error(`불러오기 실패 (HTTP ${res.status}) · ${path}`);
+  return res.json();
+}
+
+/** Static snapshot file (public/data/*.json) — cached forever per page load, also used for live fallback. */
+function fetchStaticJson(path) {
+  if (!staticCache.has(path)) {
+    const p = rawFetchJson(path).catch((err) => {
+      staticCache.delete(path);
+      throw err;
+    });
+    staticCache.set(path, p);
+  }
+  return staticCache.get(path);
+}
+
+export function loadCached(name, loader) {
+  if (!cache.has(name)) {
+    const p = loader().catch((err) => {
+      cache.delete(name); // allow retry after a failure
+      throw err;
+    });
+    cache.set(name, p);
+  }
+  return cache.get(name);
+}
+
+// Live mode epoch: bumps whenever the connection switches, so loaders refetch and the
+// UI remounts. In static mode the epoch stays 0 and the cache keys are stable.
+function epoch() {
+  return getLiveSnapshot().epoch;
+}
+function isLive() {
+  return getLiveSnapshot().mode === 'live';
+}
+
+/** Resolve a human group label for any live category: curated group first, else the tree root. */
+async function resolveGroup(key, categoryInfo) {
+  try {
+    const meta = await fetchStaticJson('meta.json');
+    const hit = (meta?.curated || []).find((c) => c.key === key);
+    if (hit?.group) return hit.group;
+  } catch {
+    // ignore — fall through to the index tree
+  }
+  try {
+    const idx = await fetchStaticJson('index.json');
+    const map = indexCategoryMap(idx);
+    let cur = map.get(key);
+    if (!cur) return categoryInfo?.name_ko || '전체';
+    let guard = 0;
+    while (cur && cur.level > 1 && cur.parent_key && guard < 6) {
+      cur = map.get(cur.parent_key) || null;
+      guard += 1;
+    }
+    return cur?.name_ko || categoryInfo?.name_ko || '전체';
+  } catch {
+    return '전체';
+  }
+}
+
+// ---- meta / index / models / sources / brands ----
+
+export const loadMeta = () =>
+  loadCached(`meta:${epoch()}`, async () => {
+    const meta = await fetchStaticJson('meta.json');
+    if (!isLive()) return meta;
+    try {
+      const firstKey = meta?.curated?.[0]?.key;
+      if (!firstKey) return { ...meta, live: true };
+      const r = await liveFetchJson(`/categories/${encodeURIComponent(firstKey)}/rankings`, { language: 'ko', limit: '1' });
+      return {
+        ...meta,
+        latest_week_start: r.week_start || meta.latest_week_start,
+        methodology_version: r.methodology_version || meta.methodology_version,
+        live: true,
+      };
+    } catch {
+      return { ...meta, live: true };
+    }
+  });
+
+export const loadIndex = () =>
+  loadCached(`index:${epoch()}`, async () => {
+    if (isLive()) {
+      try {
+        const live = await liveFetchJson('/categories', { language: 'ko', limit: '1000' });
+        if (live && Array.isArray(live.categories) && live.categories.length) return live;
+      } catch {
+        // fall back to the bundled snapshot
+      }
+    }
+    return fetchStaticJson('index.json');
+  });
+
+export const loadModels = () =>
+  loadCached(`models:${epoch()}`, async () => {
+    if (isLive()) {
+      try {
+        const live = await liveFetchJson('/models', { language: 'ko', scope: 'national' });
+        if (live && Array.isArray(live.models) && live.models.length) return live;
+      } catch {
+        // fall back to the bundled snapshot
+      }
+    }
+    return fetchStaticJson('models.json');
+  });
+
+export const loadSources = () =>
+  loadCached(`sources:${epoch()}`, async () => {
+    if (isLive()) {
+      try {
+        const live = await liveFetchJson('/sources', { language: 'ko', scope: 'national', limit: '30' });
+        if (live && Array.isArray(live.types) && live.types.length) return live;
+      } catch {
+        // fall back to the bundled snapshot
+      }
+    }
+    return fetchStaticJson('sources.json');
+  });
+
+export const loadBrands = () => fetchStaticJson('brands.json');
+
+// ---- category dashboard ----
+
+export const loadCategory = (key) =>
+  loadCached(`category:${epoch()}:${key}`, async () => {
+    if (isLive()) {
+      try {
+        return await fetchLiveCategory(liveFetchJson, key, resolveGroup);
+      } catch (err) {
+        // Fall back to the bundled snapshot when live fails (quota, network, etc.).
+        // A live 404 (unknown key) also checks the snapshot once before surfacing 404.
+        try {
+          return await fetchStaticJson(`categories/${encodeURIComponent(key)}.json`);
+        } catch {
+          throw err;
+        }
+      }
+    }
+    return fetchStaticJson(`categories/${encodeURIComponent(key)}.json`);
+  });
+
+// ---- raw-answer backdata ----
+
+export const loadQuestionsIndex = () =>
+  loadCached('questions_index', () => fetchStaticJson('questions_index.json'));
+
+export const loadQuestions = (key) =>
+  loadCached(`questions:${epoch()}:${key}`, async () => {
+    if (isLive()) {
+      try {
+        const doc = await fetchLiveQuestionsDoc(liveFetchJson, key, resolveGroup);
+        if (doc) return doc;
+        return { key, questions: [], week_start: null, source: {}, live: true };
+      } catch (err) {
+        if (err?.status === 404) {
+          return { key, questions: [], week_start: null, source: {}, live: true };
+        }
+        try {
+          return await fetchStaticJson(`questions/${encodeURIComponent(key)}.json`);
+        } catch {
+          throw err;
+        }
+      }
+    }
+    return fetchStaticJson(`questions/${encodeURIComponent(key)}.json`);
+  });
+
+// ---- helpers kept from v2 ----
+
+export function peekCategory(key) {
+  const hit = cache.get(`category:${epoch()}:${key}`);
+  return hit && typeof hit.then === 'function' ? hit : null;
+}
+
+/** Build a Map key -> category (from /categories index) with level/parent links. */
+export function indexCategoryMap(indexDoc) {
+  const map = new Map();
+  for (const c of indexDoc?.categories || []) map.set(c.key, c);
+  return map;
+}
+
+/** Root ancestor (level 1) of a category from the /categories index. */
+export function rootOf(cat, map) {
+  let cur = cat;
+  let guard = 0;
+  while (cur && cur.level > 1 && cur.parent_key && guard < 6) {
+    cur = map.get(cur.parent_key) || null;
+    guard += 1;
+  }
+  return cur;
+}
+
+// ---- tiny async hook state helper (no external deps) ----
+export function asyncState(promise) {
+  return promise;
+}

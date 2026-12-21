@@ -1,0 +1,11 @@
+node_modules/
+dist/
+raw/
+.tools/
+.wrangler/
+worker/.wrangler/
+.vercel/
+*.log
+.DS_Store
+.env
+.env.*

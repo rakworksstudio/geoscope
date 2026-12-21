@@ -1,0 +1,27 @@
+{
+  "name": "geoscope-genrank",
+  "private": true,
+  "version": "1.0.0",
+  "description": "GeoScope — AI 6곳이 인용하는 출처에서 다음 1위를 먼저 잡는 GEO 대시보드. 실시간 GenRank.com API v2 프록시(worker/·api/) + 주간 정적 스냅샷 폴백 + AI 6곳 원문 답변 백데이터",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173",
+    "validate": "node scripts/validate_site.mjs",
+    "sync": "python3 scripts/sync_genrank.py",
+    "sync:questions": "python3 scripts/sync_questions.py",
+    "validate:data": "python3 scripts/validate_data.py",
+    "test:proxy": "node scripts/test_proxy.mjs",
+    "e2e": "node scripts/e2e_v2.mjs",
+    "e2e:v3": "node scripts/e2e_v3.mjs"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}
