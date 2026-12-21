@@ -144,6 +144,16 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
           ? `2위 ${benchName}`
           : ''
     : '';
+  // 카드 폭이 좁아도 외톨이 줄바꿈이 생기지 않도록 비교 기준은 짧은 말로.
+  const benchShort = insights
+    ? insights.benchmarkKind === 'leader'
+      ? '1위'
+      : insights.benchmarkKind === 'rival'
+        ? '경쟁사'
+        : insights.benchmarkKind === 'runnerup'
+          ? '2위'
+          : ''
+    : '';
   const benchDomains = insights?.benchmarkDomains || [];
   // 터프티 관점: 0~100% 고정 트랙은 비데이터 잉크를 낭비한다.
   // 카테고리 최대 언급률(브랜드·경쟁사 포함) × 1.15를 5%p 눈금으로 올림, 최소 0~50%, 최대 0~100%.
@@ -414,12 +424,17 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
                 </div>
                 <p className="bs-sub bs-weak-who">
                   <b>{weakest?.short || '—'}</b>
-                  {weakest ? ` · ${fmtInt(weakest.mentions)}/${fmtInt(weakest.trials)}건` : ''}
-                  {weakest && weakest.gap !== null && benchName ? ` · ${benchName}와 차이` : ''}
+                  {weakest ? (
+                    <span className="bs-nowrap"> · {fmtInt(weakest.mentions)}/{fmtInt(weakest.trials)}건</span>
+                  ) : null}
+                  {weakest && weakest.gap !== null && benchShort ? (
+                    <span className="bs-nowrap"> · {benchShort} 대비</span>
+                  ) : null}
                 </p>
                 {strongest && (
-                  <p className="bs-sub">
-                    가장 잘 나오는 곳 <b>{strongest.short}</b> {fmtPct(strongest.rate, 1)}
+                  <p className="bs-sub bs-strongest">
+                    <span className="bs-nowrap">가장 잘 나오는 곳</span>{' '}
+                    <b>{strongest.short}</b> {fmtPct(strongest.rate, 1)}
                   </p>
                 )}
               </div>

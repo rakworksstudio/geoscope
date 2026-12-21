@@ -65,6 +65,8 @@ function SignalCards({ matrix, citations }) {
 function MediaTop3({ citations }) {
   const media3 = citations.domains.slice(0, 3);
   const surfaceCount = citations.surfaces.length || 6;
+  // TOP 3 안에서 1위 점유율을 100%로 두고 각 행의 막대 폭을 비례 배분 — 20.6/19.6/18.6처럼 근소해도 차이가 읽히게.
+  const topShare = Math.max(0.0001, ...media3.map((d) => d.share || 0));
   return (
     <section className="panel block mediablk" aria-label="지금 먼저 공략할 출처 TOP 3">
       <div className="block-head">
@@ -80,6 +82,7 @@ function MediaTop3({ citations }) {
           {media3.map((d, i) => {
             const topUrl = d.urls?.[0];
             const actionTag = classifyDomainAction(d.domain, d.type);
+            const relShare = Math.max(0, Math.min(100, ((d.share || 0) / topShare) * 100));
             return (
               <article key={d.domain} className="media-card" data-media-rank={i + 1} data-domain={d.domain}>
                 <span className="media-rank">{i + 1}</span>
@@ -116,6 +119,16 @@ function MediaTop3({ citations }) {
                 <div className="media-share">
                   <span className="media-rate" data-media-kpi="share">{fmtPct(d.share, 1)}</span>
                   <span className="media-rate-label">전체 인용 중 비중</span>
+                  <span
+                    className="media-bar"
+                    data-media-bar="1"
+                    data-rel-share={relShare.toFixed(1)}
+                    role="img"
+                    aria-label={`TOP 3 1위 대비 ${relShare.toFixed(0)}% · 전체 인용 중 ${fmtPct(d.share, 1)}`}
+                    title="막대 길이 = TOP 3 1위 대비 비율"
+                  >
+                    <i style={{ width: `${relShare}%` }} />
+                  </span>
                 </div>
               </article>
             );

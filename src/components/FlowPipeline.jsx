@@ -12,6 +12,13 @@ function consensusStatus(tone) {
   return tone === 'good' ? 'good' : tone === 'warn' ? 'warn' : 'purple';
 }
 
+/** 인라인 마이크로 바 폭(0~100). 실제 비율을 그대로 시각 무게로 옮긴다. */
+function microPct(value) {
+  const v = Number(value);
+  if (!Number.isFinite(v)) return 0;
+  return Math.max(0, Math.min(100, v));
+}
+
 function IconCategory() {
   return (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
@@ -478,6 +485,9 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                 <span className="root-meta-rest">
                   질문 {qCount != null ? `${fmtInt(qCount)}개` : '—'} · 합의도 <b>{Math.round(matrix.consensus)}/100</b>
                 </span>
+                <span className="flow-micro" aria-hidden="true" data-flow-micro="consensus">
+                  <i style={{ width: `${microPct(matrix.consensus)}%` }} />
+                </span>
               </span>
               <span className="flow-port in" data-port="root-in" aria-hidden="true" />
               <span className="flow-port out" data-port="root-out" aria-hidden="true" />
@@ -509,6 +519,9 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                   <span className="flow-node-title">{a.name}</span>
                   <i className={`flow-status is-${a.status}`} aria-hidden="true" />
                   <span className="flow-chevron" aria-hidden="true">›</span>
+                  <span className="flow-micro" aria-hidden="true" data-flow-micro="rate">
+                    <i style={{ width: `${microPct(a.rate * 100)}%` }} />
+                  </span>
                 </span>
                 <span className="flow-node-line">
                   1위 <b>{a.leaderName}</b>
@@ -552,6 +565,9 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                   <span className="flow-node-title flow-domain dom">{s.domain}</span>
                   <i className={`flow-status is-${s.status}`} aria-hidden="true" />
                   <span className="flow-chevron" aria-hidden="true">›</span>
+                  <span className="flow-micro" aria-hidden="true" data-flow-micro="share">
+                    <i style={{ width: `${microPct(s.share * 100)}%` }} />
+                  </span>
                 </span>
                 <span className="flow-node-sub">
                   <span className="flow-node-type">{s.typeText}</span>
@@ -601,6 +617,11 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                   </span>
                 )}
                 <span className="flow-node-title flow-action-domain dom">{actionDomain}</span>
+                {choke && (
+                  <span className="flow-micro" aria-hidden="true" data-flow-micro="cite">
+                    <i style={{ width: `${microPct((choke.citeModels / Math.max(1, nModels)) * 100)}%` }} />
+                  </span>
+                )}
               </span>
               <span className="flow-action-text">
                 {choke && (
