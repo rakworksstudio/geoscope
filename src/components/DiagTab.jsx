@@ -69,7 +69,6 @@ function MediaTop3({ citations }) {
     <section className="block mediablk" aria-label="지금 먼저 공략할 출처 TOP 3">
       <div className="block-head">
         <h2 className="block-title">지금 먼저 공략할 출처 TOP 3</h2>
-        <span className="block-sub">AI {surfaceCount}곳이 가장 많이 인용한 출처</span>
       </div>
       {media3.length === 0 ? (
         <div className="state-box">
@@ -86,12 +85,12 @@ function MediaTop3({ citations }) {
                   <span className="media-rank">{i + 1}</span>
                   <b className="media-rate" data-media-kpi="share">{fmtPct(d.share, 1)}</b>
                   <span className="media-rate-label">점유</span>
-                  <span className="type-pill">{typeLabel(d.type)}</span>
                 </div>
                 <a className="media-domain dom" href={externalUrl(d.domain)} target="_blank" rel="noopener noreferrer">
                   {d.domain}
                 </a>
                 <div className="media-stats">
+                  <span className="media-type">{typeLabel(d.type)}</span>
                   <span>
                     AI <b>{d.citeModels}/{surfaceCount}곳</b> 인용
                   </span>
@@ -99,9 +98,6 @@ function MediaTop3({ citations }) {
                     응답 <b>{fmtInt(d.responses)}건</b>
                   </span>
                 </div>
-                <p className="media-action">
-                  지금 당장 비교 콘텐츠를 올리세요 — AI {surfaceCount}곳 중 <b>{d.citeModels}곳</b>이 이 출처를 인용합니다.
-                </p>
                 {topUrl && safeHttpUrl(topUrl.url) ? (
                   <a className="media-url" href={safeHttpUrl(topUrl.url)} target="_blank" rel="noopener noreferrer" title={topUrl.title || topUrl.url}>
                     <span className="media-url-title">{topUrl.title || topUrl.url}</span>

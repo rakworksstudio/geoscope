@@ -452,10 +452,16 @@ const report = {};
       txt.includes(typeLabel(d.type)) && txt.includes(`${fmtInt(d.responses)}건`) && txt.includes(fmtPct(d.share, 1)) && txt.includes(`${d.citeModels}/${surfaceCount}곳`),
       txt,
     );
+    // v7 — 파이프라인과 중복되는 행동 문장을 쳐낸 슬림 대표 인용 카드 · '점유' 라벨 1줄 고정
+    const labelInfo = await card.locator('.media-rate-label').evaluate((el) => ({
+      rects: el.getClientRects().length,
+      ws: getComputedStyle(el).whiteSpace,
+      h: Math.round(el.getBoundingClientRect().height),
+    }));
     check(
-      `diag: 출처 ${i + 1} 행동 1줄`,
-      txt.includes('지금 당장 비교 콘텐츠를 올리세요') && txt.includes(`AI ${surfaceCount}곳 중 ${d.citeModels}곳이 이 출처를 인용합니다`),
-      txt,
+      `diag: 출처 ${i + 1} 슬림 대표 인용 카드 (중복 행동 문장 제거 · 점유 라벨 한 줄)`,
+      (await card.locator('.media-action').count()) === 0 && !txt.includes('지금 당장 비교 콘텐츠를 올리세요') && labelInfo.rects === 1 && labelInfo.ws === 'nowrap',
+      JSON.stringify({ labelInfo, txt }),
     );
     const topUrl = d.urls?.[0];
     if (topUrl) {

@@ -183,6 +183,10 @@ export default function CategoryPage({ route, go, meta }) {
   const catInfo = indexDoc?.categories?.find((c) => c.key === key) || meta?.curated?.find((c) => c.key === key) || null;
   const { matrix, citations, momentum, history, graph } = analytics;
   const week = snap.week_start;
+  // v7 — 헤더의 둥근 메타 칩 7~8개를 단정한 1줄 메타 텍스트로 압축.
+  const metaLine = [snap.group, catInfo ? `${fmtInt(catInfo.brands)}개 브랜드` : null, catInfo ? `질문 ${fmtInt(catInfo.questions)}개` : null, `방법론 v${snap.methodology_version}`]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <main>
@@ -197,7 +201,6 @@ export default function CategoryPage({ route, go, meta }) {
           </div>
           <div className="cat-title-row">
             <div className="cat-title-main">
-              <span className="group-tag">{snap.group} · 이번 주 진단</span>
               <h1>{snap.name_ko}</h1>
               <span className="cat-en">{snap.name_en}</span>
             </div>
@@ -208,37 +211,15 @@ export default function CategoryPage({ route, go, meta }) {
               </a>
             </div>
           </div>
-          <div className="meta-chips">
-            <span className="meta-chip">
-              지난주 <b>{snap.previous_week || '—'}</b>
-            </span>
-            <span className="meta-chip">
-              방법론 <b>v{snap.methodology_version}</b>
-            </span>
-            {catInfo && (
-              <>
-                <span className="meta-chip">
-                  브랜드 <b>{fmtInt(catInfo.brands)}</b>
-                </span>
-                <span className="meta-chip">
-                  질문 <b>{fmtInt(catInfo.questions)}</b>
-                </span>
-              </>
-            )}
-            <span className="meta-chip">
-              상위 <b>{matrix.rows.length}</b>곳 분석
-            </span>
-            {qdoc && qdoc.questions?.length > 0 && (
-              <span className="meta-chip" data-meta-backdata="1">
-                원문 답변 <b>{qdoc.questions.length}</b>개 질문
-              </span>
-            )}
+          <p className="cat-meta-line" data-cat-meta="1">
+            {metaLine}
             {liveMode && (
-              <span className="meta-chip live" data-meta-live="1">
-                <span className="live-dot" aria-hidden="true" /> 실시간 API
+              <span className="cat-meta-live" data-meta-live="1">
+                {' '}
+                · <span className="live-dot" aria-hidden="true" /> 실시간 API
               </span>
             )}
-          </div>
+          </p>
         </section>
 
         <nav className="tab-bar v6-tab-bar" role="tablist" aria-label="분석 탭">

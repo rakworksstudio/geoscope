@@ -455,11 +455,12 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
             >
               <span className="flow-node-bar" style={{ background: '#111827' }} />
               <span className="flow-node-head">
-                <span className="flow-node-icon" style={{ background: '#eef2ff', color: '#4338ca' }}>
+                <span className="flow-node-icon" style={{ background: '#f4f4f5', color: '#111111' }}>
                   <IconCategory />
                 </span>
                 <span className="flow-node-kicker">Stage 1 · 질문</span>
                 <i className={`flow-status is-${rootStatus}`} aria-hidden="true" />
+                <span className="flow-chevron" aria-hidden="true">›</span>
               </span>
               <span className="flow-node-title">{snap.name_ko}</span>
               <span className="flow-node-meta">
@@ -495,11 +496,10 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                 <span className="flow-node-bar" style={{ background: AI_COLORS[a.index % AI_COLORS.length] }} />
                 <span className="flow-node-hero flow-node-ai-hero">
                   <span className="flow-rate" data-flow-kpi="rate">{fmtPct(a.rate, 1)}</span>
-                  <span className="flow-node-icon" style={{ background: AI_SOFT[a.index % AI_SOFT.length], color: AI_COLORS[a.index % AI_COLORS.length] }}>
-                    <span className="ai-dot" style={{ background: AI_COLORS[a.index % AI_COLORS.length] }} />
-                  </span>
+                  <span className="flow-node-icon" aria-hidden="true" />
                   <span className="flow-node-title">{a.name}</span>
                   <i className={`flow-status is-${a.status}`} aria-hidden="true" />
+                  <span className="flow-chevron" aria-hidden="true">›</span>
                 </span>
                 <span className="flow-node-line">
                   1위 <b>{a.leaderName}</b>
@@ -537,11 +537,12 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                 <span className="flow-node-bar" style={{ background: SOURCE_COLORS[s.index % SOURCE_COLORS.length] }} />
                 <span className="flow-node-hero flow-node-src-hero">
                   <span className="flow-rate" data-flow-kpi="rate">{fmtPct(s.share, 1)}</span>
-                  <span className="flow-node-icon" style={{ background: '#f1f5f9', color: SOURCE_COLORS[s.index % SOURCE_COLORS.length] }}>
+                  <span className="flow-node-icon" style={{ background: '#f4f4f5', color: '#111111' }}>
                     <IconSource />
                   </span>
                   <span className="flow-node-title flow-domain dom">{s.domain}</span>
                   <i className={`flow-status is-${s.status}`} aria-hidden="true" />
+                  <span className="flow-chevron" aria-hidden="true">›</span>
                 </span>
                 <span className="flow-node-sub">
                   <span className="flow-node-kicker">출처 TOP {s.index + 1}</span>
@@ -577,11 +578,12 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
             >
               <span className="flow-node-bar" style={{ background: '#1d4ed8' }} />
               <span className="flow-node-head">
-                <span className="flow-node-icon" style={{ background: '#ecfdf5', color: '#047857' }}>
+                <span className="flow-node-icon" style={{ background: '#f4f4f5', color: '#111111' }}>
                   <IconTarget />
                 </span>
                 <span className="flow-node-kicker">Stage 4 · 실행 액션</span>
                 <i className="flow-status is-good" aria-hidden="true" />
+                <span className="flow-chevron" aria-hidden="true">›</span>
               </span>
               <span className="flow-node-title flow-action-domain dom">{actionDomain}</span>
               <span className="flow-action-text">
