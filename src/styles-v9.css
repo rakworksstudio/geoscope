@@ -1046,12 +1046,31 @@ body {
 }
 
 /* ---------- status filter (home 42 cards) ---------- */
+.v9-status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 2px 0 14px;
+}
+.v9-status-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--v9-muted-2);
+  letter-spacing: 0.04em;
+}
+.v9-status-legend {
+  margin: 0;
+  flex-basis: 100%;
+  font-size: 11.5px;
+  color: var(--v9-muted);
+  line-height: 1.45;
+}
 .v9-status-filter {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 2px 0 14px;
 }
 .v9-sf-btn {
   display: inline-flex;

@@ -175,7 +175,9 @@ export function buildCategoryDecision({ snap, matrix, citations, momentum }) {
   } else {
     lead = `1위는 ${leaderName}. AI 6곳 모두에서 1위인데도, ${domain}${eul(domain)} 인용한 AI는 ${source?.citeModels ?? 0}곳뿐입니다.`;
   }
-  const act = `오늘 ${domain}에 ${content}(${costShort}) — 이번 주 ${dl.label}까지.`;
+  const act = source
+    ? `오늘 ${domain}에 ${content}(${costShort}) — 이번 주 ${dl.label}까지.`
+    : `인용 출처 데이터가 아직 없어 오늘의 출처를 정하지 못했습니다 — 다음 동기화를 기울여 주세요.`;
   const sentence = `${lead} ${act}`;
 
   // 2) 네 가지 사실 — 누가 / 무엇을 / 얼마로 / 언제까지.
@@ -192,10 +194,10 @@ export function buildCategoryDecision({ snap, matrix, citations, momentum }) {
     what: {
       key: 'what',
       label: '무엇을',
-      value: `${domain}에 ${content}`,
+      value: source ? `${domain}에 ${content}` : '출처 데이터 없음',
       sub: source ? `${typeLabel(source.type)} · AI ${source.citeModels}/${nModels}곳 인용 · ${fmtPct(source.share, 1)}` : '',
     },
-    cost: { key: 'cost', label: '얼마로', value: cost, sub: actionTag },
+    cost: { key: 'cost', label: '얼마로', value: source ? cost : '—', sub: source ? actionTag : '' },
     deadline: { key: 'deadline', label: '언제까지', value: dl.label, sub: '다음 주간 순위 발표 전' },
   };
 
@@ -210,8 +212,8 @@ export function buildCategoryDecision({ snap, matrix, citations, momentum }) {
     unit: '/100',
     valueNote: `의견 일치 · ${cons.text}`,
     body: div
-      ? `가장 갈리는 브랜드는 ${div.name} — ${div.best.short} ${fmtPct(div.max)} ↔ ${div.worst.short} ${fmtPct(div.min)} (${fmtPp(div.range, 0)}). 1위 ${leaderName}${josa(leaderName, '은는')} AI ${nModels}곳 중 ${leaderMent}곳에서 1순위입니다.`
-      : `1위 ${leaderName}${josa(leaderName, '은는')} AI ${nModels}곳 중 ${leaderMent}곳에서 1순위입니다.`,
+      ? `가장 갈리는 브랜드는 ${div.name} — ${div.best.short} ${fmtPct(div.max)} ↔ ${div.worst.short} ${fmtPct(div.min)} (${fmtPp(div.range, 0)}). 1위 ${leaderName} — AI ${nModels}곳 중 ${leaderMent}곳에서 1순위입니다.`
+      : `1위 ${leaderName} — AI ${nModels}곳 중 ${leaderMent}곳에서 1순위입니다.`,
     // 두 AI의 언급률 미니 바
     bars: div
       ? [

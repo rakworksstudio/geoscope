@@ -15,8 +15,9 @@
     "sync:questions": "python3 scripts/sync_questions.py",
     "validate:data": "python3 scripts/validate_data.py",
     "test:proxy": "node scripts/test_proxy.mjs",
-    "e2e": "node scripts/e2e_v6.mjs",
+    "e2e": "node scripts/e2e_v9.mjs",
     "sync:global": "python3 scripts/sync_global.py",
+    "e2e:v9": "node scripts/e2e_v9.mjs",
     "e2e:v6": "node scripts/e2e_v6.mjs"
   },
   "dependencies": {

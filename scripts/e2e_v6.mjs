@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// [LEGACY — v6.4 UI 기준] v9 재설계(결론→근거 3→상세 탭)로 DOM·카피가 바뀌어 이 스크립트는 현재 UI의 기준이 아닙니다.
+// 현재 UI 기준 E2E는 scripts/e2e_v9.mjs 를 사용하세요. 이 파일은 v6.4 시점 기록으로만 남깁니다.
 // GeoScope v6 — unified Playwright E2E for the 3-tab refine:
 //   1) 핵심 진단 (diag) — signals · conclusion/today · 출처 TOP 3 · AI 6곳 히트맵 ·
 //      compact 한국 vs 글로벌 TOP 5 · 주간 급등락/경쟁 구도 · 전체 출처 fold

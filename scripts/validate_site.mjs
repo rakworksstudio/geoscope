@@ -122,6 +122,30 @@ for (const c of meta.curated) {
 ok.push(`category snapshots: ${snapOk}/${meta.curated.length} present, week ${meta.latest_week_start}, methodology v${meta.methodology_version}`);
 ok.push(`brands.json: ${brands.count} searchable brands`);
 
+// 2a) v9 briefing.json — 홈 "이번 주 결론"·카테고리 카드 요약 (scripts/build_briefing.mjs가 스냅샷에서 미리 계산)
+const briefPath = path.join(dataDir, 'briefing.json');
+if (!exists(briefPath)) {
+  errors.push('dist/data/briefing.json missing — run npm run briefing (or npm run build)');
+} else {
+  try {
+    const br = JSON.parse(read(briefPath));
+    if (br.week_start !== meta.latest_week_start) errors.push(`briefing: week ${br.week_start} != latest ${meta.latest_week_start}`);
+    if ((br.categories || []).length !== meta.curated.length) errors.push(`briefing: expected ${meta.curated.length} categories, got ${(br.categories || []).length}`);
+    if (!br.summary || !br.summary.line) errors.push('briefing: summary.line missing');
+    if (!br.lead?.decision?.sentence) errors.push('briefing: lead decision sentence missing');
+    if ((br.highlights || []).length !== 3) errors.push(`briefing: expected 3 highlights, got ${(br.highlights || []).length}`);
+    const badStatus = (br.categories || []).filter((c) => !['gap', 'edge', 'hold'].includes(c.status));
+    if (badStatus.length) errors.push(`briefing: ${badStatus.length} categories with invalid status`);
+    const noSentence = (br.categories || []).filter((c) => !c.sentence || !c.short);
+    if (noSentence.length) errors.push(`briefing: ${noSentence.length} categories without decision sentence`);
+    if (errors.every((e) => !e.startsWith('briefing'))) {
+      ok.push(`briefing.json: ${br.categories.length} category decisions (${br.summary.gap} 빈틈 · ${br.summary.edge} 틈 · ${br.summary.hold} 굳어진 판) · lead ${br.lead.type}`);
+    }
+  } catch (e) {
+    errors.push(`briefing.json invalid: ${e.message}`);
+  }
+}
+
 // 2b) Raw-answer backdata snapshot (v3): questions_index.json + 15 category files × 4 questions × 6 AI responses
 const qIndexPath = path.join(dataDir, 'questions_index.json');
 if (!exists(qIndexPath)) {

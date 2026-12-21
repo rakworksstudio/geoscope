@@ -96,6 +96,7 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
           status={{ label: verdict.label, tone: verdict.tone }}
           context={`Q. ${active.text}`}
           sentence={qd.sentence}
+          sentenceLive
           facts={qd.facts}
           meta={
             <>

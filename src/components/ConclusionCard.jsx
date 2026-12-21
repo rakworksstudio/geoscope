@@ -19,6 +19,7 @@ export default function ConclusionCard({
   actions = [],
   foot = null,
   className = '',
+  sentenceLive = false,
 }) {
   const tone = status?.tone || '';
   return (
@@ -34,7 +35,7 @@ export default function ConclusionCard({
         {meta && <span className="v9c-meta">{meta}</span>}
       </header>
 
-      <p className="v9c-sentence" data-conclusion-sentence="1">
+      <p className="v9c-sentence" data-conclusion-sentence="1" aria-live={sentenceLive ? 'polite' : undefined}>
         <WithDomains text={sentence} />
       </p>
 

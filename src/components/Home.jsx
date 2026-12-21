@@ -258,26 +258,31 @@ export default function Home({ meta, go }) {
             </div>
 
             {brief?.categories?.length > 0 && (
-              <div className="v9-status-filter" role="tablist" aria-label="카테고리 상태 필터">
-                {[
-                  ['all', '전체', curated.length],
-                  ['gap', '빈틈만', statusCounts.gap],
-                  ['edge', '틈만', statusCounts.edge],
-                  ['hold', '굳어진 판만', statusCounts.hold],
-                ].map(([id, label, count]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    aria-selected={statusFilter === id}
-                    className={`v9-sf-btn ${statusFilter === id ? 'active' : ''}`}
-                    data-status={id}
-                    onClick={() => setStatusFilter(id)}
-                  >
-                    <i aria-hidden="true" />
-                    {label} <small>{count}</small>
-                  </button>
-                ))}
+              <div className="v9-status-row">
+                <span className="v9-status-label">상태</span>
+                <div className="v9-status-filter" role="tablist" aria-label="카테고리 상태 필터">
+                  {[
+                    ['all', '전체', curated.length, '모든 정밀 진단 카테고리'],
+                    ['gap', '빈틈만', statusCounts.gap, 'AI 6곳의 1순위가 2~6종으로 갈려 아직 빈틈인 카테고리'],
+                    ['edge', '틈만', statusCounts.edge, '1위는 있지만 인용 출처·1순위가 열려 있는 카테고리'],
+                    ['hold', '굳어진 판만', statusCounts.hold, '1위와 출처가 모두 강한 카테고리'],
+                  ].map(([id, label, count, hint]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={statusFilter === id}
+                      title={hint}
+                      className={`v9-sf-btn ${statusFilter === id ? 'active' : ''}`}
+                      data-status={id}
+                      onClick={() => setStatusFilter(id)}
+                    >
+                      <i aria-hidden="true" />
+                      {label} <small>{count}</small>
+                    </button>
+                  ))}
+                </div>
+                <p className="v9-status-legend">빈틈 = AI 6곳의 1순위가 갈린 판 · 틈 = 1위는 있지만 출처가 열린 판 · 굳어진 판 = 1위·출처 모두 강함</p>
               </div>
             )}
 
@@ -300,7 +305,11 @@ export default function Home({ meta, go }) {
                     <div className="cat-card-top">
                       <span className="badge">{c.group}</span>
                       {bd && (
-                        <span className={`v9-status-chip is-${bd.status}`} data-cat-status={bd.status}>
+                        <span
+                          className={`v9-status-chip is-${bd.status}`}
+                          data-cat-status={bd.status}
+                          title={bd.status === 'gap' ? 'AI 6곳의 1순위가 갈려 아직 빈틈' : bd.status === 'edge' ? '1위는 있지만 출처가 열려 있는 틈' : '1위·출처 모두 강한 굳어진 판'}
+                        >
                           {bd.statusLabel}
                         </span>
                       )}
