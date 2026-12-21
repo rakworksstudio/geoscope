@@ -36,7 +36,15 @@ async function rawFetchJson(path) {
   const res = await fetch(url, { cache: 'no-cache' });
   if (res.status === 404) throw new NotFoundError(path);
   if (!res.ok) throw new Error(`불러오기 실패 (HTTP ${res.status}) · ${path}`);
-  return res.json();
+  // Cloudflare Pages 같은 SPA 호스팅은 없는 .json 에도 index.html을 200으로 돌려줍니다.
+  // HTML이 오거나 JSON 파싱이 깨지면 "없는 스냅샷"으로 보고 404(NotFoundError)로 정규화합니다.
+  const ct = res.headers.get('content-type') || '';
+  if (ct.includes('text/html')) throw new NotFoundError(path);
+  try {
+    return await res.json();
+  } catch {
+    throw new NotFoundError(path);
+  }
 }
 
 /** Static snapshot file (public/data/*.json) — cached forever per page load, also used for live fallback. */
