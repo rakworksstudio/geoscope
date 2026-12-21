@@ -490,13 +490,14 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                 aria-pressed={isPinned('ai', a.index)}
                 onClick={() => togglePin({ kind: 'ai', index: a.index })}
                 {...hoverProps({ kind: 'ai', index: a.index })}
+                title={`${a.name} · 1위 ${a.leaderName} ${fmtPct(a.rate, 1)} · 인용 ${fmtInt(a.citationsCount)}건`}
               >
                 <span className="flow-node-bar" style={{ background: AI_COLORS[a.index % AI_COLORS.length] }} />
-                <span className="flow-node-head">
+                <span className="flow-node-hero flow-node-ai-hero">
+                  <span className="flow-rate" data-flow-kpi="rate">{fmtPct(a.rate, 1)}</span>
                   <span className="flow-node-icon" style={{ background: AI_SOFT[a.index % AI_SOFT.length], color: AI_COLORS[a.index % AI_COLORS.length] }}>
                     <span className="ai-dot" style={{ background: AI_COLORS[a.index % AI_COLORS.length] }} />
                   </span>
-                  <span className="flow-node-kicker">AI {a.index + 1}</span>
                   <span className="flow-node-title">{a.name}</span>
                   <i className={`flow-status is-${a.status}`} aria-hidden="true" />
                 </span>
@@ -504,10 +505,10 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                   1위 <b>{a.leaderName}</b>
                 </span>
                 <span className="flow-node-foot">
+                  <span className="flow-node-kicker">AI {a.index + 1}</span>
                   <span className="flow-metric">
                     인용 <b>{fmtInt(a.citationsCount)}건</b>
                   </span>
-                  <span className="flow-metric-muted">{fmtPct(a.rate, 1)}</span>
                 </span>
                 <span className="flow-port in" data-port={`ai-${a.index}-in`} aria-hidden="true" />
                 <span className="flow-port out" data-port={`ai-${a.index}-out`} aria-hidden="true" />
@@ -531,19 +532,20 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                 aria-pressed={isPinned('source', s.index)}
                 onClick={() => togglePin({ kind: 'source', index: s.index })}
                 {...hoverProps({ kind: 'source', index: s.index })}
+                title={`${s.domain} · 점유 ${fmtPct(s.share, 1)} · AI ${s.citeModels}/${nModels}곳 인용`}
               >
                 <span className="flow-node-bar" style={{ background: SOURCE_COLORS[s.index % SOURCE_COLORS.length] }} />
-                <span className="flow-node-head">
+                <span className="flow-node-hero flow-node-src-hero">
+                  <span className="flow-rate" data-flow-kpi="rate">{fmtPct(s.share, 1)}</span>
                   <span className="flow-node-icon" style={{ background: '#f1f5f9', color: SOURCE_COLORS[s.index % SOURCE_COLORS.length] }}>
                     <IconSource />
                   </span>
-                  <span className="flow-node-kicker">출처 TOP {s.index + 1}</span>
                   <span className="flow-node-title flow-domain dom">{s.domain}</span>
                   <i className={`flow-status is-${s.status}`} aria-hidden="true" />
                 </span>
                 <span className="flow-node-sub">
+                  <span className="flow-node-kicker">출처 TOP {s.index + 1}</span>
                   <span className="flow-node-type">{s.typeText}</span>
-                  <span className="flow-share">{fmtPct(s.share, 1)} 점유</span>
                   <span className="flow-models">AI {s.citeModels}/{nModels}곳 인용</span>
                 </span>
                 <span className="flow-port in" data-port={`src-${s.index}-in`} aria-hidden="true" />

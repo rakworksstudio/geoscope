@@ -84,6 +84,8 @@ function MediaTop3({ citations }) {
               <article key={d.domain} className="media-card" data-media-rank={i + 1} data-domain={d.domain}>
                 <div className="media-top">
                   <span className="media-rank">{i + 1}</span>
+                  <b className="media-rate" data-media-kpi="share">{fmtPct(d.share, 1)}</b>
+                  <span className="media-rate-label">점유</span>
                   <span className="type-pill">{typeLabel(d.type)}</span>
                 </div>
                 <a className="media-domain dom" href={externalUrl(d.domain)} target="_blank" rel="noopener noreferrer">
@@ -95,9 +97,6 @@ function MediaTop3({ citations }) {
                   </span>
                   <span>
                     응답 <b>{fmtInt(d.responses)}건</b>
-                  </span>
-                  <span>
-                    점유 <b>{fmtPct(d.share, 1)}</b>
                   </span>
                 </div>
                 <p className="media-action">

@@ -378,20 +378,20 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
                 </p>
               </div>
 
-              <div className="bs-cell" data-cell="weakest" data-weakest-ai={weakest?.short || ''}>
+              <div className="bs-cell bs-cell-weak" data-cell="weakest" data-weakest-ai={weakest?.short || ''}>
                 <span className="bs-label">가장 약한 AI</span>
-                <div className="bs-value">
-                  {weakest?.short || '—'}
-                  <small>{weakest ? fmtPct(weakest.rate, 1) : ''}</small>
+                <div className="bs-value bs-weak-hero">
+                  <b className="bs-hero-rate" data-brand-kpi="weakest-rate">{weakest ? fmtPct(weakest.rate, 1) : '—'}</b>
+                  {weakest && weakest.gap !== null && (
+                    <span className={`bs-hero-gap ${weakest.gap >= 0 ? 'gap-plus' : 'gap-minus'}`} data-brand-kpi="weakest-gap">
+                      {signedPp(weakest.gap)}
+                    </span>
+                  )}
                 </div>
-                <p className="bs-sub">
-                  {weakest ? `${fmtInt(weakest.mentions)}/${fmtInt(weakest.trials)}건` : '—'}
-                  {weakest && weakest.gap !== null ? (
-                    <>
-                      {' '}· {benchName ? '경쟁 대비 ' : ''}
-                      <b className={weakest.gap >= 0 ? 'gap-plus' : 'gap-minus'}>{signedPp(weakest.gap)}</b>
-                    </>
-                  ) : null}
+                <p className="bs-sub bs-weak-who">
+                  <b>{weakest?.short || '—'}</b>
+                  {weakest ? ` · ${fmtInt(weakest.mentions)}/${fmtInt(weakest.trials)}건` : ''}
+                  {weakest && weakest.gap !== null && benchName ? ` · ${benchName} 대비` : ''}
                 </p>
                 {strongest && (
                   <p className="bs-sub">
