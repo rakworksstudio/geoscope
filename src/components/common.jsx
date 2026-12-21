@@ -96,6 +96,28 @@ export function IconOut(props) {
   );
 }
 
+const DOMAIN_RE = /\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/gi;
+
+/** Render text with domain tokens wrapped in a nowrap span so a domain never breaks mid-word. */
+export function WithDomains({ text }) {
+  const s = String(text ?? '');
+  const out = [];
+  let last = 0;
+  let m;
+  DOMAIN_RE.lastIndex = 0;
+  while ((m = DOMAIN_RE.exec(s))) {
+    if (m.index > last) out.push(s.slice(last, m.index));
+    out.push(
+      <span key={`${m.index}-${m[0]}`} className="dom">
+        {m[0]}
+      </span>,
+    );
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) out.push(s.slice(last));
+  return <>{out}</>;
+}
+
 export function BrandLogo() {
   return (
     <span className="brand-mark" aria-hidden="true">

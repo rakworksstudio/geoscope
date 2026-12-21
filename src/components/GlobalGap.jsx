@@ -17,7 +17,7 @@ function MatchBadge({ kind, rank }) {
   );
 }
 
-function Top5Column({ side, title, sub, rows, n, week }) {
+function Top5Column({ side, title, sub, rows, week }) {
   return (
     <div className="gg-col" data-gg-col={side}>
       <div className="gg-col-head">
@@ -53,14 +53,20 @@ function Top5Column({ side, title, sub, rows, n, week }) {
   );
 }
 
+/**
+ * 한국 vs 글로벌(영어) AI 갭 — compact two-column panel that sits in the diagnosis tab's
+ * lower card row. All values come straight from the ko snapshot and the language=en snapshot.
+ */
 export default function GlobalGap({ gap, globalIndex, categoryKey, liveMode }) {
   if (!gap) {
     const cats = globalIndex?.categories || [];
     return (
-      <section className="block gg-block gg-empty" data-section="global-gap" data-global-status="unavailable" data-global-key={categoryKey}>
-        <div className="block-head">
-          <h2 className="block-title">한국 vs 글로벌 AI 갭</h2>
-          <span className="block-sub">한국어 AI 6곳과 글로벌(영어) AI 6곳이 각각 뽑은 TOP 5 비교</span>
+      <section className="panel gg-block gg-empty" data-section="global-gap" data-global-status="unavailable" data-global-key={categoryKey}>
+        <div className="panel-head">
+          <div>
+            <h2 className="panel-title">한국 vs 글로벌 AI 갭</h2>
+            <p className="panel-sub">한국어 AI 6곳과 글로벌(영어) AI 6곳이 각각 뽑은 TOP 5 비교</p>
+          </div>
         </div>
         <div className="gg-empty-box">
           <p>
@@ -91,24 +97,31 @@ export default function GlobalGap({ gap, globalIndex, categoryKey, liveMode }) {
   const nEn = surfaces.enCount || 6;
 
   return (
-    <section className="block gg-block" data-section="global-gap" data-global-status="ready" data-global-key={gap.key}>
-      <div className="block-head">
-        <h2 className="block-title">한국 vs 글로벌 AI 갭</h2>
-        <span className="block-sub">한국어 AI {nKo}곳과 글로벌(영어) AI {nEn}곳이 각각 뽑은 TOP 5를 나란히 비교합니다</span>
+    <section className="panel gg-block" data-section="global-gap" data-global-status="ready" data-global-key={gap.key}>
+      <div className="panel-head">
+        <div>
+          <h2 className="panel-title">한국 vs 글로벌 AI 갭</h2>
+          <p className="panel-sub">한국어 AI {nKo}곳과 글로벌(영어) AI {nEn}곳이 각각 뽑은 TOP 5를 나란히 비교합니다</p>
+        </div>
+        <div className="gg-weeks">
+          <span className="meta-chip" data-gg-week="ko">
+            한국 측정 주 <b>{gap.koWeek}</b> · 방법론 v{gap.koMethodology}
+          </span>
+          <span className="meta-chip" data-gg-week="en">
+            글로벌 측정 주 <b>{gap.enWeek}</b> · 방법론 v{gap.enMethodology}
+          </span>
+        </div>
       </div>
 
-      <div className="gg-weeks">
-        <span className="meta-chip" data-gg-week="ko">
-          한국 측정 주 <b>{gap.koWeek}</b> · 방법론 v{gap.koMethodology}
-        </span>
-        <span className="meta-chip" data-gg-week="en">
-          글로벌 측정 주 <b>{gap.enWeek}</b> · 방법론 v{gap.enMethodology}
-        </span>
-        {gap.weekDiffers && (
-          <span className="gg-week-note" data-gg-week-diff="1">
-            두 지수의 측정 주가 다릅니다. 글로벌(영어) 지수는 한국어 지수보다 이전 주에 측정된 값이므로, 주간 변화가 아닌 각 지수의 최신 공개 측정 주 기준으로 비교합니다.
-          </span>
-        )}
+      {gap.weekDiffers && (
+        <p className="gg-week-note" data-gg-week-diff="1">
+          두 지수의 측정 주가 다릅니다. 글로벌(영어) 지수는 한국어 지수보다 이전 주에 측정된 값이므로, 주간 변화가 아닌 각 지수의 최신 공개 측정 주 기준으로 비교합니다.
+        </p>
+      )}
+
+      <div className="gg-cols">
+        <Top5Column side="ko" title={`한국 AI ${nKo}곳이 뽑은 TOP 5`} sub="한국어 인덱스" rows={top5Ko} week={gap.koWeek} />
+        <Top5Column side="en" title={`글로벌(영어) AI ${nEn}곳이 뽑은 TOP 5`} sub="영어(북미·글로벌) 인덱스" rows={top5En} week={gap.enWeek} />
       </div>
 
       <div className="gg-cards">
@@ -149,7 +162,9 @@ export default function GlobalGap({ gap, globalIndex, categoryKey, liveMode }) {
               <ul className="gg-kr-list">
                 {shownKr.map((k) => (
                   <li key={k.ko.slug || k.ko.rank} data-gg-kr={k.ko.name} data-gg-kr-in={k.match ? '1' : '0'}>
-                    <span>{k.ko.rank}위 {k.ko.name}</span>
+                    <span>
+                      {k.ko.rank}위 {k.ko.name}
+                    </span>
                     <b>{k.match ? `글로벌 ${k.match.en.rank}위` : '글로벌 TOP 20 밖'}</b>
                   </li>
                 ))}
@@ -160,11 +175,6 @@ export default function GlobalGap({ gap, globalIndex, categoryKey, liveMode }) {
         </article>
       </div>
 
-      <div className="gg-cols">
-        <Top5Column side="ko" title={`한국 AI ${nKo}곳이 뽑은 TOP 5`} sub="한국어 인덱스" rows={top5Ko} n={nKo} week={gap.koWeek} />
-        <Top5Column side="en" title={`글로벌(영어) AI ${nEn}곳이 뽑은 TOP 5`} sub="영어(북미·글로벌) 인덱스" rows={top5En} n={nEn} week={gap.enWeek} />
-      </div>
-
       <details className="fold" id="global-matched">
         <summary>
           <span className="fold-title">양쪽 TOP 20에 함께 오른 브랜드 {gap.matchedCount}쌍</span>
@@ -172,7 +182,7 @@ export default function GlobalGap({ gap, globalIndex, categoryKey, liveMode }) {
         </summary>
         <div className="fold-body">
           {gap.matchedRows.length === 0 ? (
-            <p className="muted">
+            <p className="muted small">
               두 인덱스의 TOP 20에서 이름이 겹치는 브랜드가 없습니다. 같은 카테고리라도 한국어 시장과 북미·글로벌 시장의 추천 브랜드가 완전히 다르다는 뜻입니다.
             </p>
           ) : (
@@ -256,7 +266,7 @@ export default function GlobalGap({ gap, globalIndex, categoryKey, liveMode }) {
       </details>
 
       <p className="gg-source">
-        데이터 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener noreferrer">GenRank.com</a> API v2 · 한국어 인덱스(측정 주 {gap.koWeek})와 영어 인덱스(측정 주 {gap.enWeek}) 원문 수치 기준 · 글로벌 {fmtInt(enLeader.row.score ?? 0)}점(1위)
+        데이터 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener noreferrer">GenRank.com</a> API v2 · 한국어 인덱스(측정 주 {gap.koWeek})와 영어 인덱스(측정 주 {gap.enWeek}) 원문 수치 기준 · 글로벌 1위 {fmtInt(enLeader.row.score ?? 0)}점
       </p>
     </section>
   );

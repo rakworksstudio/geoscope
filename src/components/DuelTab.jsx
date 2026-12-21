@@ -23,13 +23,17 @@ function topLabel(te) {
 function CitationLink({ c }) {
   return (
     <a href={c.url} target="_blank" rel="noopener noreferrer" title={c.title || c.url} data-citation-url={c.url}>
-      <span className="bd-cite-domain">{c.domain}</span>
+      <span className="bd-cite-domain dom">{c.domain}</span>
       <span className="bd-cite-title">{c.title || c.url}</span>
     </a>
   );
 }
 
-export default function BackdataTab({ qdoc, activeSlug, onSelectQuestion, categoryUrl }) {
+/**
+ * AI 원문 대질 — pick one of the category's real questions and compare what the six
+ * AIs actually answered, side by side, with their citations.
+ */
+export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUrl }) {
   const questions = qdoc?.questions || [];
   const active = questions.find((q) => q.slug === activeSlug) || questions[0];
   const ev = useMemo(() => categoryEvidence(qdoc), [qdoc]);
@@ -51,12 +55,12 @@ export default function BackdataTab({ qdoc, activeSlug, onSelectQuestion, catego
   const domains = stats.domains || [];
 
   return (
-    <div className="tab-panel" data-tab-panel="backdata">
-      {/* 0) Summary strip */}
-      <section className="bd-summary" data-backdata-summary="1">
+    <div className="tab-panel v6-duel" data-tab-panel="duel">
+      {/* 0) Header + counts */}
+      <section className="panel bd-summary" data-backdata-summary="1">
         <div className="bd-summary-left">
-          <span className="bd-kicker">원문 백데이터</span>
-          <h2 className="bd-title">AI 6곳이 이 카테고리 질문에 실제로 답한 원문</h2>
+          <span className="bd-kicker">AI 원문 대질 · 원문 백데이터</span>
+          <h2 className="bd-title">AI 6곳이 이 질문에 실제로 답한 원문</h2>
           <p className="bd-lead">
             대시보드 수치의 실제 증거입니다. GenRank.com이 수집한 AI 6곳의 질문별 원문 답변을 발췌해 1순위 브랜드·언급 브랜드·인용한 출처 링크와 함께 그대로 보여드립니다.
           </p>
@@ -100,7 +104,7 @@ export default function BackdataTab({ qdoc, activeSlug, onSelectQuestion, catego
         </div>
       </section>
 
-      {/* 1) Question tabs */}
+      {/* 1) Question selector */}
       <div className="bd-q-tabs" role="tablist" aria-label="질문 선택">
         {questions.map((q, i) => {
           const v = verdictMeta(q.verdict);
@@ -126,9 +130,9 @@ export default function BackdataTab({ qdoc, activeSlug, onSelectQuestion, catego
         })}
       </div>
 
-      {/* 2) Verdict + duel */}
+      {/* 2) Verdict + six-AI answer cards */}
       <article className="bd-question" data-question-panel={active.slug}>
-        <header className={`bd-verdict tone-${verdict.tone}`} data-verdict={verdict.code}>
+        <header className={`panel bd-verdict tone-${verdict.tone}`} data-verdict={verdict.code}>
           <div className="bd-verdict-stamp">
             <span className="bd-stamp-label">판결</span>
             <strong>{verdict.label}</strong>
@@ -163,13 +167,7 @@ export default function BackdataTab({ qdoc, activeSlug, onSelectQuestion, catego
             {cleaned.map((r, idx) => {
               const te = topEntities(r);
               return (
-                <li
-                  key={r.model_id}
-                  className="bd-duel-row"
-                  data-duel-model={r.model_id}
-                  data-duel-top={te.names.join('|')}
-                  data-duel-best={te.best ?? ''}
-                >
+                <li key={r.model_id} className="bd-duel-row" data-duel-model={r.model_id} data-duel-top={te.names.join('|')} data-duel-best={te.best ?? ''}>
                   <span className="bd-duel-ai">
                     <i className={`ai-dot ai-${idx}`} />
                     {modelShort(r.model_id, modelLabel(r.model_id))}
@@ -193,7 +191,7 @@ export default function BackdataTab({ qdoc, activeSlug, onSelectQuestion, catego
         <section className="bd-block" aria-label="AI 6곳 원문 답변">
           <div className="block-head">
             <h3 className="block-title">AI 6곳 원문 답변 대질 카드</h3>
-            <span className="block-sub">발췌 · 언급 브랜드 · 인용한 실제 출처 링크</span>
+            <span className="block-sub">기본 3줄 발췌 · 전문 보기로 전체 원문 · 인용한 실제 출처 링크</span>
           </div>
           <div className="bd-cards">
             {cleaned.map((r, idx) => {
@@ -203,6 +201,7 @@ export default function BackdataTab({ qdoc, activeSlug, onSelectQuestion, catego
               const ents = [...(r.entities || [])].filter((e) => e.name).sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999));
               const cites = r.citations || [];
               const excerpt = excerptOf(r.clean, 260);
+              const hasMore = r.clean.length > excerpt.length;
               return (
                 <article key={r.model_id} className="bd-card" data-model-card={r.model_id} data-model-short={short}>
                   <header className="bd-card-head">
@@ -219,13 +218,13 @@ export default function BackdataTab({ qdoc, activeSlug, onSelectQuestion, catego
 
                   {r.clean ? (
                     <>
-                      <p className="bd-excerpt" data-excerpt>
+                      <p className="bd-excerpt clamp3" data-excerpt>
                         {excerpt}
                       </p>
-                      {r.clean.length > excerpt.length && (
+                      {hasMore && (
                         <details className="bd-full">
                           <summary>
-                            원문 전문 보기 <span className="muted">({fmtInt(r.clean.length)}자)</span>
+                            전문 보기 <span className="muted">({fmtInt(r.clean.length)}자)</span>
                           </summary>
                           <div className="bd-fulltext" data-fulltext>
                             {r.clean}
@@ -243,13 +242,13 @@ export default function BackdataTab({ qdoc, activeSlug, onSelectQuestion, catego
                     </div>
                     {ents.length ? (
                       <div className="bd-chips" data-mentions>
-                        {ents.slice(0, 8).map((m, i) => (
+                        {ents.slice(0, 6).map((m, i) => (
                           <span key={`${m.id || m.name}-${i}`} className="bd-chip">
                             <i>{m.rank ?? '-'}</i>
                             {m.name}
                           </span>
                         ))}
-                        {ents.length > 8 && <span className="bd-chip more">+{ents.length - 8}</span>}
+                        {ents.length > 6 && <span className="bd-chip more">+{ents.length - 6}</span>}
                       </div>
                     ) : (
                       <span className="muted small">언급한 브랜드가 없습니다.</span>
@@ -263,17 +262,17 @@ export default function BackdataTab({ qdoc, activeSlug, onSelectQuestion, catego
                     {cites.length ? (
                       <>
                         <ul className="bd-cites" data-citations>
-                          {cites.slice(0, 4).map((c, i) => (
+                          {cites.slice(0, 3).map((c, i) => (
                             <li key={`${c.url}-${i}`}>
                               <CitationLink c={c} />
                             </li>
                           ))}
                         </ul>
-                        {cites.length > 4 && (
+                        {cites.length > 3 && (
                           <details className="bd-more-cites">
-                            <summary>인용 {cites.length - 4}건 더 보기</summary>
+                            <summary>인용 {cites.length - 3}건 더 보기</summary>
                             <ul className="bd-cites">
-                              {cites.slice(4).map((c, i) => (
+                              {cites.slice(3).map((c, i) => (
                                 <li key={`${c.url}-more-${i}`}>
                                   <CitationLink c={c} />
                                 </li>
@@ -292,66 +291,67 @@ export default function BackdataTab({ qdoc, activeSlug, onSelectQuestion, catego
           </div>
         </section>
 
-        {/* 4) Source concentration for this question */}
-        <section className="bd-block" aria-label="출처 쏠림">
-          <div className="block-head">
-            <h3 className="block-title">이 질문의 답을 떠받친 출처</h3>
-            <span className="block-sub">AI 6곳의 인용을 도메인별로 합산</span>
-          </div>
-          {domains.length ? (
-            <div className="bd-source-list">
-              {domains.map((d, i) => (
-                <article key={d.domain} className="bd-source-item" data-source-domain={d.domain} data-source-models={d.models}>
-                  <div className="bd-source-top">
-                    <span className="bd-source-rank">{i + 1}</span>
-                    <a className="bd-source-domain" href={`https://${d.domain}`} target="_blank" rel="noopener noreferrer">
-                      {d.domain}
-                    </a>
-                    <span className="bd-source-share">{fmtPct(d.share, 1)}</span>
-                  </div>
-                  <div className="bd-source-meter" role="img" aria-label={`${d.domain} AI ${d.models}/${nModels}곳 인용`}>
-                    <span style={{ width: `${Math.min(100, (d.models / nModels) * 100)}%` }} />
-                  </div>
-                  <div className="bd-source-meta">
-                    AI <b>{d.models}/{nModels}곳</b> 인용 · 인용 <b>{fmtInt(d.citations)}건</b> · 점유 <b>{fmtPct(d.share, 1)}</b>
-                  </div>
-                  {(d.urls || []).slice(0, 2).map((u, k) => (
-                    <a key={`${u.url}-${k}`} className="bd-source-url" href={u.url} target="_blank" rel="noopener noreferrer" title={u.title || u.url}>
-                      {u.title || u.url}
-                    </a>
-                  ))}
-                </article>
-              ))}
+        {/* 4) Source concentration + brands mentioned */}
+        <div className="duel-bottom">
+          <section className="panel bd-block" aria-label="출처 쏠림">
+            <div className="block-head">
+              <h3 className="block-title">이 질문의 답을 떠받친 출처</h3>
+              <span className="block-sub">AI 6곳의 인용을 도메인별로 합산</span>
             </div>
-          ) : (
-            <p className="muted small">이 질문의 응답에는 인용 출처가 없습니다.</p>
-          )}
-          <p className="bd-note">
-            판결이 ‘핵심 출처 집중’이면 AI 6곳 중 4곳 이상이 같은 도메인을 인용했거나, 3곳 이상이 같은 도메인을 인용하면서 그 도메인의 인용 점유율이 40% 이상인 경우입니다.
-          </p>
-        </section>
+            {domains.length ? (
+              <div className="bd-source-list">
+                {domains.map((d, i) => (
+                  <article key={d.domain} className="bd-source-item" data-source-domain={d.domain} data-source-models={d.models}>
+                    <div className="bd-source-top">
+                      <span className="bd-source-rank">{i + 1}</span>
+                      <a className="bd-source-domain dom" href={`https://${d.domain}`} target="_blank" rel="noopener noreferrer">
+                        {d.domain}
+                      </a>
+                      <span className="bd-source-share">{fmtPct(d.share, 1)}</span>
+                    </div>
+                    <div className="bd-source-meter" role="img" aria-label={`${d.domain} AI ${d.models}/${nModels}곳 인용`}>
+                      <span style={{ width: `${Math.min(100, (d.models / nModels) * 100)}%` }} />
+                    </div>
+                    <div className="bd-source-meta">
+                      AI <b>{d.models}/{nModels}곳</b> 인용 · 인용 <b>{fmtInt(d.citations)}건</b> · 점유 <b>{fmtPct(d.share, 1)}</b>
+                    </div>
+                    {(d.urls || []).slice(0, 2).map((u, k) => (
+                      <a key={`${u.url}-${k}`} className="bd-source-url" href={u.url} target="_blank" rel="noopener noreferrer" title={u.title || u.url}>
+                        {u.title || u.url}
+                      </a>
+                    ))}
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="muted small">이 질문의 응답에는 인용 출처가 없습니다.</p>
+            )}
+            <p className="bd-note">
+              판결이 ‘핵심 출처 집중’이면 AI 6곳 중 4곳 이상이 같은 도메인을 인용했거나, 3곳 이상이 같은 도메인을 인용하면서 그 도메인의 인용 점유율이 40% 이상인 경우입니다.
+            </p>
+          </section>
 
-        {/* 5) Brands mentioned across the six answers */}
-        <section className="bd-block" aria-label="함께 언급된 브랜드">
-          <div className="block-head">
-            <h3 className="block-title">AI 6곳이 함께 언급한 브랜드</h3>
-            <span className="block-sub">언급한 AI 수 순 · 괄호는 최고 순위</span>
-          </div>
-          {mentions.length ? (
-            <div className="bd-mention-list">
-              {mentions.map((m) => (
-                <span key={m.name} className="bd-mention" data-brand-mention={m.name} data-brand-models={m.models}>
-                  <b>{m.name}</b>
-                  <small>
-                    {m.models}/{nModels}곳 · 최고 {m.best_rank}순위
-                  </small>
-                </span>
-              ))}
+          <section className="panel bd-block" aria-label="함께 언급된 브랜드">
+            <div className="block-head">
+              <h3 className="block-title">AI 6곳이 함께 언급한 브랜드</h3>
+              <span className="block-sub">언급한 AI 수 순 · 괄호는 최고 순위</span>
             </div>
-          ) : (
-            <p className="muted small">함께 언급된 브랜드가 없습니다.</p>
-          )}
-        </section>
+            {mentions.length ? (
+              <div className="bd-mention-list">
+                {mentions.map((m) => (
+                  <span key={m.name} className="bd-mention" data-brand-mention={m.name} data-brand-models={m.models}>
+                    <b>{m.name}</b>
+                    <small>
+                      {m.models}/{nModels}곳 · 최고 {m.best_rank}순위
+                    </small>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="muted small">함께 언급된 브랜드가 없습니다.</p>
+            )}
+          </section>
+        </div>
 
         <details className="fold page-notes" id="backdata-notes">
           <summary>
@@ -380,8 +380,8 @@ export default function BackdataTab({ qdoc, activeSlug, onSelectQuestion, catego
                 데이터 출처:{' '}
                 <a href={categoryUrl || qdoc.source?.category_url} target="_blank" rel="noopener noreferrer">
                   출처: GenRank.com
-                </a>
-                {' '}· 질문 원문:{' '}
+                </a>{' '}
+                · 질문 원문:{' '}
                 <a href={questionUrl(active.slug)} target="_blank" rel="noopener noreferrer">
                   {active.text}
                 </a>

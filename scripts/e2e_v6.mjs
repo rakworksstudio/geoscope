@@ -1,0 +1,1157 @@
+#!/usr/bin/env node
+// GeoScope v6 — unified Playwright E2E for the 3-tab refine:
+//   1) 핵심 진단 (diag) — signals · conclusion/today · 출처 TOP 3 · AI 6곳 히트맵 ·
+//      compact 한국 vs 글로벌 TOP 5 · 주간 급등락/경쟁 구도 · 전체 출처 fold
+//   2) AI 원문 대질 (duel) — real questions, 6 AI answer cards (3-line excerpt + 전문 보기), citations
+//   3) 내 브랜드 리포트 (brand) — rank, AI gap bars, weakest AI, competitor sources,
+//      1200×630 PNG scorecard preview, rendered one-page report + clean export toolbar
+// Also: no raw markdown on screen, domains never break/clip, 3-tab + legacy aliases,
+// 375px mobile overflow 0px, live proxy mode, console/page/http errors 0.
+// Usage: node scripts/e2e_v6.mjs   (with the built dist/ served at GEOSCOPE_URL)
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import {
+  matrixAnalytics,
+  citationsAnalytics,
+  momentumAnalytics,
+  historyAnalytics,
+  graphAnalytics,
+  findBrand,
+  brandInsights,
+  consensusLabel,
+  summaryInsights,
+  typeLabel,
+} from '../src/lib/metrics.js';
+import { buildGlobalGap } from '../src/lib/globalCompare.js';
+import { buildActionPack } from '../src/lib/actionPack.js';
+import { buildScorecard, scorecardSummaryText } from '../src/lib/scorecard.js';
+import { cleanAnswer, excerptOf, categoryEvidence, verdictMeta, questionUrl } from '../src/lib/questions.js';
+import { fmtPct, fmtPp, fmtInt } from '../src/lib/format.js';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PW_MODULE || '/workspace/.cache/tools/pw/node_modules/playwright');
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DATA = path.join(ROOT, 'public/data');
+const SHOTS = path.join(ROOT, 'raw/screenshots');
+fs.mkdirSync(SHOTS, { recursive: true });
+
+const BASE = process.env.GEOSCOPE_URL || 'http://127.0.0.1:4173/genrank-contest/';
+const ORIGIN = new URL(BASE).origin;
+const BASE_URL = new URL(BASE);
+
+const results = [];
+let failures = 0;
+function check(name, cond, detail = '') {
+  if (!cond) failures += 1;
+  results.push({ ok: !!cond, name, detail: cond ? '' : String(detail).slice(0, 600) });
+}
+
+const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
+const meta = readJson(path.join(DATA, 'meta.json'));
+const WEEK = meta.latest_week_start;
+const BANNED_COPY = [
+  'HHI',
+  '교차 AI',
+  '종합적으로',
+  '실행 가능한',
+  '인사이트',
+  '진단하고',
+  '처방합니다',
+  '출처 집중도',
+  '베끼',
+  '베낀',
+  '돈 태우',
+  '가로채',
+  '소수 독점',
+  '한쪽 쏠림',
+  '떠받칩니다',
+];
+
+// ---------------------------------------------------------------------------
+// Fixtures & expected values (computed in Node from the same snapshot + libs)
+// ---------------------------------------------------------------------------
+const CC = 'services-financial-creditcards';
+const BRAND = '신한카드-deep-oil';
+const BRAND1 = '신한카드-mr-life';
+const BOOK = 'services-travel-booking';
+const NOGLOBAL = 'products-beauty';
+const NOQ = 'products-beauty';
+const DISCLAIMER = '이 초안은 GenRank.com의 실제 인용 데이터를 바탕으로 GeoScope가 자동 구성한 참고 초안입니다';
+
+const sourcesDoc = readJson(path.join(DATA, 'sources.json'));
+const ccSnap = readJson(path.join(DATA, 'categories', `${CC}.json`));
+const ccGlobal = readJson(path.join(DATA, 'global', `${CC}.json`));
+const bookSnap = readJson(path.join(DATA, 'categories', `${BOOK}.json`));
+const bookGlobal = readJson(path.join(DATA, 'global', `${BOOK}.json`));
+const phonesGlobal = readJson(path.join(DATA, 'global', 'products-electronics-phones.json'));
+const beautySnap = readJson(path.join(DATA, 'categories', `${NOGLOBAL}.json`));
+const ccQ = readJson(path.join(DATA, 'questions', `${CC}.json`));
+
+function analyticsOf(snap) {
+  const matrix = matrixAnalytics(snap);
+  const citations = citationsAnalytics(snap, sourcesDoc);
+  const momentum = momentumAnalytics(snap);
+  const history = historyAnalytics(snap);
+  const graph = graphAnalytics(snap);
+  const defaultSlug = matrix.rows[0]?.slug || momentum.leader?.slug || null;
+  return { matrix, citations, momentum, history, graph, defaultSlug };
+}
+const ccA = analyticsOf(ccSnap);
+const ccGap = buildGlobalGap(ccSnap, ccGlobal);
+const bookGap = buildGlobalGap(bookSnap, bookGlobal);
+const ccInsights = summaryInsights({ matrix: ccA.matrix, citations: ccA.citations });
+const ccCons = consensusLabel(ccA.matrix.consensus);
+
+const ccBrand = findBrand({ snap: ccSnap, ...ccA }, BRAND);
+const ccBrandIns = brandInsights({ matrix: ccA.matrix, graph: ccA.graph, brand: ccBrand });
+const ccBrand1 = findBrand({ snap: ccSnap, ...ccA }, BRAND1);
+const ccBrand1Ins = brandInsights({ matrix: ccA.matrix, graph: ccA.graph, brand: ccBrand1 });
+const ccPack = buildActionPack({ snap: ccSnap, matrix: ccA.matrix, citations: ccA.citations, brand: ccBrand, insights: ccBrandIns });
+const ccCard = buildScorecard({ snap: ccSnap, brand: ccBrand, insights: ccBrandIns, matrix: ccA.matrix });
+const LINK = `${BASE_URL.origin}${BASE_URL.pathname}#/c/${CC}?tab=brand&brand=${encodeURIComponent(BRAND)}`;
+const ccSummaryText = scorecardSummaryText(ccCard, LINK);
+const ccEvidence = categoryEvidence(ccQ);
+
+const signedPp = (gap) => {
+  if (gap === null || gap === undefined) return '—';
+  const v = gap * 100;
+  return `${v >= 0 ? '+' : ''}${v.toFixed(1)}%p`;
+};
+
+function benchLabelOf(ins) {
+  if (!ins || !ins.benchmarkName) return '';
+  if (ins.benchmarkKind === 'leader') return `1위 ${ins.benchmarkName}`;
+  if (ins.benchmarkKind === 'rival') return `동시 언급 1순위 경쟁사 ${ins.benchmarkName}`;
+  if (ins.benchmarkKind === 'runnerup') return `2위 ${ins.benchmarkName}`;
+  return ins.benchmarkName;
+}
+
+const errors = { console: [], page: [], http: [] };
+function attach(page) {
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.console.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.page.push(e.message));
+  page.on('response', (r) => {
+    if (r.status() >= 400) errors.http.push(`${r.status()} ${r.url()}`);
+  });
+}
+
+async function overflowInfo(page) {
+  return page.evaluate(() => {
+    const iw = window.innerWidth;
+    const sw = document.documentElement.scrollWidth;
+    const bad = [];
+    if (sw > iw + 1) {
+      for (const el of document.querySelectorAll('body *')) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.right > iw + 1) {
+          let p = el.parentElement;
+          let scrollable = false;
+          while (p) {
+            const cs = getComputedStyle(p);
+            if (/(auto|scroll|hidden)/.test(cs.overflowX)) {
+              scrollable = true;
+              break;
+            }
+            p = p.parentElement;
+          }
+          if (!scrollable) bad.push({ tag: el.tagName, cls: String(el.className).slice(0, 70), right: Math.round(r.right), w: Math.round(r.width) });
+        }
+      }
+    }
+    return { iw, sw, overflow: sw - iw, bad: bad.slice(0, 8) };
+  });
+}
+function checkNoOverflow(label, info) {
+  check(`${label}: 가로 넘침 0px`, info.overflow <= 0, `scrollWidth ${info.sw} > innerWidth ${info.iw} ${JSON.stringify(info.bad)}`);
+}
+
+/** Every visible `.dom` token must be one unbroken line, nowrap, and not clipped. */
+async function domIntegrity(page) {
+  return page.evaluate(() => {
+    const bad = [];
+    let n = 0;
+    for (const el of document.querySelectorAll('.dom')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      n += 1;
+      const cs = getComputedStyle(el);
+      const txt = (el.textContent || '').trim();
+      const clipped = el.scrollWidth > el.clientWidth + 1 && cs.overflow !== 'visible';
+      const rects = el.getClientRects().length;
+      if (!txt || cs.whiteSpace !== 'nowrap' || clipped || rects > 1) {
+        bad.push({ txt, ws: cs.whiteSpace, sw: el.scrollWidth, cw: el.clientWidth, rects, cls: String(el.className) });
+      }
+    }
+    return { n, bad: bad.slice(0, 8) };
+  });
+}
+async function checkDom(label, page) {
+  const d = await domIntegrity(page);
+  check(`${label}: 도메인 텍스트 잘림/줄바꿈 0건 (${d.n}개 검사)`, d.n > 0 && d.bad.length === 0, JSON.stringify(d.bad));
+}
+
+const hashOf = (page) => page.evaluate(() => window.location.hash);
+const paramsOf = (hash) => Object.fromEntries(new URLSearchParams(String(hash).split('?')[1] || '').entries());
+const bodyText = (page) => page.evaluate(() => document.body.innerText);
+const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+
+async function freshGoto(page, url, sel) {
+  await page.goto(url, { waitUntil: 'networkidle' });
+  if (sel) await page.waitForSelector(sel);
+  await page.waitForTimeout(350);
+}
+
+const browser = await chromium.launch();
+const report = {};
+
+// =====================================================================
+// A. Home (desktop) — unchanged home + highlight → duel tab
+// =====================================================================
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  attach(page);
+  await page.goto(`${BASE}#/`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.cat-card');
+  await page.waitForTimeout(400);
+  check('home: 정밀 진단 카테고리 카드 42개', (await page.locator('.cat-card').count()) === 42, await page.locator('.cat-card').count());
+  check('home: 622개 둘러보기 트리 존재', (await page.locator('.browse-root').count()) > 0);
+  const homeText = await bodyText(page);
+  check(`home: 측정 주 ${WEEK} 표시`, homeText.includes(WEEK));
+  check('home: 출처: GenRank.com 표시', homeText.includes('GenRank.com'));
+  check('home: 히어로 카피 유지', homeText.includes('소비자의 첫 질문은 이미 6개 AI로 옮겨갔습니다') && homeText.includes('검색광고·SEO 경쟁이 치열할수록'));
+  check('home: 상단 실시간 API 버튼 = 스냅샷 모드', (await page.locator('[data-live-button]').getAttribute('data-live-mode')) === 'static');
+  const hl = page.locator('.hl-card[data-highlight-type]');
+  check('home: 이번 주 하이라이트 카드 3개', (await hl.count()) === 3, await hl.count());
+  const hlHrefs = await hl.evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  check('home: 하이라이트 링크 = 3탭 통합 후 duel 탭 + question', hlHrefs.length === 3 && hlHrefs.every((h) => h.includes('tab=duel') && h.includes('question=')), JSON.stringify(hlHrefs));
+  const homeAll = await page.evaluate(() => document.body.textContent);
+  check('home: 금지 AI 문체 없음', !BANNED_COPY.some((w) => homeAll.includes(w)), BANNED_COPY.filter((w) => homeAll.includes(w)).join(', '));
+  checkNoOverflow('home 데스크톱', await overflowInfo(page));
+  await page.screenshot({ path: path.join(SHOTS, 'v6-home-desktop.png') });
+
+  // highlight → duel tab opens the exact question
+  const firstHl = page.locator('.hl-card[data-highlight-type]').first();
+  const hlKey = await firstHl.getAttribute('data-highlight-key');
+  const hlQ = await firstHl.getAttribute('data-highlight-question');
+  await firstHl.click();
+  await page.waitForSelector('[data-tab-panel="duel"]');
+  await page.waitForSelector(`[data-question-panel="${hlQ}"]`);
+  await page.waitForTimeout(250);
+  const h = await hashOf(page);
+  const hp = paramsOf(h);
+  check('home→하이라이트 클릭: 해시 tab=duel · key · question', hp.tab === 'duel' && decodeURIComponent(h.split('/c/')[1].split('?')[0]) === hlKey && hp.question === hlQ, h);
+  check('home→하이라이트 클릭: AI 원문 대질 탭 활성', (await page.locator('.tab-btn[aria-selected="true"]').getAttribute('data-tab')) === 'duel');
+  check('home→하이라이트 클릭: 해당 질문 패널 열림', (await page.locator('[data-question-panel]').getAttribute('data-question-panel')) === hlQ);
+
+  // home brand search → 내 브랜드 리포트 tab
+  await page.goto(`${BASE}#/`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.cat-card');
+  await page.locator('.hero-search input').fill('신한');
+  await page.waitForSelector('.search-results .search-item[data-kind="brand"]');
+  await page.locator('.search-results .search-item[data-kind="brand"]').filter({ hasText: '신한카드 Mr.Life' }).first().click();
+  await page.waitForSelector('[data-tab-panel="brand"] .brand-summary');
+  await page.waitForTimeout(300);
+  const hs = paramsOf(await hashOf(page));
+  check('home 검색→브랜드: tab=brand & brand=신한카드-mr-life', hs.tab === 'brand' && hs.brand === '신한카드-mr-life', await hashOf(page));
+  check(
+    'home 검색→브랜드: 내 브랜드 리포트 탭 활성·브랜드 일치',
+    (await page.locator('.tab-btn[aria-selected="true"]').getAttribute('data-tab')) === 'brand' && (await page.locator('.brand-summary').getAttribute('data-brand')) === '신한카드 Mr.Life',
+  );
+  await ctx.close();
+}
+
+// =====================================================================
+// B. 핵심 진단 (diag) — desktop
+// =====================================================================
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  attach(page);
+  await freshGoto(page, `${BASE}#/c/${CC}`, '[data-tab-panel="diag"]');
+  await page.waitForSelector('[data-section="global-gap"]');
+  await page.waitForFunction(() => document.querySelector('[data-section="global-gap"]')?.dataset.globalStatus === 'ready');
+  await page.waitForSelector('[data-qdrill]');
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: path.join(SHOTS, 'v6-diag-desktop.png') });
+
+  // --- 3 tabs only ---
+  const tabIds = await page.locator('.tab-btn').evaluateAll((els) => els.map((e) => e.dataset.tab));
+  const tabLabels = await page.locator('.tab-btn .tab-label').allInnerTexts();
+  check('diag: 탭 정확히 3개 (diag · duel · brand)', tabIds.join('|') === 'diag|duel|brand', JSON.stringify(tabIds));
+  check('diag: 탭 라벨 = 핵심 진단 | AI 원문 대질 | 내 브랜드 리포트', tabLabels.map((s) => s.trim()).join('|') === '핵심 진단|AI 원문 대질|내 브랜드 리포트', JSON.stringify(tabLabels));
+  check('diag: 기본 활성 탭 = diag', (await page.locator('.tab-btn[aria-selected="true"]').getAttribute('data-tab')) === 'diag');
+  check('diag: 기본 해시에는 tab 파라미터 없음', !(await hashOf(page)).includes('tab='), await hashOf(page));
+  check('diag: h1 = 카테고리명', (await page.locator('.cat-head h1').innerText()) === ccSnap.name_ko);
+  const headText = await page.locator('.site-header').innerText();
+  check(`diag: 헤더 측정 주 ${WEEK} · 출처: GenRank.com`, headText.includes(WEEK) && headText.includes('출처: GenRank.com'));
+  check('diag: GenRank.com 카테고리 링크 유지', (await page.locator('.cat-head-right a.btn').getAttribute('href')) === ccSnap.source.category_url);
+
+  // --- signals + insights ---
+  const consText = norm(await page.locator('[data-signal="consensus"]').innerText());
+  check('diag: 신호 1 라벨 = AI끼리 의견 일치', consText.includes('AI끼리 의견 일치'));
+  check(`diag: 의견 일치 ${Math.round(ccA.matrix.consensus)} · 라벨 ${ccCons.text}`, consText.includes(String(Math.round(ccA.matrix.consensus))) && consText.includes(ccCons.text), consText);
+  check(`diag: 격차 평균 ${fmtPp(ccA.matrix.avgRange, 1)}`, consText.includes(fmtPp(ccA.matrix.avgRange, 1)), consText);
+  const hhiText = norm(await page.locator('[data-signal="hhi"]').innerText());
+  const d0 = ccA.citations.domains[0];
+  check('diag: 신호 2 라벨 = 출처 쏠림', hhiText.includes('출처 쏠림'));
+  check(`diag: 출처 쏠림 ${fmtInt(ccA.citations.hhi)} · ${ccA.citations.hhiLevel.text}`, hhiText.includes(fmtInt(ccA.citations.hhi)) && hhiText.includes(ccA.citations.hhiLevel.text), hhiText);
+  check('diag: 1위 도메인·점유율·상위 3곳 점유율', hhiText.includes(d0.domain) && hhiText.includes(fmtPct(ccA.citations.top1Share, 1)) && hhiText.includes(fmtPct(ccA.citations.top3Share, 1)), hhiText);
+  const diagTxt = norm(await page.locator('[data-insight="diagnosis"] p').innerText());
+  const rxTxt = norm(await page.locator('[data-insight="prescription"] p').innerText());
+  check('diag: 결론 = summaryInsights.diagnosis 일치', diagTxt === norm(ccInsights.diagnosis), diagTxt);
+  check('diag: 오늘 할 일 = summaryInsights.prescription 일치', rxTxt === norm(ccInsights.prescription), rxTxt);
+  check('diag: 결론·오늘 할 일 길이 300자 이내', diagTxt.length <= 300 && rxTxt.length <= 300, `${diagTxt.length}/${rxTxt.length}`);
+  check('diag: 결론/처방의 도메인은 .dom(nowrap)으로 감쌈', (await page.locator('[data-insight="diagnosis"] .dom, [data-insight="prescription"] .dom').count()) > 0);
+  const qdrills = await page.locator('[data-qdrill]').count();
+  check('diag: 원문 대질 질문 바로가기 = 질문 4개', qdrills === ccQ.questions.length, qdrills);
+
+  // --- no raw markdown on the main screen ---
+  const diagPanelText = await page.locator('[data-tab-panel="diag"]').innerText();
+  const mdMarkers = ['## 0.', '## 1.', '|---|---|', '**', '- [ ]', '### '];
+  check('diag: 생 마크다운 기호 화면 노출 0', !mdMarkers.some((m) => diagPanelText.includes(m)), mdMarkers.filter((m) => diagPanelText.includes(m)).join(', '));
+  check('diag: Markdown <pre> 박스 없음', (await page.locator('[data-tab-panel="diag"] pre, [data-tab-panel="diag"] .ap-md').count()) === 0);
+
+  // --- TOP 3 source cards ---
+  const media3 = ccA.citations.domains.slice(0, 3);
+  const surfaceCount = ccA.citations.surfaces.length || 6;
+  check('diag: 공략 출처 카드 3개', (await page.locator('.media-card').count()) === 3);
+  for (let i = 0; i < media3.length; i += 1) {
+    const d = media3[i];
+    const card = page.locator(`.media-card[data-media-rank="${i + 1}"]`);
+    const txt = norm(await card.innerText());
+    check(`diag: 출처 ${i + 1} 도메인 ${d.domain}`, (await card.getAttribute('data-domain')) === d.domain && txt.includes(d.domain), txt);
+    check(
+      `diag: 출처 ${i + 1} 유형·응답·점유·AI 수`,
+      txt.includes(typeLabel(d.type)) && txt.includes(`${fmtInt(d.responses)}건`) && txt.includes(fmtPct(d.share, 1)) && txt.includes(`${d.citeModels}/${surfaceCount}곳`),
+      txt,
+    );
+    check(
+      `diag: 출처 ${i + 1} 행동 1줄`,
+      txt.includes('지금 당장 비교 콘텐츠를 올리세요') && txt.includes(`AI ${surfaceCount}곳 중 ${d.citeModels}곳이 이 출처를 인용합니다`),
+      txt,
+    );
+    const topUrl = d.urls?.[0];
+    if (topUrl) {
+      const link = card.locator('.media-url');
+      check(`diag: 출처 ${i + 1} 대표 인용 URL`, (await link.getAttribute('href')) === topUrl.url && norm(await link.innerText()).includes(topUrl.title || topUrl.url));
+    }
+  }
+
+  // --- heatmap (top 10 → 20 toggle) ---
+  const heat = page.locator('.heatmap');
+  check('diag: 히트맵 기본 10행', (await heat.getAttribute('data-rows')) === '10' && (await heat.locator('tbody tr').count()) === 10);
+  check('diag: 히트맵 기본 히트셀 60개', (await heat.locator('.heat-cell').count()) === 60, await heat.locator('.heat-cell').count());
+  const r1 = ccA.matrix.top10[0];
+  const row1Cells = await heat.locator('tbody tr').first().locator('.heat-cell').allInnerTexts();
+  const expRow1 = r1.cells.map((c) => `${(c.rate * 100).toFixed(0)}%`);
+  check('diag: 1행 히트셀 값 = 스냅샷 언급률', row1Cells.map((s) => s.trim()).join('|') === expRow1.join('|'), `${row1Cells.join('|')} vs ${expRow1.join('|')}`);
+  const row1Range = await heat.locator('tbody tr').first().locator('.range-cell').innerText();
+  check('diag: 1행 AI 격차 값 일치', row1Range.trim() === fmtPp(r1.range, 0), row1Range);
+  const toggle = page.locator('[data-action="toggle-rows"]');
+  check('diag: 20위 토글 버튼 라벨', norm(await toggle.innerText()) === '20위까지 보기 (20개)', await toggle.innerText());
+  await toggle.click();
+  await page.waitForFunction(() => document.querySelector('.heatmap')?.dataset.rows === '20');
+  check('diag: 20위까지 보기 → 20행 · 120셀', (await heat.locator('tbody tr').count()) === 20 && (await heat.locator('.heat-cell').count()) === 120);
+  check('diag: 토글 라벨 = 10위까지만 보기', norm(await toggle.innerText()) === '10위까지만 보기');
+  await toggle.click();
+  await page.waitForFunction(() => document.querySelector('.heatmap')?.dataset.rows === '10');
+  check('diag: 다시 10행', (await heat.locator('tbody tr').count()) === 10);
+  const divRow = ccA.matrix.mostDivergent[0];
+  const conRow = ccA.matrix.mostConsensus[0];
+  check('diag: 가장 갈리는 브랜드 하이라이트 일치', norm(await page.locator('[data-highlight="divergent"]').innerText()).includes(divRow.name), await page.locator('[data-highlight="divergent"]').innerText());
+  check('diag: 가장 합의된 브랜드 하이라이트 일치', norm(await page.locator('[data-highlight="consensus"]').innerText()).includes(conRow.name));
+
+  // --- compact global gap ---
+  const gg = page.locator('[data-section="global-gap"]');
+  const ggText = norm(await gg.innerText());
+  check('diag: 글로벌 갭 제목 = 한국 vs 글로벌 AI 갭', ggText.includes('한국 vs 글로벌 AI 갭'));
+  check('diag: 글로벌 갭 data-global-status=ready', (await gg.getAttribute('data-global-status')) === 'ready');
+  const koWeek = norm(await gg.locator('[data-gg-week="ko"]').innerText());
+  const enWeek = norm(await gg.locator('[data-gg-week="en"]').innerText());
+  check(`diag: 한국 측정 주 ${ccGap.koWeek}·방법론 v${ccGap.koMethodology}`, koWeek.includes(ccGap.koWeek) && koWeek.includes(`v${ccGap.koMethodology}`), koWeek);
+  check(`diag: 글로벌 측정 주 ${ccGap.enWeek}·방법론 v${ccGap.enMethodology}`, enWeek.includes(ccGap.enWeek) && enWeek.includes(`v${ccGap.enMethodology}`), enWeek);
+  check('diag: 측정 주가 다르면 안내 문구 표시', (await gg.locator('[data-gg-week-diff="1"]').count()) === (ccGap.weekDiffers ? 1 : 0));
+  const koTop = await gg.locator('[data-gg-col="ko"] .gg-row').evaluateAll((els) => els.map((e) => e.dataset.ggName));
+  const enTop = await gg.locator('[data-gg-col="en"] .gg-row').evaluateAll((els) => els.map((e) => e.dataset.ggName));
+  check('diag: 한국 TOP 5 = 한국어 스냅샷', koTop.join('|') === ccGap.top5Ko.map((r) => r.name).join('|'), JSON.stringify(koTop));
+  check('diag: 글로벌 TOP 5 = language=en 스냅샷', enTop.join('|') === ccGap.top5En.map((r) => r.name).join('|'), JSON.stringify(enTop));
+  const koLeaderCard = gg.locator('[data-gg-card="ko-leader"]');
+  const expKoVal = ccGap.koLeader.match?.en?.rank ? `en-${ccGap.koLeader.match.en.rank}` : 'out';
+  check('diag: 한국 1위 → 글로벌 카드', (await koLeaderCard.getAttribute('data-gg-value')) === expKoVal && norm(await koLeaderCard.innerText()).includes(ccGap.koLeader.row.name), await koLeaderCard.innerText());
+  const enLeaderCard = gg.locator('[data-gg-card="en-leader"]');
+  const expEnVal = ccGap.enLeader.match?.ko?.rank ? `ko-${ccGap.enLeader.match.ko.rank}` : 'out';
+  check('diag: 글로벌 1위 → 한국 카드', (await enLeaderCard.getAttribute('data-gg-value')) === expEnVal && norm(await enLeaderCard.innerText()).includes(ccGap.enLeader.row.name) && (expEnVal === 'out' || norm(await enLeaderCard.innerText()).includes(`한국 ${ccGap.enLeader.match.ko.rank}위`)), await enLeaderCard.innerText());
+  const krCard = gg.locator('[data-gg-card="korean-brands"]');
+  check('diag: 한국 브랜드 글로벌 진입 카드', (await krCard.getAttribute('data-gg-kr-total')) === String(ccGap.koreanBrands.length) && (await krCard.getAttribute('data-gg-kr-in')) === String(ccGap.koreanBrandsInGlobal.length));
+  const gmDetails = gg.locator('#global-matched');
+  check('diag: 함께 오른 브랜드 접이식 기본 닫힘', !(await gmDetails.evaluate((el) => el.open)));
+  check('diag: 함께 오른 브랜드 요약 = 대조 쌍 수', norm(await gmDetails.locator('summary').innerText()).includes(`함께 오른 브랜드 ${ccGap.matchedCount}쌍`), await gmDetails.locator('summary').innerText());
+  await gmDetails.locator('summary').click();
+  if (ccGap.matchedCount === 0) {
+    check('diag: 공통 브랜드 0쌍 안내', norm(await gmDetails.innerText()).includes('겹치는 브랜드가 없습니다'));
+  } else {
+    check('diag: 대조 표 행 수 = 대조 쌍 수', (await gmDetails.locator('[data-gg-pair]').count()) === ccGap.matchedCount);
+  }
+  const gmodDetails = gg.locator('#global-models');
+  const s = ccGap.surfaces;
+  check(
+    'diag: AI 모델 구성 차이 요약 (공통·글로벌만·한국만)',
+    norm(await gmodDetails.locator('summary').innerText()).includes(`공통 ${s.commonModels.length}곳`) &&
+      norm(await gmodDetails.locator('summary').innerText()).includes(`글로벌만 ${s.enOnlyModels.length}곳`) &&
+      norm(await gmodDetails.locator('summary').innerText()).includes(`한국만 ${s.koOnlyModels.length}곳`),
+    await gmodDetails.locator('summary').innerText(),
+  );
+  await gmodDetails.locator('summary').click();
+  check('diag: 모델 구성 칩 개수 일치', (await gmodDetails.locator('.gg-model-chip').count()) === s.commonModels.length + s.enOnlyModels.length + s.koOnlyModels.length);
+
+  // --- weekly momentum + co-mention (compact) ---
+  const wk = page.locator('[data-section="weekly-momentum"]');
+  const risers = ccA.momentum.risers.slice(0, 3);
+  const fallers = ccA.momentum.fallers.slice(0, 3);
+  const upNames = await wk.locator('[data-move="up"]').evaluateAll((els) => els.map((e) => e.dataset.brand));
+  const downNames = await wk.locator('[data-move="down"]').evaluateAll((els) => els.map((e) => e.dataset.brand));
+  check('diag: 급등 TOP 3 일치', upNames.join('|') === risers.map((r) => r.name).join('|'), `${JSON.stringify(upNames)}`);
+  check('diag: 하락 TOP 3 일치', downNames.join('|') === fallers.map((r) => r.name).join('|'), `${JSON.stringify(downNames)}`);
+  const upFirst = norm(await wk.locator('[data-move="up"]').first().innerText());
+  check('diag: 급등 1위 순위 이동 표기', upFirst.includes(`${risers[0].previous_rank}위 → ${risers[0].rank}위`), upFirst);
+  const weekFold = wk.locator('#weekly-detail');
+  check('diag: 주간 추이 폴드 기본 닫힘', !(await weekFold.evaluate((el) => el.open)));
+  await weekFold.locator('summary').click();
+  await page.waitForTimeout(300);
+  check('diag: 주간 추이 펼침 → 10주 차트 SVG', (await weekFold.locator('.chart-svg').count()) === 1);
+  check('diag: 동시 언급 그래프 노드 = 스냅샷', (await weekFold.locator('.graph-node').count()) === ccA.graph.nodes.length, await weekFold.locator('.graph-node').count());
+  check('diag: 주간 순위 표 표시', (await weekFold.locator('.weekly-table tbody tr').count()) >= 1);
+  checkNoOverflow('diag(주간 폴드 펼침) 데스크톱', await overflowInfo(page));
+
+  // --- all sources fold ---
+  const allSrc = page.locator('#all-sources');
+  check('diag: 전체 출처 폴드 기본 닫힘', !(await allSrc.evaluate((el) => el.open)));
+  check('diag: 전체 출처 폴드 라벨', norm(await allSrc.locator('summary').innerText()).includes(`전체 출처 데이터 펼치기 (${ccA.citations.domains.length}개)`));
+  await allSrc.locator('summary').click();
+  await page.waitForTimeout(200);
+  check('diag: 도메인 표 20행', (await allSrc.locator('.domain-table tbody tr').count()) === ccA.citations.domains.length);
+  check('diag: 도메인 표 1행 일치', (await allSrc.locator('.domain-table tbody tr').first().locator('.domain-link').innerText()) === d0.domain);
+  check('diag: 전체 인용 URL 개수 일치', (await allSrc.locator('.url-grid .url-item').count()) === ccA.citations.urls.length);
+  const firstUrlHref = await allSrc.locator('.url-grid .url-title').first().getAttribute('href');
+  check('diag: 인용 URL 1위 링크 일치', firstUrlHref === ccA.citations.urls[0].url);
+  await checkDom('diag(전체 출처 펼침) 데스크톱', page);
+
+  // --- methodology notes + banned copy ---
+  const notes = page.locator('#method-notes');
+  check('diag: 산출 기준 접이식 기본 닫힘', !(await notes.evaluate((el) => el.open)));
+  await notes.locator('summary').click();
+  const notesTxt = norm(await notes.innerText());
+  check('diag: 산출 기준에 측정 주·출처·새 표현', notesTxt.includes(`측정 주 ${WEEK}`) && notesTxt.includes('실전 액션팩') && notesTxt.includes('한국 vs 글로벌 AI 갭') && notesTxt.includes('AI 원문 대질'), notesTxt.slice(0, 200));
+  const fullText = await page.evaluate(() => document.body.textContent);
+  check('diag: 금지 AI 문체·옛 지표명 없음', !BANNED_COPY.some((w) => fullText.includes(w)), BANNED_COPY.filter((w) => fullText.includes(w)).join(', '));
+  await checkDom('diag 데스크톱(전체 펼침)', page);
+  checkNoOverflow('diag(전체 펼침) 데스크톱', await overflowInfo(page));
+
+  await ctx.close();
+}
+
+// =====================================================================
+// B2. Global matched pairs on a category that has them + heatmap row → brand report
+// =====================================================================
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  attach(page);
+  await freshGoto(page, `${BASE}#/c/${BOOK}`, '[data-tab-panel="diag"]');
+  await page.waitForSelector('[data-section="global-gap"]');
+  await page.waitForFunction(() => document.querySelector('[data-section="global-gap"]')?.dataset.globalStatus === 'ready');
+  const gm = page.locator('#global-matched');
+  await gm.locator('summary').click();
+  const pairs = await gm.locator('[data-gg-pair]').evaluateAll((els) => els.map((e) => e.dataset.ggPair));
+  const expPairs = bookGap.matchedRows.map((m) => `${m.ko.rank}-${m.en.rank}`);
+  check('diag(예약): 함께 오른 브랜드 표 = 대조 쌍', bookGap.matchedCount > 0 && pairs.join('|') === expPairs.join('|'), `${JSON.stringify(pairs)}`);
+  const firstPairTxt = norm(await gm.locator('[data-gg-pair]').first().innerText());
+  const fm = bookGap.matchedRows[0];
+  check('diag(예약): 대조 표 값 = 한국/글로벌 순위·표기', firstPairTxt.includes(fm.ko.name) && firstPairTxt.includes(fm.en.name), firstPairTxt);
+  checkNoOverflow('diag(예약) 데스크톱', await overflowInfo(page));
+  await checkDom('diag(예약) 데스크톱', page);
+
+  // heatmap row click → brand report with that brand
+  await page.goto(`${BASE}#/c/${CC}`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.heatmap tbody tr[data-rank="2"]');
+  const row2 = ccA.matrix.rows.find((r) => r.rank === 2);
+  await page.locator('.heatmap tbody tr[data-rank="2"]').click();
+  await page.waitForSelector('[data-tab-panel="brand"] .brand-summary');
+  await page.waitForTimeout(300);
+  const p2 = paramsOf(await hashOf(page));
+  check('diag: 히트맵 행 클릭 → 내 브랜드 리포트 탭', p2.tab === 'brand' && p2.brand === row2.slug && (await page.locator('.tab-btn[aria-selected="true"]').getAttribute('data-tab')) === 'brand', JSON.stringify(p2));
+  check('diag: 히트맵 행 클릭 → 해당 브랜드 리포트 열림', (await page.locator('.brand-summary').getAttribute('data-brand')) === row2.name);
+  await page.goto(`${BASE}#/c/${CC}`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-tab-panel="diag"]');
+  await page.locator('[data-highlight="divergent"]').click();
+  await page.waitForSelector('[data-tab-panel="brand"] .brand-summary');
+  const p3 = paramsOf(await hashOf(page));
+  check('diag: 가장 갈리는 브랜드 클릭 → 브랜드 리포트', p3.tab === 'brand' && p3.brand === ccA.matrix.mostDivergent[0].slug && (await page.locator('.brand-summary').getAttribute('data-brand')) === ccA.matrix.mostDivergent[0].name, JSON.stringify(p3));
+  await ctx.close();
+}
+
+// =====================================================================
+// C. Legacy tab aliases → 3 tabs
+// =====================================================================
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  attach(page);
+  const aliases = [
+    ['summary', 'diag', '[data-tab-panel="diag"]'],
+    ['matrix', 'diag', '[data-tab-panel="diag"]'],
+    ['trend', 'diag', '[data-tab-panel="diag"]'],
+    ['rx', 'diag', '[data-tab-panel="diag"]'],
+    ['graph', 'diag', '[data-tab-panel="diag"]'],
+    ['backdata', 'duel', '[data-tab-panel="duel"]'],
+    ['raw', 'duel', '[data-tab-panel="duel"]'],
+    ['evidence', 'duel', '[data-tab-panel="duel"]'],
+    ['brand', 'brand', '[data-tab-panel="brand"]'],
+  ];
+  for (const [alias, expTab, sel] of aliases) {
+    await freshGoto(page, `${BASE}#/c/${CC}?tab=${alias}`, sel);
+    const active = await page.locator('.tab-btn[aria-selected="true"]').getAttribute('data-tab');
+    check(`alias: ?tab=${alias} → ${expTab} 탭`, active === expTab && (await page.locator(sel).count()) === 1, `active=${active}`);
+  }
+  await ctx.close();
+}
+
+// =====================================================================
+// D. AI 원문 대질 (duel) — desktop
+// =====================================================================
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+  const page = await ctx.newPage();
+  attach(page);
+  await freshGoto(page, `${BASE}#/c/${CC}?tab=duel`, '[data-tab-panel="duel"]');
+  await page.waitForSelector('[data-question-panel]');
+  await page.waitForTimeout(250);
+
+  check('duel: 활성 탭 = duel · 해시 tab=duel', (await page.locator('.tab-btn[aria-selected="true"]').getAttribute('data-tab')) === 'duel' && paramsOf(await hashOf(page)).tab === 'duel');
+  const sumTxt = norm(await page.locator('[data-backdata-summary]').innerText());
+  check('duel: 요약 통계 = 질문·응답·인용·도메인', sumTxt.includes(String(ccEvidence.questionCount)) && sumTxt.includes(String(ccEvidence.responses)) && sumTxt.includes(fmtInt(ccEvidence.citations)) && sumTxt.includes(String(ccEvidence.uniqueDomains)), sumTxt);
+  check('duel: 판결 분포 칩 (합의됨·모델별 분열·핵심 출처 집중)', norm(await page.locator('.bd-verdict-counts').innerText()).includes(`합의됨 ${ccEvidence.counts.agreed}`) && norm(await page.locator('.bd-verdict-counts').innerText()).includes(`모델별 분열 ${ccEvidence.counts.split}`) && norm(await page.locator('.bd-verdict-counts').innerText()).includes(`핵심 출처 집중 ${ccEvidence.counts.concentrated}`));
+
+  const tabs = page.locator('[data-question-tab]');
+  check('duel: 질문 탭 4개', (await tabs.count()) === ccQ.questions.length);
+  const q0 = ccQ.questions[0];
+  const activeTabAttr = await page.locator('[data-question-tab][aria-selected="true"]').getAttribute('data-question-tab');
+  check('duel: 선택 질문 탭 = 첫 질문', activeTabAttr === q0.slug);
+
+  const verifyQuestion = async (q, label) => {
+    const v = verdictMeta(q.verdict);
+    const panel = page.locator(`[data-question-panel="${q.slug}"]`);
+    check(`${label}: 활성 질문 panel 일치 (${q.slug})`, (await panel.count()) === 1);
+    check(`${label}: 판결 코드·스탬프 = ${v.label}`, (await panel.locator('.bd-verdict').getAttribute('data-verdict')) === v.code && norm(await panel.locator('.bd-verdict-stamp strong').innerText()) === v.label);
+    check(`${label}: 판결 근거 2줄 일치`, norm(await panel.locator('.bd-verdict-line').nth(0).innerText()) === norm(v.line1) && norm(await panel.locator('.bd-verdict-line').nth(1).innerText()) === norm(v.line2));
+    const metaTxt = norm(await panel.locator('.bd-verdict-meta').innerText());
+    check(`${label}: 측정 주 ${WEEK} · 질문 원문 링크`, metaTxt.includes(WEEK) && (await panel.locator('.bd-ext').getAttribute('href')) === questionUrl(q.slug), metaTxt);
+    check(`${label}: 원문 응답 6/6곳 표기`, metaTxt.includes(`원문 응답 6/6곳`) || metaTxt.includes(`원문 응답 ${q.stats.models_answered}/${q.stats.models_total}곳`), metaTxt);
+
+    // 1순위 duel summary (6 rows, entities with best rank)
+    const duelRows = panel.locator('.bd-duel-row');
+    check(`${label}: 1순위 대질 요약 6행`, (await duelRows.count()) === 6, await duelRows.count());
+    let topOk = true;
+    const topDetail = [];
+    const cleaned = q.responses.map((r) => ({ ...r, clean: cleanAnswer(r.response_text) }));
+    for (const r of q.responses) {
+      const ents = (r.entities || []).filter((e) => e.name);
+      let expNames = [];
+      let expBest = '';
+      if (ents.length) {
+        const best = Math.min(...ents.map((e) => e.rank ?? 999));
+        expNames = [...new Set(ents.filter((e) => (e.rank ?? 999) === best).map((e) => e.name))];
+        expBest = String(best);
+      }
+      const row = panel.locator(`.bd-duel-row[data-duel-model="${r.model_id}"]`);
+      if ((await row.count()) !== 1) {
+        topOk = false;
+        topDetail.push(`${r.model_id} row missing`);
+        continue;
+      }
+      const gotTop = await row.getAttribute('data-duel-top');
+      const gotBest = await row.getAttribute('data-duel-best');
+      if (gotTop !== expNames.join('|') || gotBest !== expBest) {
+        topOk = false;
+        topDetail.push(`${r.model_id}: ${gotTop}/${gotBest} vs ${expNames.join('|')}/${expBest}`);
+      }
+    }
+    check(`${label}: 1순위 브랜드 = 원문 응답 엔티티`, topOk, topDetail.join('; '));
+
+    // 6 answer cards
+    const cards = panel.locator('.bd-card');
+    check(`${label}: 원문 답변 대질 카드 6장`, (await cards.count()) === 6, await cards.count());
+    let cardOk = true;
+    const cardDetail = [];
+    for (const r of cleaned) {
+      const card = panel.locator(`.bd-card[data-model-card="${r.model_id}"]`);
+      if ((await card.count()) !== 1) {
+        cardOk = false;
+        cardDetail.push(`${r.model_id} missing`);
+        continue;
+      }
+      const expExcerpt = excerptOf(r.clean, 260);
+      const gotExcerpt = (await card.locator('[data-excerpt]').innerText()).trim();
+      if (gotExcerpt !== expExcerpt.trim()) {
+        cardOk = false;
+        cardDetail.push(`${r.model_id} excerpt`);
+      }
+      const clamp = await card.locator('[data-excerpt]').evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const lh = parseFloat(cs.lineHeight) || 20;
+        return { lc: cs.webkitLineClamp || cs.getPropertyValue('-webkit-line-clamp'), overflow: cs.overflow, h: el.getBoundingClientRect().height, lh };
+      });
+      if (String(clamp.lc).trim() !== '3' || clamp.overflow !== 'hidden' || clamp.h > clamp.lh * 3 + 2) {
+        cardOk = false;
+        cardDetail.push(`${r.model_id} clamp ${JSON.stringify(clamp)}`);
+      }
+      // citations (first 3)
+      const firstCites = (r.citations || []).slice(0, 3).map((c) => c.url);
+      const gotCites = await card.locator('[data-citations] [data-citation-url]').evaluateAll((els) => els.map((e) => e.dataset.citationUrl));
+      if (gotCites.join('|') !== firstCites.join('|')) {
+        cardOk = false;
+        cardDetail.push(`${r.model_id} cites`);
+      }
+      // mention chips include sorted entity names (first 6)
+      const ents = [...(r.entities || [])].filter((e) => e.name).sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999));
+      const chips = await card.locator('[data-mentions] .bd-chip').allInnerTexts();
+      if (ents.length && !chips.some((c) => c.includes(ents[0].name))) {
+        cardOk = false;
+        cardDetail.push(`${r.model_id} mentions`);
+      }
+    }
+    check(`${label}: 6장 발췌 = 정리 텍스트(260자) · 3줄 클램프 · 인용 링크 · 언급 브랜드`, cardOk, cardDetail.join('; '));
+
+    // 전문 보기 toggle on the first card that has one
+    const firstDetails = panel.locator('.bd-card .bd-full').first();
+    if ((await firstDetails.count()) > 0) {
+      check(`${label}: 전문 보기 토글 라벨`, norm(await firstDetails.locator('summary').innerText()).includes('전문 보기'));
+      const cardEl = firstDetails.locator('xpath=ancestor::article[contains(@class,"bd-card")]');
+      const modelId = await cardEl.getAttribute('data-model-card');
+      const r = cleaned.find((x) => x.model_id === modelId);
+      await firstDetails.locator('summary').click();
+      await page.waitForTimeout(120);
+      const fullTxt = (await firstDetails.locator('[data-fulltext]').innerText()).trim();
+      check(`${label}: 전문 보기 = 정리된 전체 원문`, fullTxt === r.clean.trim() && fullTxt.length > excerptOf(r.clean, 260).length, `${fullTxt.length} vs ${r.clean.length}`);
+      await firstDetails.locator('summary').click();
+    }
+
+    // source concentration + mentions
+    const dExp = q.stats.domains || [];
+    check(`${label}: 출처 쏠림 목록 = 도메인별 집계`, (await panel.locator('[data-source-domain]').count()) === dExp.length, await panel.locator('[data-source-domain]').count());
+    if (dExp.length) {
+      const src0 = panel.locator('[data-source-domain]').first();
+      const s0 = norm(await src0.innerText());
+      check(`${label}: 출처 1위 = ${dExp[0].domain}`, (await src0.getAttribute('data-source-domain')) === dExp[0].domain && s0.includes(fmtPct(dExp[0].share, 1)) && s0.includes(`${dExp[0].models}/6곳`), s0);
+    }
+    const mExp = q.stats.mentions || [];
+    check(`${label}: 함께 언급된 브랜드 = stats.mentions`, (await panel.locator('[data-brand-mention]').count()) === mExp.length);
+  };
+
+  await verifyQuestion(q0, 'duel Q1');
+  await checkDom('duel Q1 데스크톱', page);
+  checkNoOverflow('duel Q1 데스크톱', await overflowInfo(page));
+
+  // switch question via tabs → hash replaceState
+  const q1 = ccQ.questions[1];
+  await page.locator(`[data-question-tab="${q1.slug}"]`).click();
+  await page.waitForSelector(`[data-question-panel="${q1.slug}"]`);
+  await page.waitForTimeout(250);
+  const hp2 = paramsOf(await hashOf(page));
+  check('duel: 질문 2 전환 → 해시 tab=duel&question 갱신', hp2.tab === 'duel' && hp2.question === q1.slug, JSON.stringify(hp2));
+  check('duel: 질문 2 활성 탭 1개·현재 질문', (await page.locator('[data-question-tab][aria-selected="true"]').count()) === 1 && (await page.locator('[data-question-tab][aria-selected="true"]').getAttribute('data-question-tab')) === q1.slug);
+  await verifyQuestion(q1, 'duel Q2');
+  const duelTxt = await page.evaluate(() => document.body.textContent);
+  check('duel: 금지 AI 문체 없음', !BANNED_COPY.some((w) => duelTxt.includes(w)), BANNED_COPY.filter((w) => duelTxt.includes(w)).join(', '));
+  await page.screenshot({ path: path.join(SHOTS, 'v6-duel-desktop-full.png'), fullPage: true });
+  await ctx.close();
+}
+
+// =====================================================================
+// D2. AI 원문 대질 — category without collected backdata (graceful state)
+// =====================================================================
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  attach(page);
+  await freshGoto(page, `${BASE}#/c/${NOQ}?tab=duel`, '[data-empty-backdata]');
+  const emptyTxt = norm(await page.locator('[data-empty-backdata]').innerText());
+  check('duel(비수집): 수집하지 않았다는 안내', emptyTxt.includes('원문 백데이터를 수집하지 않았습니다'), emptyTxt.slice(0, 120));
+  const chips = page.locator('[data-empty-backdata] .bd-other-cats a');
+  check('duel(비수집): 수집된 15개 카테고리 링크', (await chips.count()) === 15, await chips.count());
+  check('duel(비수집): 링크는 모두 tab=duel', (await chips.evaluateAll((els) => els.every((e) => e.getAttribute('href').includes('tab=duel')))));
+  checkNoOverflow('duel(비수집) 데스크톱', await overflowInfo(page));
+  await page.locator('[data-empty-backdata] .bd-other-cats a').first().click();
+  await page.waitForSelector('[data-tab-panel="duel"] [data-question-panel]');
+  await page.waitForTimeout(250);
+  const hp = paramsOf(await hashOf(page));
+  check('duel(비수집) → 수집 카테고리 링크: 원문 대질 열림', (await page.locator('[data-question-panel]').count()) === 1 && hp.tab === 'duel', JSON.stringify(hp));
+  await ctx.close();
+}
+
+// =====================================================================
+// E. 내 브랜드 리포트 (brand) — desktop
+// =====================================================================
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+  const page = await ctx.newPage();
+  attach(page);
+  await freshGoto(page, `${BASE}#/c/${CC}?tab=brand&brand=${encodeURIComponent(BRAND)}`, '[data-tab-panel="brand"] .brand-summary');
+  await page.waitForSelector('[data-scorecard-canvas]');
+  await page.waitForTimeout(400);
+
+  check('brand: 활성 탭 = brand · 해시 tab=brand&brand', (await page.locator('.tab-btn[aria-selected="true"]').getAttribute('data-tab')) === 'brand' && paramsOf(await hashOf(page)).brand === BRAND);
+
+  // --- toolbar at top ---
+  const tb = page.locator('.v6-toolbar');
+  const actions = await tb.locator('[data-action]').evaluateAll((els) => els.map((e) => e.dataset.action));
+  check('brand: 상단 액션 툴바 5버튼', actions.join('|') === 'copy-actionpack|download-actionpack|print-report|download-scorecard|copy-scorecard', JSON.stringify(actions));
+  check('brand: 툴바 라벨 = 글 초안 복사 · .md · PDF 인쇄 · PNG 저장 · 요약 복사', norm(await tb.locator('[data-action="copy-actionpack"]').innerText()) === '글 초안 복사 (Markdown)' && norm(await tb.locator('[data-action="download-actionpack"]').innerText()) === '.md 다운로드' && norm(await tb.locator('[data-action="print-report"]').innerText()) === 'PDF 인쇄 / 저장' && norm(await tb.locator('[data-action="download-scorecard"]').innerText()) === '성적표 이미지 저장 (PNG)' && norm(await tb.locator('[data-action="copy-scorecard"]').innerText()) === '요약 링크·텍스트 복사');
+  const tbBox = await tb.boundingBox();
+  const summaryBox = await page.locator('.brand-summary').boundingBox();
+  check('brand: 툴바가 리포트 본문보다 위에 위치', tbBox && summaryBox && tbBox.y < summaryBox.y);
+
+  // --- no raw markdown anywhere on the screen ---
+  check('brand: 생 마크다운 pre/box 없음 (.ap-md · [data-ap-markdown] 없음)', (await page.locator('.ap-md, [data-ap-markdown]').count()) === 0);
+  const brandTextNow = await page.locator('[data-tab-panel="brand"]').innerText();
+  check('brand: 화면에 ## / |---| / ** 생 마크다운 없음', !['## 0.', '## 1.', '## 5.', '|---|---|', '**'].some((m) => brandTextNow.includes(m)));
+
+  // --- brand summary ---
+  const bs = page.locator('.brand-summary');
+  check('brand: 선택 브랜드 = 신한카드 Deep Oil · 2위', (await bs.getAttribute('data-brand')) === ccBrand.name && (await bs.getAttribute('data-rank')) === String(ccBrand.rank));
+  const expCell = norm(await bs.locator('[data-cell="exposure"]').innerText());
+  check('brand: 현재 노출 상태 = 언급 모델·언급률·건수', expCell.includes(`${ccBrandIns.row.mentionedModels}/${ccA.matrix.n}개 AI 언급`) && expCell.includes(fmtPct(ccBrandIns.row.totalRate, 1)) && expCell.includes(`${fmtInt(ccBrandIns.row.total.mentions)}/${fmtInt(ccBrandIns.row.total.trials)}건`), expCell);
+  const weakCell = bs.locator('[data-cell="weakest"]');
+  check('brand: 가장 약한 AI = 데이터 최저 언급률 AI', (await weakCell.getAttribute('data-weakest-ai')) === ccBrandIns.weakest.short && norm(await weakCell.innerText()).includes(fmtPct(ccBrandIns.weakest.rate, 1)), await weakCell.innerText());
+  check('brand: 가장 강한 AI 표시', norm(await weakCell.innerText()).includes(ccBrandIns.strongest.short));
+  const srcCell = bs.locator('[data-cell="sources"]');
+  const srcItems = srcCell.locator('.rival-sources li');
+  check('brand: 경쟁사 인용 출처 TOP 3 = 도메인 3개', (await srcItems.count()) === ccBrandIns.benchmarkDomains.length && (await srcItems.count()) === 3);
+  for (let i = 0; i < ccBrandIns.benchmarkDomains.length; i += 1) {
+    const d = ccBrandIns.benchmarkDomains[i];
+    const li = srcItems.nth(i);
+    check(`brand: 출처 ${i + 1} = ${d.domain} (${d.answers}건)`, (await li.getAttribute('data-domain')) === d.domain && norm(await li.innerText()).includes(`${fmtInt(d.answers)}건`) && (await li.locator('a').getAttribute('href')) === `https://${d.domain}`);
+  }
+  const actionLineTxt = norm(await bs.locator('.bs-action').innerText());
+  check('brand: 행동 문구에 경쟁사·출처 도메인', actionLineTxt.includes(ccBrandIns.benchmarkName) && ccBrandIns.benchmarkDomains.every((d) => actionLineTxt.includes(d.domain)), actionLineTxt);
+  check('brand: 경쟁사 출처 라벨 = 경쟁사 인용 출처 TOP 3', norm(await srcCell.locator('.bs-label').innerText()).includes('경쟁사 인용 출처 TOP 3'));
+
+  // --- AI 6곳 gap bars ---
+  const cmpRows = page.locator('.cmp-row');
+  check('brand: AI 6곳 격차 바 6행', (await cmpRows.count()) === 6);
+  let cmpOk = true;
+  const cmpDetail = [];
+  for (const a of ccBrandIns.aiRows) {
+    const row = page.locator(`.cmp-row[data-ai="${a.short}"]`);
+    if ((await row.count()) !== 1) {
+      cmpOk = false;
+      cmpDetail.push(`${a.short} missing`);
+      continue;
+    }
+    const r = await row.getAttribute('data-rate');
+    const b = await row.getAttribute('data-bench');
+    const g = await row.getAttribute('data-gap');
+    if (r !== a.rate.toFixed(4) || b !== a.benchmarkRate.toFixed(4) || g !== a.gap.toFixed(4)) {
+      cmpOk = false;
+      cmpDetail.push(`${a.short} ${r}/${b}/${g} vs ${a.rate.toFixed(4)}/${a.benchmarkRate.toFixed(4)}/${a.gap.toFixed(4)}`);
+    }
+    const txt = norm(await row.innerText());
+    if (!txt.includes(fmtPct(a.rate, 1)) || !txt.includes(signedPp(a.gap))) {
+      cmpOk = false;
+      cmpDetail.push(`${a.short} text`);
+    }
+  }
+  check('brand: AI별 언급률·경쟁 대비 격차 값 일치', cmpOk, cmpDetail.join('; '));
+  check('brand: 최약 AI 행 강조 1개', (await page.locator('.cmp-row.is-weak').count()) === 1 && (await page.locator('.cmp-row.is-weak').getAttribute('data-ai')) === ccBrandIns.weakest.short);
+  check('brand: 최강 AI 행 강조 1개', (await page.locator('.cmp-row.is-strong').count()) === 1 && (await page.locator('.cmp-row.is-strong').getAttribute('data-ai')) === ccBrandIns.strongest.short);
+  check('brand: 비교 기준은 1위 신한카드 Mr.Life', norm(await page.locator('.v6-cmp-panel .panel-title').innerText()).includes(`1위 ${ccBrandIns.benchmarkName} 대비`), await page.locator('.v6-cmp-panel .panel-title').innerText());
+
+  // --- scorecard 1200×630 preview ---
+  const sc = page.locator('[data-scorecard]');
+  check('brand: scorecard 브랜드·순위 속성', (await sc.getAttribute('data-scorecard-brand')) === ccCard.brandName && (await sc.getAttribute('data-scorecard-rank')) === String(ccCard.rank));
+  const canvasInfo = await page.locator('[data-scorecard-canvas]').evaluate((c) => {
+    const ctx = c.getContext('2d');
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    let colors = new Set();
+    for (let i = 0; i < d.length; i += 4 * 977) colors.add(`${d[i]},${d[i + 1]},${d[i + 2]}`);
+    return { w: c.width, h: c.height, colors: colors.size };
+  });
+  check('brand: 성적표 canvas 1200×630 미리보기', canvasInfo.w === 1200 && canvasInfo.h === 630 && canvasInfo.colors > 20, JSON.stringify(canvasInfo));
+  const scText = (await page.locator('[data-scorecard-text]').innerText()).trim();
+  check('brand: 성적표 요약 텍스트 일치', scText === ccSummaryText.trim(), `${scText.slice(0, 120)} vs ${ccSummaryText.slice(0, 120)}`);
+
+  // --- rendered one-page report card ---
+  const rs = page.locator('[data-report-sheet]');
+  const rsTxt = norm(await rs.innerText());
+  check('brand: 원페이지 보고서 렌더링 (제목·배지·측정 주·출처)', rsTxt.includes(ccPack.report.title) && rsTxt.includes(ccPack.report.badge) && rsTxt.includes(`측정 주 ${WEEK}`) && rsTxt.includes('출처: GenRank.com'));
+  check('brand: 보고서 KPI 4개 = 최신 스냅샷', (await rs.locator('.rs-kpi').count()) === 4 && (await rs.locator('.rs-kpi').evaluateAll((els) => els.map((e) => `${e.dataset.reportKpi}`))).join('|') === ccPack.report.kpis.map((k) => k.label).join('|'));
+  check('brand: 보고서 출처 TOP 3 도메인', (await rs.locator('[data-report-domain]').evaluateAll((els) => els.map((e) => e.dataset.reportDomain))).join('|') === ccPack.media3.map((m) => m.domain).join('|'));
+  check('brand: 보고서 경쟁 비교 6행', (await rs.locator('.rs-rival-table tbody tr').count()) === 6);
+  check('brand: 보고서 제목 후보 3 · 체크리스트 5+', (await rs.locator('.rs-titles li').count()) === 3 && (await rs.locator('.rs-check li').count()) === ccPack.checklist.length && ccPack.checklist.length >= 5);
+  check('brand: 보고서 면책 문구', rsTxt.includes(DISCLAIMER));
+  const rsInner = await rs.innerText();
+  check('brand: 보고서에 생 마크다운 기호 없음', !['## 0.', '## 1.', '## 5.', '|---|---|', '**', '- [ ]'].some((m) => rsInner.includes(m)), rsInner.slice(0, 120));
+  await checkDom('brand 데스크톱', page);
+
+  // --- toolbar actions ---
+  await page.locator('[data-action="copy-actionpack"]').click();
+  await page.waitForTimeout(200);
+  const clipMd = await page.evaluate(() => navigator.clipboard.readText());
+  check('brand: 글 초안 복사 → 클립보드 = pack.markdown', clipMd.trim() === ccPack.markdown.trim(), `${clipMd.length} vs ${ccPack.markdown.length}`);
+  check('brand: 복사 피드백 표시', norm(await page.locator('[data-ap-feedback]').innerText()).includes('복사했습니다'), await page.locator('[data-ap-feedback]').innerText());
+
+  const [dlMd] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="download-actionpack"]').click()]);
+  const mdPath = await dlMd.path();
+  const mdDownloaded = fs.readFileSync(mdPath, 'utf8');
+  check('brand: .md 다운로드 파일명 = 카테고리-브랜드-actionpack.md', dlMd.suggestedFilename() === `${ccPack.fileBase}.md`, dlMd.suggestedFilename());
+  check('brand: .md 다운로드 내용 = pack.markdown', mdDownloaded.trim() === ccPack.markdown.trim(), `${mdDownloaded.length}`);
+
+  await page.locator('[data-action="copy-scorecard"]').click();
+  await page.waitForTimeout(200);
+  const clipSummary = await page.evaluate(() => navigator.clipboard.readText());
+  check('brand: 요약 링크·텍스트 복사 → 클립보드 = 성적표 요약', clipSummary.trim() === ccSummaryText.trim(), `${clipSummary.length} vs ${ccSummaryText.length}`);
+
+  const [dlPng] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="download-scorecard"]').click()]);
+  const pngPath = await dlPng.path();
+  const png = fs.readFileSync(pngPath);
+  const pngOk = png.length > 10000 && png[0] === 0x89 && png.toString('ascii', 1, 4) === 'PNG';
+  const pngW = png.readUInt32BE(16);
+  const pngH = png.readUInt32BE(20);
+  check('brand: 성적표 PNG 파일명', dlPng.suggestedFilename() === `geoscope-scorecard-${BRAND}.png`, dlPng.suggestedFilename());
+  check('brand: PNG 시그니처·해상도 1200×630', pngOk && pngW === 1200 && pngH === 630, `${png.length}B ${pngW}x${pngH}`);
+  fs.writeFileSync(path.join(SHOTS, 'v6-scorecard-export.png'), png);
+  await page.waitForTimeout(150);
+  check('brand: PNG 저장 피드백 표시', norm(await page.locator('[data-ap-feedback]').innerText()).includes('성적표 PNG를 저장했습니다'), await page.locator('[data-ap-feedback]').innerText());
+
+  // --- print / PDF one page ---
+  await page.evaluate(() => {
+    window.__printCalls = 0;
+    window.print = () => {
+      window.__printCalls += 1;
+    };
+  });
+  await page.locator('[data-action="print-report"]').click();
+  await page.waitForTimeout(150);
+  check('brand: PDF 인쇄 버튼 → window.print() 1회', (await page.evaluate(() => window.__printCalls)) === 1);
+  check('brand: 인쇄 모드 클래스 적용', await page.evaluate(() => document.body.classList.contains('printing-report')));
+  await page.emulateMedia({ media: 'print' });
+  await page.waitForTimeout(250);
+  const printState = await page.evaluate(() => {
+    const hidden = (sel) => {
+      const el = document.querySelector(sel);
+      return el ? el.getClientRects().length === 0 : true;
+    };
+    const shown = (sel) => {
+      const el = document.querySelector(sel);
+      return el ? el.getClientRects().length > 0 : false;
+    };
+    const sheetEl = document.querySelector('[data-report-sheet]');
+    const r = sheetEl.getBoundingClientRect();
+    return {
+      header: hidden('.site-header'),
+      footer: hidden('.site-footer'),
+      catHead: hidden('.cat-head'),
+      tabBar: hidden('.tab-bar'),
+      toolbar: hidden('.v6-toolbar'),
+      brandSummary: hidden('.brand-summary'),
+      cmp: hidden('.v6-cmp-panel'),
+      scorecard: hidden('[data-scorecard]'),
+      fold: hidden('#brand-detail'),
+      markdown: document.querySelector('.ap-md, [data-ap-markdown]') === null,
+      sheetVisible: shown('[data-report-sheet]'),
+      sheetW: Math.round(r.width),
+      sheetH: Math.round(r.height),
+    };
+  });
+  check(
+    'brand: 인쇄(@media print) — 헤더·툴바·성적표·본문 숨기고 보고서만',
+    printState.header && printState.footer && printState.catHead && printState.tabBar && printState.toolbar && printState.brandSummary && printState.cmp && printState.scorecard && printState.fold && printState.markdown && printState.sheetVisible && printState.sheetH > 200,
+    JSON.stringify(printState),
+  );
+  const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+  const pdfPages = (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
+  fs.writeFileSync(path.join(SHOTS, 'v6-report-print.pdf'), pdf);
+  check('brand: 인쇄 PDF = A4 정확히 1장', pdfPages === 1, `pages=${pdfPages}, bytes=${pdf.length}, sheetH=${printState.sheetH}`);
+  await page.emulateMedia({ media: 'screen' });
+  await page.evaluate(() => {
+    document.body.classList.remove('printing-report');
+    window.dispatchEvent(new Event('afterprint'));
+  });
+  await page.waitForTimeout(150);
+  check('brand: afterprint 후 인쇄 모드 해제', !(await page.evaluate(() => document.body.classList.contains('printing-report'))));
+
+  // --- detail fold ---
+  const bd = page.locator('#brand-detail');
+  check('brand: 상세 데이터 폴드 기본 닫힘', !(await bd.evaluate((el) => el.open)));
+  await bd.locator('summary').click();
+  check('brand: 상세 표 6행', (await bd.locator('.brand-detail-table tbody tr').count()) === 6);
+  checkNoOverflow('brand(상세 펼침) 데스크톱', await overflowInfo(page));
+
+  // --- screenshots (required deliverables) ---
+  await page.goto(`${BASE}#/c/${CC}?tab=brand&brand=${encodeURIComponent(BRAND)}`, { waitUntil: 'networkidle' });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-report-sheet]');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(SHOTS, 'v6-brand-desktop.png') });
+  await page.screenshot({ path: path.join(SHOTS, 'v6-brand-desktop-full.png'), fullPage: true });
+
+  // --- finder search → switch brand (rank 1) ---
+  await page.locator('.finder-search input').fill('신한');
+  await page.waitForSelector('.finder-results .search-item');
+  const resTxt = await page.locator('.finder-results .search-item').allInnerTexts();
+  check('brand: 검색 "신한" → 신한카드 Mr.Life 후보', resTxt.some((t) => t.includes('신한카드 Mr.Life')), JSON.stringify(resTxt.slice(0, 4)));
+  await page.locator('.finder-results .search-item').filter({ hasText: '신한카드 Mr.Life' }).first().click();
+  await page.waitForSelector(`.brand-summary[data-brand="신한카드 Mr.Life"]`);
+  await page.waitForTimeout(350);
+  const hp1 = paramsOf(await hashOf(page));
+  check('brand: 검색 전환 → 해시 brand=신한카드-mr-life', hp1.tab === 'brand' && hp1.brand === BRAND1, JSON.stringify(hp1));
+  check('brand(1위): 1순위 경쟁사 대비 라벨', norm(await page.locator('.v6-cmp-panel .panel-title').innerText()).includes(`${benchLabelOf(ccBrand1Ins)} 대비`), await page.locator('.v6-cmp-panel .panel-title').innerText());
+  check('brand(1위): 성적표·보고서 브랜드 갱신', (await page.locator('[data-scorecard]').getAttribute('data-scorecard-brand')) === ccBrand1.name && norm(await page.locator('[data-report-sheet]').innerText()).includes(ccBrand1.name), await page.locator('[data-scorecard]').getAttribute('data-scorecard-brand'));
+  check('brand(1위): 가장 약한 AI 갱신', (await page.locator('[data-cell="weakest"]').getAttribute('data-weakest-ai')) === ccBrand1Ins.weakest.short, await page.locator('[data-cell="weakest"]').getAttribute('data-weakest-ai'));
+
+  // unknown brand → graceful state
+  await freshGoto(page, `${BASE}#/c/${CC}?tab=brand&brand=no-such-brand-xyz`, '[data-empty-brand]');
+  check('brand: 없는 브랜드 slug → 안내 상태', norm(await page.locator('[data-empty-brand]').innerText()).includes('브랜드를 찾을 수 없습니다'));
+  await ctx.close();
+}
+
+// =====================================================================
+// F. Mobile 375px — overflow 0px · domains intact · exports work
+// =====================================================================
+{
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, acceptDownloads: true });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+  const page = await ctx.newPage();
+  attach(page);
+
+  // home
+  await page.goto(`${BASE}#/`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.cat-card');
+  await page.waitForTimeout(300);
+  checkNoOverflow('mobile home', await overflowInfo(page));
+
+  // diag
+  await page.goto(`${BASE}#/c/${CC}`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-tab-panel="diag"]');
+  await page.waitForSelector('[data-section="global-gap"]');
+  await page.waitForFunction(() => document.querySelector('[data-section="global-gap"]')?.dataset.globalStatus === 'ready');
+  await page.waitForTimeout(350);
+  check('mobile: 탭 3개 표시', (await page.locator('.tab-btn').count()) === 3);
+  const tabBoxes = await page.locator('.tab-btn').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+  check('mobile: 탭 3개 한 줄에 배치(가로 넘침 없음)', tabBoxes.length === 3 && tabBoxes.every((w) => w > 90), JSON.stringify(tabBoxes));
+  checkNoOverflow('mobile diag', await overflowInfo(page));
+  await checkDom('mobile diag', page);
+  await page.locator('#all-sources > summary').scrollIntoViewIfNeeded();
+  await page.locator('#all-sources > summary').click();
+  await page.waitForTimeout(200);
+  checkNoOverflow('mobile diag(전체 출처 펼침)', await overflowInfo(page));
+  await checkDom('mobile diag(전체 출처 펼침)', page);
+  const wfold = page.locator('#weekly-detail');
+  await wfold.scrollIntoViewIfNeeded();
+  await wfold.locator('summary').click();
+  await page.waitForTimeout(300);
+  checkNoOverflow('mobile diag(주간 폴드 펼침)', await overflowInfo(page));
+
+  // duel
+  await page.goto(`${BASE}#/c/${CC}?tab=duel`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-tab-panel="duel"] [data-question-panel]');
+  await page.waitForTimeout(350);
+  checkNoOverflow('mobile duel', await overflowInfo(page));
+  await checkDom('mobile duel', page);
+  const det = page.locator('.bd-card .bd-full').first();
+  await det.scrollIntoViewIfNeeded();
+  await det.locator('summary').click();
+  await page.waitForTimeout(250);
+  check('mobile: 전문 보기 펼침', await det.evaluate((el) => el.open));
+  checkNoOverflow('mobile duel(전문 보기 펼침)', await overflowInfo(page));
+  await checkDom('mobile duel(전문 보기 펼침)', page);
+  await page.screenshot({ path: path.join(SHOTS, 'v6-duel-mobile.png'), fullPage: false });
+
+  // brand report
+  await page.goto(`${BASE}#/c/${CC}?tab=brand&brand=${encodeURIComponent(BRAND)}`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-tab-panel="brand"] .brand-summary');
+  await page.waitForSelector('[data-report-sheet]');
+  await page.waitForTimeout(400);
+  checkNoOverflow('mobile brand', await overflowInfo(page));
+  await checkDom('mobile brand', page);
+  const tbMobile = page.locator('.v6-toolbar');
+  const tbVisible = await tbMobile.locator('[data-action]').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().width > 0).length);
+  check('mobile: 액션 툴바 5버튼 표시', tbVisible === 5, tbVisible);
+  const canvasW = await page.locator('[data-scorecard-canvas]').evaluate((c) => c.getBoundingClientRect().width);
+  check('mobile: 성적표 미리보기 canvas 폭 ≤ 375', canvasW > 100 && canvasW <= 375, canvasW);
+  const sheetBox = await page.locator('[data-report-sheet]').boundingBox();
+  check('mobile: 원페이지 보고서가 화면 폭 안', sheetBox && sheetBox.x >= 0 && sheetBox.x + sheetBox.width <= 375.5, JSON.stringify(sheetBox));
+  const rsMobileTxt = await page.locator('[data-report-sheet]').innerText();
+  check('mobile: 보고서에 생 마크다운 없음', !['## 0.', '####', '|---|---|', '**'].some((m) => rsMobileTxt.includes(m)));
+
+  // mobile exports
+  const [dlMobile] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="download-scorecard"]').click()]);
+  const pngM = fs.readFileSync(await dlMobile.path());
+  const mw = pngM.readUInt32BE(16);
+  const mh = pngM.readUInt32BE(20);
+  check('mobile: PNG 다운로드 정상 (1200×630)', pngM[0] === 0x89 && mw === 1200 && mh === 630, `${mw}x${mh}`);
+  await page.locator('[data-action="copy-scorecard"]').click();
+  await page.waitForTimeout(200);
+  const clipM = await page.evaluate(() => navigator.clipboard.readText());
+  check('mobile: 요약 링크·텍스트 복사 동작', clipM.trim() === ccSummaryText.trim());
+
+  // required mobile screenshot: fresh reload, then scroll the report toolbar + brand summary into view
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-tab-panel="brand"] .brand-summary');
+  await page.waitForSelector('[data-report-sheet]');
+  await page.waitForTimeout(400);
+  await page.evaluate(() => {
+    const tb = document.querySelector('.v6-toolbar');
+    if (tb) window.scrollTo(0, tb.getBoundingClientRect().top + window.scrollY - 120);
+  });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(SHOTS, 'v6-brand-mobile.png') });
+  await ctx.close();
+}
+
+// =====================================================================
+// G. Live proxy mode — mock proxy (language=en + questions)
+// =====================================================================
+function startMockProxy() {
+  const log = [];
+  const koIndex = readJson(path.join(DATA, 'index.json'));
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'Content-Type, X-GenRank-Api-Key' };
+    const params = Object.fromEntries(url.searchParams.entries());
+    const subpath = params.path || url.pathname;
+    const language = params.language || '';
+    delete params.path;
+    log.push({ path: subpath, language, search: url.search });
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, cors);
+      return res.end();
+    }
+    const send = (status, obj) => {
+      res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...cors, 'cache-control': 'public, s-maxage=3600' });
+      res.end(JSON.stringify(obj));
+    };
+    if (url.searchParams.get('health') === '1') {
+      return send(200, { ok: true, service: 'geoscope-genrank-proxy', configured: true, auth_source: 'env', cache: 'public, s-maxage=3600', time: new Date().toISOString() });
+    }
+    if (subpath === '/categories') return send(200, koIndex);
+    if (subpath === '/models') return send(200, readJson(path.join(DATA, 'models.json')));
+    if (subpath === '/sources') return send(200, readJson(path.join(DATA, 'sources.json')));
+    if (subpath === '/questions/results') return send(200, { results: [] });
+    const m = subpath.match(/^\/categories\/([^/]+)\/(rankings|matrix|citations|history|graph|questions)$/);
+    if (m) {
+      const key = m[1];
+      const docName = m[2];
+      const snapPath = path.join(DATA, 'categories', `${key}.json`);
+      if (!fs.existsSync(snapPath)) return send(404, { error: 'not found', code: 'NOT_FOUND' });
+      const snap = readJson(snapPath);
+      if (docName === 'questions') return send(200, { category: snap.documents.rankings.category, questions: [] });
+      if (language === 'en') {
+        if (key === 'services-food') return send(200, snap.documents[docName]); // negative: ko doc answers en
+        if (docName === 'rankings' || docName === 'matrix') return send(200, phonesGlobal.documents[docName]);
+        return send(404, { error: 'no en doc', code: 'NOT_FOUND' });
+      }
+      return send(200, snap.documents[docName]);
+    }
+    return send(404, { error: 'mock path not found', code: 'NOT_FOUND' });
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port, log })));
+}
+
+{
+  const mock = await startMockProxy();
+  const mockUrl = `http://127.0.0.1:${mock.port}`;
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  attach(page);
+  try {
+    await page.goto(`${BASE}#/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.cat-card');
+    await page.locator('[data-live-button]').click();
+    await page.waitForSelector('[data-live-drawer]');
+    await page.locator('[data-live-input-proxy]').fill(mockUrl);
+    await page.locator('[data-live-connect]').click();
+    await page.waitForSelector('[data-live-message="ok"]');
+    await page.waitForFunction(() => document.querySelector('[data-live-button]')?.dataset.liveMode === 'live');
+    await page.locator('.live-close').click();
+    await page.waitForSelector('[data-live-drawer]', { state: 'detached' });
+
+    // products-beauty has no static global snapshot → live en index fills the compact global panel
+    await page.goto(`${BASE}#/c/${NOGLOBAL}`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-tab-panel="diag"]');
+    await page.waitForSelector('[data-section="global-gap"]');
+    await page.waitForFunction(() => document.querySelector('[data-section="global-gap"]')?.dataset.globalStatus === 'ready', null, { timeout: 15000 });
+    await page.waitForTimeout(300);
+    const enTop5 = phonesGlobal.documents.rankings.rankings.slice().sort((a, b) => a.rank - b.rank).slice(0, 5).map((r) => r.name);
+    const liveEnRows = await page.locator('[data-section="global-gap"] [data-gg-col="en"] .gg-row').evaluateAll((els) => els.map((e) => e.dataset.ggName));
+    check('live: 비수집 카테고리도 라이브로 한국 vs 글로벌 갭 표시', liveEnRows.join('|') === enTop5.join('|'), JSON.stringify(liveEnRows));
+    check('live: 프록시에 language=en rankings 호출', mock.log.some((r) => r.path === `/categories/${NOGLOBAL}/rankings` && r.language === 'en'));
+    check('live: 프록시에 language=en matrix 호출', mock.log.some((r) => r.path === `/categories/${NOGLOBAL}/matrix` && r.language === 'en'));
+    check('live: 한국어 문서는 language=ko로 호출', mock.log.some((r) => r.path === `/categories/${NOGLOBAL}/rankings` && r.language === 'ko'));
+    const liveKoTop = await page.locator('[data-section="global-gap"] [data-gg-col="ko"] .gg-row').evaluateAll((els) => els.map((e) => e.dataset.ggName));
+    const beautyKo = beautySnap.documents.rankings.rankings.slice().sort((a, b) => a.rank - b.rank).slice(0, 5).map((r) => r.name);
+    check('live: 한국 TOP 5 = 라이브 한국어 rankings', liveKoTop.join('|') === beautyKo.join('|'), JSON.stringify(liveKoTop));
+    check('live: 실시간 API 배지 표시', (await page.locator('[data-live-button]').getAttribute('data-live-mode')) === 'live' && (await page.locator('[data-meta-live="1"]').count()) === 1);
+    checkNoOverflow('live diag 데스크톱', await overflowInfo(page));
+
+    // live mode keeps the 3-tab structure; active questions empty → graceful duel state
+    check('live: 3탭 구조 유지', (await page.locator('.tab-btn').count()) === 3);
+    await page.locator('.tab-btn[data-tab="duel"]').click();
+    await page.waitForSelector('[data-empty-backdata-live="1"]', { timeout: 15000 });
+    check('live: 활성 질문 없음 → 원문 대질 안내', norm(await page.locator('[data-empty-backdata-live="1"]').innerText()).includes('활성 질문이 없습니다'));
+
+    // negative: upstream returns a ko document for an en request → discarded, graceful note
+    await page.goto(`${BASE}#/c/services-food`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-section="global-gap"]');
+    await page.waitForFunction(() => document.querySelector('[data-section="global-gap"]')?.dataset.globalStatus === 'unavailable', null, { timeout: 15000 });
+    await page.waitForTimeout(200);
+    check('live: 영어 인덱스가 아닌 응답은 버리고 안내 문구', norm(await page.locator('[data-section="global-gap"]').innerText()).includes('글로벌(영어) 지수를 지금 불러오지 못했습니다'));
+
+    // brand report also works in live mode
+    await page.goto(`${BASE}#/c/${NOGLOBAL}?tab=brand&brand=${encodeURIComponent(ccBrand.slug)}`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-tab-panel="brand"]', { timeout: 15000 });
+    await page.waitForTimeout(400);
+    check('live: 브랜드 리포트 패널 렌더', (await page.locator('[data-tab-panel="brand"]').count()) === 1);
+    checkNoOverflow('live brand 데스크톱', await overflowInfo(page));
+  } finally {
+    await page.goto(`${BASE}#/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-live-button]');
+    await page.locator('[data-live-button]').click();
+    await page.waitForSelector('[data-live-drawer]');
+    const disc = page.locator('[data-live-disconnect]');
+    if ((await disc.count()) > 0) {
+      await disc.click();
+    } else {
+      await page.locator('.live-close').click();
+    }
+    await ctx.close();
+    await new Promise((resolve) => mock.server.close(resolve));
+  }
+  report.live = { requests: mock.log.length };
+}
+
+await browser.close();
+
+// ---------- global error hygiene ----------
+check('런타임(v6): 콘솔 에러 0건', errors.console.length === 0, JSON.stringify(errors.console.slice(0, 5)));
+check('런타임(v6): 페이지 에러 0건', errors.page.length === 0, JSON.stringify(errors.page.slice(0, 5)));
+check('런타임(v6): HTTP 4xx/5xx 0건', errors.http.length === 0, JSON.stringify(errors.http.slice(0, 5)));
+
+const passed = results.filter((r) => r.ok).length;
+console.log(`GeoScope v6 E2E: ${passed}/${results.length} checks passed, failures=${failures}`);
+console.log(`console errors=${errors.console.length}, page errors=${errors.page.length}, http errors=${errors.http.length}`);
+for (const r of results.filter((x) => !x.ok)) console.log(`FAIL  ${r.name}  → ${r.detail}`);
+if (process.env.E2E_VERBOSE) for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}`);
+const summary = { total: results.length, passed, failures, consoleErrors: errors.console.length, pageErrors: errors.page.length, httpErrors: errors.http, checks: results };
+fs.writeFileSync(path.join(ROOT, 'raw', 'e2e-v6-report.json'), JSON.stringify(summary, null, 2));
+process.exit(failures ? 1 : 0);

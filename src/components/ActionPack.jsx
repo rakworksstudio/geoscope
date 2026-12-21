@@ -1,9 +1,12 @@
-import React, { useMemo, useState } from 'react';
-import { buildActionPack } from '../lib/actionPack.js';
-import { copyText, downloadTextFile } from '../lib/browser.js';
+import React from 'react';
 import { fmtPct, fmtInt } from '../lib/format.js';
+import { WithDomains } from './common.jsx';
 
-function ReportSheet({ report }) {
+/**
+ * 원페이지 보고서 — rendered report card only. The raw Markdown draft never hits the
+ * screen; it is what the "글 초안 복사 (Markdown)" / ".md 다운로드" toolbar buttons export.
+ */
+export function ReportSheet({ report }) {
   return (
     <article className="report-sheet" data-report-sheet="1" aria-label="임원·팀장 보고용 원페이지 리포트">
       <header className="rs-head">
@@ -22,14 +25,16 @@ function ReportSheet({ report }) {
         {report.group ? `${report.group} · ` : ''}AI {report.aiCount}곳 GenRank.com 데이터
       </p>
       <p className="rs-headline" data-report-headline="1">
-        {report.headline}
+        <WithDomains text={report.headline} />
       </p>
 
       <div className="rs-kpis">
         {report.kpis.map((k) => (
           <div key={k.label} className="rs-kpi" data-report-kpi={k.label}>
             <span>{k.label}</span>
-            <b>{k.value}</b>
+            <b data-value={k.value}>
+              <WithDomains text={k.value} />
+            </b>
             <em>{k.sub}</em>
           </div>
         ))}
@@ -52,7 +57,7 @@ function ReportSheet({ report }) {
               {report.media3.map((m, i) => (
                 <tr key={m.domain} data-report-domain={m.domain}>
                   <td>{i + 1}</td>
-                  <td className="rs-domain">{m.domain}</td>
+                  <td className="rs-domain dom">{m.domain}</td>
                   <td>{m.typeText}</td>
                   <td className="num">
                     {m.citeModels}/{report.aiCount}
@@ -90,7 +95,9 @@ function ReportSheet({ report }) {
           )}
           <ul className="rs-points">
             {report.points.map((p) => (
-              <li key={p}>{p}</li>
+              <li key={p}>
+                <WithDomains text={p} />
+              </li>
             ))}
           </ul>
         </section>
@@ -102,7 +109,7 @@ function ReportSheet({ report }) {
           <ol className="rs-titles">
             {report.titles.map((t) => (
               <li key={t.text}>
-                <b>{t.label}</b> {t.text}
+                <b>{t.label}</b> <WithDomains text={t.text} />
               </li>
             ))}
           </ol>
@@ -111,7 +118,9 @@ function ReportSheet({ report }) {
           <h3>핵심 체크리스트</h3>
           <ul className="rs-check">
             {report.checklist.map((c) => (
-              <li key={c}>☐ {c}</li>
+              <li key={c}>
+                ☐ <WithDomains text={c} />
+              </li>
             ))}
           </ul>
         </section>
@@ -126,127 +135,42 @@ function ReportSheet({ report }) {
 }
 
 /**
- * 실전 액션팩 패널 — 요약 탭(scope='category')과 내 브랜드 찾기 탭(scope='brand')에 놓입니다.
- * 버튼을 누르면 GenRank.com 실제 데이터만으로 Markdown 초안과 원페이지 리포트를 즉시 만듭니다.
+ * 실전 액션팩 패널 — brand report tab. The rendered one-page report is the main content;
+ * copy / .md download / print(–PDF) / PNG scorecard live in the action toolbar above it
+ * (see BrandTab). DOM keeps the `data-actionpack` structure so the print stylesheet can
+ * isolate `.report-sheet` on one A4 page.
  */
-export default function ActionPack({ scope = 'category', snap, matrix, citations, brand = null, insights = null }) {
-  const [nonce, setNonce] = useState(0);
-  const [feedback, setFeedback] = useState('');
-  const brandSlug = brand?.slug || null;
-
-  const pack = useMemo(() => {
-    if (nonce === 0) return null;
-    return buildActionPack({ snap, matrix, citations, brand, insights });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nonce, snap?.key, brandSlug, scope]);
-
-  const flash = (msg) => {
-    setFeedback(msg);
-    setTimeout(() => setFeedback((cur) => (cur === msg ? '' : cur)), 2600);
-  };
-
-  const handleGenerate = () => {
-    setNonce((n) => n + 1);
-    setFeedback('');
-  };
-
-  const handleCopy = async () => {
-    if (!pack) return;
-    const ok = await copyText(pack.markdown);
-    flash(ok ? 'Markdown 초안을 클립보드에 복사했습니다.' : '복사하지 못했습니다. 아래 Markdown 영역을 직접 선택해 복사해 주세요.');
-  };
-
-  const handleDownload = () => {
-    if (!pack) return;
-    const res = downloadTextFile(`${pack.fileBase}.md`, pack.markdown, 'text/markdown;charset=utf-8');
-    flash(`.md 파일을 내려받았습니다 (${res.filename}).`);
-  };
-
-  const handlePrint = () => {
-    if (!pack) return;
-    document.body.classList.add('printing-report');
-    const cleanup = () => {
-      document.body.classList.remove('printing-report');
-      window.removeEventListener('afterprint', cleanup);
-    };
-    window.addEventListener('afterprint', cleanup);
-    try {
-      window.print();
-    } catch {
-      // ignore print dialog errors
-    }
-  };
-
+export default function ActionPack({ pack = null, scope = 'brand' }) {
+  if (!pack) return null;
   return (
     <section className="panel ap-panel" data-actionpack="1" data-actionpack-scope={scope} data-actionpack-ready={pack ? '1' : '0'}>
       <div className="ap-head">
         <div>
-          <h3 className="panel-title">실전 액션팩</h3>
+          <h3 className="panel-title">원페이지 보고서 미리보기 · 실전 액션팩</h3>
           <p className="panel-sub">
-            분석 결과를 <b>① 공략 매체용 비교 콘텐츠 초안(Markdown)</b>과 <b>② 임원·팀장 보고용 원페이지 리포트</b>로 바로 만듭니다.
-            상위 인용 도메인·실제 인용 URL 제목 패턴·경쟁사 비교·약한 AI를 실제 GenRank.com 수치로 조합합니다.
+            지금 화면의 렌더링된 보고서가 그대로 인쇄·PDF가 됩니다. 상단 툴바에서 글 초안 복사(Markdown)·.md 다운로드·PDF 인쇄를 실행하세요.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn primary ap-generate"
-          data-action="generate-actionpack"
-          aria-expanded={pack ? 'true' : 'false'}
-          onClick={handleGenerate}
-        >
-          {pack ? '실전 액션팩 다시 생성' : '실전 액션팩 생성'}
-        </button>
       </div>
-
-      {pack && (
-        <div className="ap-body" data-actionpack-ready="1">
-          <p className="ap-disclaimer" data-ap-disclaimer="1">
-            {pack.disclaimer}
-          </p>
-
-          <div className="ap-toolbar">
-            <button type="button" className="btn" data-action="copy-actionpack" onClick={handleCopy}>
-              Markdown 복사
-            </button>
-            <button type="button" className="btn" data-action="download-actionpack" onClick={handleDownload}>
-              .md 다운로드
-            </button>
-            <button type="button" className="btn" data-action="print-report" onClick={handlePrint}>
-              인쇄 / PDF 저장
-            </button>
-            <span className="ap-feedback" role="status" data-ap-feedback="1">
-              {feedback}
-            </span>
-          </div>
-
-          <div className="ap-grid">
-            <div className="ap-doc">
-              <h4>
-                <span className="ap-num">1</span> 공략 매체용 비교 콘텐츠 초안 <small>Markdown · 복사 또는 .md 다운로드</small>
-              </h4>
-              <pre className="ap-md" data-ap-markdown="1" tabIndex={0}>
-                {pack.markdown}
-              </pre>
-            </div>
-            <div className="ap-report-wrap">
-              <h4>
-                <span className="ap-num">2</span> 임원·팀장 보고용 원페이지 리포트 <small>한 장 · 인쇄 / PDF 저장</small>
-              </h4>
-              <ReportSheet report={pack.report} />
-            </div>
-          </div>
-
-          <div className="ap-summary-strip" data-ap-summary="1">
-            <span>
-              <b>출처 TOP 3</b> {pack.media3.map((m) => m.domain).join(' · ') || '—'}
-            </span>
-            <span>
-              <b>제목 후보</b> {pack.titleCandidates.length}개 · <b>체크리스트</b> {pack.checklist.length}항목 ·{' '}
-              <b>실제 인용 글</b> {fmtInt(pack.titlePatterns?.scanned || 0)}개 제목 분석
-            </span>
+      <div className="ap-body">
+        <p className="ap-disclaimer" data-ap-disclaimer="1">
+          {pack.disclaimer}
+        </p>
+        <div className="ap-grid">
+          <div className="ap-report-wrap">
+            <ReportSheet report={pack.report} />
           </div>
         </div>
-      )}
+        <div className="ap-summary-strip" data-ap-summary="1">
+          <span>
+            <b>출처 TOP 3</b> {pack.media3.map((m) => m.domain).join(' · ') || '—'}
+          </span>
+          <span>
+            <b>제목 후보</b> {pack.titleCandidates.length}개 · <b>체크리스트</b> {pack.checklist.length}항목 · <b>실제 인용 글</b> {fmtInt(pack.titlePatterns?.scanned || 0)}개 제목 분석 ·{' '}
+            <b>원문</b> {fmtInt(pack.markdown.length)}자
+          </span>
+        </div>
+      </div>
     </section>
   );
 }

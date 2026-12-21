@@ -1,0 +1,497 @@
+import React, { useState } from 'react';
+import { fmtPct, fmtPp, fmtInt, externalUrl } from '../lib/format.js';
+import { typeLabel, consensusLabel, summaryInsights } from '../lib/metrics.js';
+import { categoryHash } from '../lib/hooks.js';
+import { HeatCell, RankBadge, DeltaChip, WithDomains } from './common.jsx';
+import GlobalGap from './GlobalGap.jsx';
+import HistoryChart from './HistoryChart.jsx';
+import CoMentionGraph from './CoMentionGraph.jsx';
+
+function SignalCards({ matrix, citations }) {
+  const cons = consensusLabel(matrix.consensus);
+  const d0 = citations.domains[0];
+  return (
+    <section className="signal-grid" aria-label="핵심 지표">
+      <article className={`signal-card tone-${cons.tone}`} data-signal="consensus">
+        <div className="signal-head">
+          <span className="signal-label">AI끼리 의견 일치</span>
+          <span className="tone-badge">{cons.text}</span>
+        </div>
+        <div className="signal-value">
+          {Math.round(matrix.consensus)}
+          <small>/ 100</small>
+        </div>
+        <div className="gauge" role="img" aria-label={`AI끼리 의견 일치 ${Math.round(matrix.consensus)} / 100`}>
+          <div className="gauge-track">
+            <div className="gauge-fill" style={{ width: `${Math.max(0, Math.min(100, matrix.consensus))}%` }} />
+          </div>
+        </div>
+        <p className="signal-sub">
+          상위 10개 브랜드 · AI 6곳 격차 평균 <b>{fmtPp(matrix.avgRange, 1)}</b>
+        </p>
+      </article>
+
+      <article className={`signal-card tone-${citations.hhiLevel.tone}`} data-signal="hhi">
+        <div className="signal-head">
+          <span className="signal-label">출처 쏠림 (소수 출처 집중 여부)</span>
+          <span className="tone-badge">{citations.hhiLevel.text}</span>
+        </div>
+        <div className="signal-value">
+          {fmtInt(citations.hhi)}
+          <small>/ 10,000</small>
+        </div>
+        <div className="gauge hhi-gauge" role="img" aria-label={`출처 쏠림 ${fmtInt(citations.hhi)} / 10,000`}>
+          <div className="gauge-track">
+            <span className="gauge-zone zone-warn" />
+            <span className="gauge-zone zone-bad" />
+            <i className="gauge-marker" style={{ left: `${Math.min(100, (citations.hhi / 10000) * 100)}%` }} />
+          </div>
+          <div className="gauge-scale" aria-hidden="true">
+            <span style={{ left: '0%' }}>0</span>
+            <span style={{ left: '15%' }}>1,500</span>
+            <span style={{ left: '25%' }}>2,500</span>
+            <span style={{ right: 0 }}>10,000</span>
+          </div>
+        </div>
+        <p className="signal-sub">
+          1위 <b>{d0?.domain || '—'}</b> {fmtPct(citations.top1Share, 1)} · 상위 3곳 <b>{fmtPct(citations.top3Share, 1)}</b>
+        </p>
+      </article>
+    </section>
+  );
+}
+
+function MediaTop3({ citations }) {
+  const media3 = citations.domains.slice(0, 3);
+  const surfaceCount = citations.surfaces.length || 6;
+  return (
+    <section className="block mediablk" aria-label="지금 먼저 공략할 출처 TOP 3">
+      <div className="block-head">
+        <h2 className="block-title">지금 먼저 공략할 출처 TOP 3</h2>
+        <span className="block-sub">AI {surfaceCount}곳이 가장 많이 인용한 출처</span>
+      </div>
+      {media3.length === 0 ? (
+        <div className="state-box">
+          <h2>이번 주 출처 인용 데이터가 없습니다</h2>
+          <p>GenRank.com이 이 카테고리의 인용 집계를 아직 발표하지 않았습니다.</p>
+        </div>
+      ) : (
+        <div className="media-grid">
+          {media3.map((d, i) => {
+            const topUrl = d.urls?.[0];
+            return (
+              <article key={d.domain} className="media-card" data-media-rank={i + 1} data-domain={d.domain}>
+                <div className="media-top">
+                  <span className="media-rank">{i + 1}</span>
+                  <span className="type-pill">{typeLabel(d.type)}</span>
+                </div>
+                <a className="media-domain dom" href={externalUrl(d.domain)} target="_blank" rel="noopener noreferrer">
+                  {d.domain}
+                </a>
+                <div className="media-stats">
+                  <span>
+                    AI <b>{d.citeModels}/{surfaceCount}곳</b> 인용
+                  </span>
+                  <span>
+                    응답 <b>{fmtInt(d.responses)}건</b>
+                  </span>
+                  <span>
+                    점유 <b>{fmtPct(d.share, 1)}</b>
+                  </span>
+                </div>
+                <p className="media-action">
+                  지금 당장 비교 콘텐츠를 올리세요 — AI {surfaceCount}곳 중 <b>{d.citeModels}곳</b>이 이 출처를 인용합니다.
+                </p>
+                {topUrl ? (
+                  <a className="media-url" href={topUrl.url} target="_blank" rel="noopener noreferrer" title={topUrl.title || topUrl.url}>
+                    <span className="media-url-title">{topUrl.title || topUrl.url}</span>
+                    <span className="media-url-count">{fmtInt(topUrl.responses)}건 ↗</span>
+                  </a>
+                ) : (
+                  <span className="media-url muted">대표 인용 페이지 없음</span>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function HeatPanel({ matrix, onOpenBrand }) {
+  const [showAll, setShowAll] = useState(false);
+  const maxRate = Math.max(0.0001, ...matrix.rows.flatMap((r) => r.rates));
+  const rows = showAll ? matrix.rows : matrix.top10;
+  const div = matrix.mostDivergent[0];
+  const con = matrix.mostConsensus[0];
+  return (
+    <section className="panel v6-heat" aria-label="AI 6곳 언급률 비교">
+      <div className="panel-head">
+        <div>
+          <h2 className="panel-title">AI 6곳 언급률 비교</h2>
+          <p className="panel-sub">셀이 진할수록 많이 언급 · AI 격차 = 가장 많이 언급한 AI − 가장 적게 언급한 AI(%p) · 행을 누르면 브랜드 리포트가 열립니다</p>
+        </div>
+        {matrix.rows.length > 10 && (
+          <button type="button" className="btn small-btn" data-action="toggle-rows" onClick={() => setShowAll((v) => !v)}>
+            {showAll ? '10위까지만 보기' : `20위까지 보기 (${matrix.rows.length}개)`}
+          </button>
+        )}
+      </div>
+      <div className="table-scroll heatmap-wrap">
+        <table className="data heatmap" data-rows={rows.length}>
+          <thead>
+            <tr>
+              <th className="brand-col">브랜드 (이번 주 순위)</th>
+              {matrix.surfaces.map((s) => (
+                <th key={s.model_id} className="num" title={`${s.label} · 가중치 ${s.weightPct != null ? `${s.weightPct}%` : '—'}`}>
+                  {s.short}
+                </th>
+              ))}
+              <th className="num">AI 격차</th>
+              <th className="num">전체 언급률</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr
+                key={row.id || row.slug}
+                className="clickable"
+                data-brand={row.name}
+                data-rank={row.rank}
+                onClick={() => onOpenBrand(row.slug)}
+                title={`${row.name} — 클릭하면 내 브랜드 리포트가 열립니다`}
+              >
+                <td className="brand-col">
+                  <div className="brand-cell">
+                    <RankBadge rank={row.rank} />
+                    <span className="brand-cell-name">{row.name}</span>
+                  </div>
+                </td>
+                {row.cells.map((c, i) => (
+                  <HeatCell key={`${row.id}-${i}`} rate={c.rate} mentions={c.mentions} maxRate={maxRate} />
+                ))}
+                <td className="num">
+                  <span className={`range-cell ${row.range >= 0.3 ? 'high' : row.range >= 0.15 ? 'mid' : 'low'}`}>{fmtPp(row.range, 0)}</span>
+                </td>
+                <td className="num nowrap">
+                  <b>{fmtPct(row.totalRate)}</b>
+                  <div className="muted tiny">
+                    {fmtInt(row.total.mentions)}/{fmtInt(row.total.trials)}건
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {(div || con) && (
+        <div className="hm-highlights">
+          {div && (
+            <button type="button" className="hm-chip tone-bad" data-highlight="divergent" onClick={() => onOpenBrand(div.slug)}>
+              <span className="hm-tag">가장 갈리는 브랜드</span>
+              <b>
+                {div.rank}위 {div.name}
+              </b>
+              <span className="hm-val">{fmtPp(div.range, 0)}</span>
+              <span className="hm-sub">
+                {div.best.short} {fmtPct(div.max)} ↔ {div.worst.short} {fmtPct(div.min)}
+              </span>
+            </button>
+          )}
+          {con && (
+            <button type="button" className="hm-chip tone-good" data-highlight="consensus" onClick={() => onOpenBrand(con.slug)}>
+              <span className="hm-tag">가장 합의된 브랜드</span>
+              <b>
+                {con.rank}위 {con.name}
+              </b>
+              <span className="hm-val">{fmtPp(con.range, 0)}</span>
+              <span className="hm-sub">
+                평균 {fmtPct(con.mean)} · {con.mentionedModels}/{matrix.n}개 AI가 언급
+              </span>
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function WeeklyCard({ snap, history, momentum, graph, selectedBrand, onSelectBrand, onOpenBrand }) {
+  const risers = momentum.risers.slice(0, 3);
+  const fallers = momentum.fallers.slice(0, 3);
+  const pairs = graph.topPairs.slice(0, 3);
+  const selEntity = history.entities.find((e) => e.slug === selectedBrand?.slug || e.id === selectedBrand?.id) || null;
+
+  const moveList = (list, dir) => (
+    <div className={`week-move ${dir}`}>
+      <div className="wm-head">{dir === 'up' ? '▲ 이번 주 급등 TOP 3' : '▼ 이번 주 하락 TOP 3'}</div>
+      {list.length === 0 ? (
+        <p className="muted small">{dir === 'up' ? '이번 주 상승한 브랜드가 없습니다.' : '이번 주 하락한 브랜드가 없습니다.'}</p>
+      ) : (
+        <ul className="wm-list">
+          {list.map((r) => (
+            <li key={r.id || r.slug}>
+              <button type="button" className="wm-item" data-move={dir} data-brand={r.name} onClick={() => onOpenBrand(r.slug)}>
+                <RankBadge rank={r.rank} />
+                <span className="wm-name">{r.name}</span>
+                <span className="wm-flow">
+                  {r.previous_rank}위 → {r.rank}위 <DeltaChip previousRank={r.previous_rank} rank={r.rank} delta={r.delta} compact />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+
+  return (
+    <section className="panel v6-week" data-section="weekly-momentum">
+      <div className="panel-head">
+        <div>
+          <h2 className="panel-title">주간 급등락 · 경쟁 구도</h2>
+          <p className="panel-sub">
+            {snap.previous_week} → {snap.week_start} 순위 변화 · 최근 4주 함께 언급된 상위 브랜드
+          </p>
+        </div>
+      </div>
+
+      <div className="week-moves">
+        {moveList(risers, 'up')}
+        {moveList(fallers, 'down')}
+      </div>
+
+      {pairs.length > 0 && (
+        <div className="week-pairs">
+          <span className="wp-label">자주 함께 언급된 쌍</span>
+          <ul className="wp-list">
+            {pairs.map((p, i) => (
+              <li key={`${p.a}-${p.b}-${i}`}>
+                <button type="button" className="link-btn" onClick={() => onOpenBrand(p.aSlug)}>
+                  {p.aName}
+                </button>{' '}
+                <span className="muted">+</span>{' '}
+                <button type="button" className="link-btn" onClick={() => onOpenBrand(p.bSlug)}>
+                  {p.bName}
+                </button>{' '}
+                <small className="muted">{fmtInt(p.answers)}건</small>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <details className="fold v6-week-fold" id="weekly-detail">
+        <summary>
+          <span className="fold-title">주간 순위 추이 · 동시 언급 지도 펼치기</span>
+          <span className="fold-hint">
+            최근 {history.weeks.length}주 · 브랜드 {graph.nodes.length}개{selEntity ? ` · 선택 ${selEntity.name}` : ''}
+          </span>
+        </summary>
+        <div className="fold-body">
+          <h3 className="fold-subtitle">최근 {history.weeks.length}주 순위 추이 — 상위 10</h3>
+          <HistoryChart history={history} highlightSlug={selectedBrand?.slug} onPick={(slug) => onSelectBrand(slug)} />
+          <p className="viz-note">굵은 선이 선택한 브랜드 · 범례를 누르면 브랜드가 바뀝니다.</p>
+
+          <h3 className="fold-subtitle">같이 호명되는 브랜드</h3>
+          {graph.nodes.length === 0 ? (
+            <p className="muted small">동시 언급 데이터가 없습니다.</p>
+          ) : (
+            <CoMentionGraph graph={graph} selectedBrand={selectedBrand} onSelectBrand={onSelectBrand} onOpenBrand={onOpenBrand} />
+          )}
+
+          {selEntity && (
+            <>
+              <h3 className="fold-subtitle">{selEntity.name} 주간 순위</h3>
+              <div className="table-scroll">
+                <table className="data weekly-table">
+                  <thead>
+                    <tr>
+                      <th>브랜드</th>
+                      {history.weeks.map((w) => (
+                        <th key={w.week_start} className="num">
+                          {w.week_start.slice(5)}
+                          <div className="tiny muted">v{w.methodology_version ?? '—'}</div>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <b>{selEntity.name}</b>
+                      </td>
+                      {selEntity.ranks.map((r, i) => (
+                        <td key={i} className="num">
+                          {r != null ? r > (history.cutoff || 10) ? <span className="muted">{r}위*</span> : `${r}위` : <span className="muted">—</span>}
+                        </td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+          <p className="fold-note">
+            표의 순위는 GenRank.com history 응답의 실제 값입니다. 차트의 선은 상위 {history.cutoff || 10}위 이내인 주만 이어 그렸고(10위 밖은 *), 방법론 대버전이 바뀐 지점은 선을 끊었습니다.
+          </p>
+        </div>
+      </details>
+    </section>
+  );
+}
+
+function AllSourcesFold({ citations }) {
+  const surfaceCount = citations.surfaces.length || 6;
+  return (
+    <details className="fold v6-all-sources" id="all-sources">
+      <summary>
+        <span className="fold-title">전체 출처 데이터 펼치기 ({citations.domains.length}개)</span>
+        <span className="fold-hint">
+          도메인 20곳 · AI가 인용한 글 {fmtInt(citations.urls.length)}개
+        </span>
+      </summary>
+      <div className="fold-body">
+        {citations.domains.length === 0 ? (
+          <p className="muted">인용 도메인 데이터가 없습니다.</p>
+        ) : (
+          <>
+            <div className="table-scroll">
+              <table className="data domain-table">
+                <thead>
+                  <tr>
+                    <th className="num">#</th>
+                    <th>도메인</th>
+                    <th>유형</th>
+                    <th className="num">응답</th>
+                    <th className="num">점유</th>
+                    <th className="num">인용 AI</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {citations.domains.map((d, i) => (
+                    <tr key={d.domain} data-domain={d.domain}>
+                      <td className="num muted">{i + 1}</td>
+                      <td>
+                        <a href={externalUrl(d.domain)} target="_blank" rel="noopener noreferrer" className="domain-link dom">
+                          {d.domain}
+                        </a>
+                      </td>
+                      <td>
+                        <span className="type-pill">{typeLabel(d.type)}</span>
+                      </td>
+                      <td className="num">
+                        <b>{fmtInt(d.responses)}</b>
+                      </td>
+                      <td className="num">{fmtPct(d.share, 1)}</td>
+                      <td className="num nowrap">
+                        <span className="ai-dots" title={`${d.citeModels}/${surfaceCount}개 AI가 인용`}>
+                          {Array.from({ length: surfaceCount }).map((_, k) => (
+                            <span key={k} className={`dot-model ${k < d.citeModels ? 'on' : ''}`} />
+                          ))}
+                          <span className="dot-count">
+                            {d.citeModels}/{surfaceCount}
+                          </span>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <h3 className="fold-subtitle">AI가 실제로 인용한 글 {fmtInt(citations.urls.length)}개</h3>
+            {citations.urls.length === 0 ? (
+              <p className="muted">인용 URL 데이터가 없습니다.</p>
+            ) : (
+              <ul className="url-grid">
+                {citations.urls.map((u) => (
+                  <li key={u.url} className="url-item">
+                    <a className="url-title" href={u.url} target="_blank" rel="noopener noreferrer" title={u.title || u.url}>
+                      {u.title || u.url}
+                    </a>
+                    <span className="url-meta">
+                      <span className="dom">{u.domain}</span> · {typeLabel(u.type)} · <b>{fmtInt(u.responses)}건</b>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="fold-note">
+              응답 = 그 사이트·글을 인용한 서로 다른 답변 수(GenRank.com <code>responses</code>). 표 순서는 GenRank.com 응답 수 내림차순 그대로입니다.
+            </p>
+          </>
+        )}
+      </div>
+    </details>
+  );
+}
+
+export default function DiagTab({
+  snap,
+  matrix,
+  citations,
+  momentum,
+  history,
+  graph,
+  qdoc,
+  globalGap = null,
+  globalIndex = null,
+  liveMode = false,
+  selectedBrand = null,
+  onSelectBrand,
+  onOpenBrand,
+}) {
+  const insights = summaryInsights({ matrix, citations });
+
+  return (
+    <div className="tab-panel v6-diag" data-tab-panel="diag">
+      <section className="diag-top" aria-label="핵심 결론">
+        <SignalCards matrix={matrix} citations={citations} />
+        <section className="insight-box" aria-label="결론과 오늘 할 일">
+          <div className="insight-row" data-insight="diagnosis">
+            <span className="insight-tag">결론</span>
+            <p>
+              <WithDomains text={insights.diagnosis} />
+            </p>
+          </div>
+          <div className="insight-row rx-card" data-insight="prescription">
+            <span className="insight-tag">오늘 할 일</span>
+            <p>
+              <WithDomains text={insights.prescription} />
+            </p>
+          </div>
+          {qdoc?.questions?.length > 0 && (
+            <div className="insight-qlinks">
+              <span className="iq-label">원문 답변으로 확인</span>
+              {qdoc.questions.map((q, i) => (
+                <a key={q.slug} className="iq-link" href={categoryHash({ key: snap.key, tab: 'duel', question: q.slug })} data-qdrill={q.slug}>
+                  Q{i + 1} {q.text} →
+                </a>
+              ))}
+            </div>
+          )}
+        </section>
+      </section>
+
+      <MediaTop3 citations={citations} />
+      <HeatPanel matrix={matrix} onOpenBrand={onOpenBrand} />
+
+      <section className="diag-more" aria-label="글로벌 비교와 주간 추이">
+        <GlobalGap gap={globalGap} globalIndex={globalIndex} categoryKey={snap.key} liveMode={liveMode} />
+        <WeeklyCard
+          snap={snap}
+          history={history}
+          momentum={momentum}
+          graph={graph}
+          selectedBrand={selectedBrand}
+          onSelectBrand={onSelectBrand}
+          onOpenBrand={onOpenBrand}
+        />
+      </section>
+
+      <AllSourcesFold citations={citations} />
+    </div>
+  );
+}

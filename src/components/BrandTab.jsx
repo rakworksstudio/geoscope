@@ -1,9 +1,12 @@
-import React, { useMemo, useRef, useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { loadBrands } from '../lib/data.js';
-import { useAsync } from '../lib/hooks.js';
+import { useAsync, categoryHash } from '../lib/hooks.js';
 import { fmtPct, fmtInt, fmtScore, externalUrl } from '../lib/format.js';
 import { brandInsights, typeLabel } from '../lib/metrics.js';
-import { SourceBadge, RankBadge, DeltaChip, IconSearch } from './common.jsx';
+import { buildActionPack } from '../lib/actionPack.js';
+import { buildScorecard, drawScorecard, scorecardSummaryText } from '../lib/scorecard.js';
+import { copyText, downloadTextFile, downloadCanvasPng } from '../lib/browser.js';
+import { SourceBadge, DeltaChip, IconSearch, WithDomains } from './common.jsx';
 import ScorecardPanel from './ScorecardPanel.jsx';
 import ActionPack from './ActionPack.jsx';
 
@@ -17,12 +20,24 @@ function signedPp(gap) {
   return `${v >= 0 ? '+' : ''}${v.toFixed(1)}%p`;
 }
 
-export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSlug, onSelectBrand, categoryUrl, citations = null }) {
+function safeFilePart(s) {
+  return String(s || 'brand').replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 60);
+}
+
+/**
+ * 내 브랜드 리포트 — brand picker + one complete report:
+ * 종합 순위 · AI 6곳별 격차 바 · 가장 약한 AI · 경쟁사 인용 출처 TOP 3 ·
+ * 1200×630 성적표 PNG 미리보기 · 원페이지 보고서(실전 액션팩).
+ * Export actions (글 초안 복사 · .md · PDF 인쇄 · PNG · 요약 링크) sit in one clean toolbar.
+ */
+export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSelectBrand, categoryUrl, citations = null }) {
   const brandsState = useAsync(() => loadBrands(), []);
   const brandsDoc = brandsState.status === 'success' ? brandsState.data : null;
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const [feedback, setFeedback] = useState('');
   const finderRef = useRef(null);
+  const scCanvasRef = useRef(null);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -53,7 +68,7 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
     const extra = catBrands
       .filter((b) => !matrixIds.has(b.id) && !matrixSlugs.has(b.slug))
       .filter((b) => norm(b.name).includes(q) || norm(b.slug).includes(q))
-      .sort((a, b) => (a.name.length - b.name.length) || a.name.localeCompare(b.name, 'ko'))
+      .sort((a, b) => a.name.length - b.name.length || a.name.localeCompare(b.name, 'ko'))
       .slice(0, 8)
       .map((b) => {
         const cat = b.cats.find((c) => c.key === snap.key);
@@ -63,6 +78,7 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
   }, [q, matrix, catBrands, matrixIds, matrixSlugs, snap.key]);
 
   const pickBrand = (slug) => {
+    setFeedback('');
     onSelectBrand(slug);
     setQuery('');
     setOpen(false);
@@ -88,9 +104,7 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
           : ''
     : '';
   const benchDomains = insights?.benchmarkDomains || [];
-  const maxCmp = aiRows.length
-    ? Math.max(0.05, ...aiRows.flatMap((a) => [a.rate, a.benchmarkRate || 0]))
-    : 0.05;
+  const maxCmp = aiRows.length ? Math.max(0.05, ...aiRows.flatMap((a) => [a.rate, a.benchmarkRate || 0])) : 0.05;
   const axisMax = Math.min(1, Math.ceil(maxCmp * 20) / 20);
 
   const actionLine =
@@ -98,8 +112,72 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
       ? `경쟁사 ${benchName} 언급 답변의 ${benchDomains.map((d) => d.domain).join(', ')}에 비교·대안형 페이지를 먼저 올리세요.`
       : '';
 
+  const pack = useMemo(
+    () => (row ? buildActionPack({ snap, matrix, citations, brand, insights }) : null),
+    [snap, matrix, citations, brand, insights, row],
+  );
+
+  const card = useMemo(() => (row ? buildScorecard({ snap, brand, insights, matrix }) : null), [snap, brand, insights, matrix, row]);
+
+  const link = useMemo(() => {
+    if (!snap || !brand?.slug) return '';
+    const base = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '';
+    return `${base}${categoryHash({ key: snap.key, tab: 'brand', brand: brand.slug })}`;
+  }, [snap, brand]);
+
+  const summaryText = useMemo(() => (card ? scorecardSummaryText(card, link) : ''), [card, link]);
+
+  useEffect(() => {
+    if (scCanvasRef.current && card) drawScorecard(scCanvasRef.current, card);
+  }, [card, link]);
+
+  const flash = (msg) => {
+    setFeedback(msg);
+    setTimeout(() => setFeedback((cur) => (cur === msg ? '' : cur)), 3000);
+  };
+
+  const handleCopyDraft = async () => {
+    if (!pack) return;
+    const ok = await copyText(pack.markdown);
+    flash(ok ? '비교 글 초안(Markdown)을 클립보드에 복사했습니다.' : '복사하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  };
+
+  const handleDownloadDraft = () => {
+    if (!pack) return;
+    const res = downloadTextFile(`${pack.fileBase}.md`, pack.markdown, 'text/markdown;charset=utf-8');
+    flash(`.md 파일을 내려받았습니다 (${res.filename}).`);
+  };
+
+  const handlePrint = () => {
+    if (!pack) return;
+    document.body.classList.add('printing-report');
+    const cleanup = () => {
+      document.body.classList.remove('printing-report');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    try {
+      window.print();
+    } catch {
+      // ignore print dialog errors
+    }
+  };
+
+  const handleDownloadScorecard = async () => {
+    if (!card) return;
+    const filename = `geoscope-scorecard-${safeFilePart(brand.slug || brand.name)}.png`;
+    const res = await downloadCanvasPng(scCanvasRef.current, filename);
+    flash(res ? `성적표 PNG를 저장했습니다 (${filename}).` : '이미지를 저장하지 못했습니다.');
+  };
+
+  const handleCopySummary = async () => {
+    if (!summaryText) return;
+    const ok = await copyText(summaryText);
+    flash(ok ? '성적표 요약 텍스트와 링크를 복사했습니다.' : '복사하지 못했습니다. 미리보기 아래 요약 텍스트를 직접 선택해 주세요.');
+  };
+
   return (
-    <div className="tab-panel" data-tab-panel="brand">
+    <div className="tab-panel v6-brand" data-tab-panel="brand">
       <div className="finder" ref={finderRef}>
         <div className="finder-search">
           <div className="search-box">
@@ -141,9 +219,7 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
           {open && q && (
             <div className="finder-results" role="listbox" aria-label="브랜드 검색 결과">
               {results.length === 0 && (
-                <div className="search-empty">
-                  {brandsState.status === 'loading' ? '브랜드 목록을 불러오는 중…' : '일치하는 브랜드가 없습니다.'}
-                </div>
+                <div className="search-empty">{brandsState.status === 'loading' ? '브랜드 목록을 불러오는 중…' : '일치하는 브랜드가 없습니다.'}</div>
               )}
               {results.map((r) => (
                 <button key={`${r.kind}-${r.slug}`} type="button" className="search-item" data-kind={r.kind} onClick={() => pickBrand(r.slug)}>
@@ -157,21 +233,11 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
         <div className="finder-quick">
           <span className="finder-quick-label">빠른 선택</span>
           {matrix.rows.slice(0, 5).map((r) => (
-            <button
-              key={r.id || r.slug}
-              type="button"
-              className={`chip ${r.slug === selectedSlug ? 'active' : ''}`}
-              onClick={() => onSelectBrand(r.slug)}
-            >
+            <button key={r.id || r.slug} type="button" className={`chip ${r.slug === selectedSlug ? 'active' : ''}`} onClick={() => onSelectBrand(r.slug)}>
               {r.rank}위 {r.name}
             </button>
           ))}
-          <select
-            className="chip select-chip"
-            value={selectedSlug}
-            aria-label="상위 20개 브랜드 중 선택"
-            onChange={(e) => e.target.value && onSelectBrand(e.target.value)}
-          >
+          <select className="chip select-chip" value={selectedSlug} aria-label="상위 20개 브랜드 중 선택" onChange={(e) => e.target.value && onSelectBrand(e.target.value)}>
             <option value="">상위 20개 브랜드 선택…</option>
             {matrix.rows.map((r) => (
               <option key={r.id || r.slug} value={r.slug}>
@@ -200,12 +266,7 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
             이번 주 스냅샷은 상위 20개 브랜드만 담아서 AI 6곳 언급률과 출처 기록이 없습니다.
             {catEntry?.rank ? ` 현재 ${catEntry.rank}위입니다.` : ''} GenRank.com에서 전체 순위를 볼 수 있습니다.
           </p>
-          <a
-            className="btn"
-            href={`https://www.genrank.com/ko-kr/e/${encodeURIComponent((brand || catBrand).slug)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <a className="btn" href={`https://www.genrank.com/ko-kr/e/${encodeURIComponent((brand || catBrand).slug)}`} target="_blank" rel="noopener noreferrer">
             GenRank.com에서 보기 ↗
           </a>
         </div>
@@ -213,6 +274,30 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
 
       {row && (
         <>
+          {/* 0) Clean export toolbar */}
+          <div className="panel v6-toolbar" role="toolbar" aria-label="브랜드 리포트 내보내기">
+            <div className="v6-toolbar-buttons">
+              <button type="button" className="btn primary" data-action="copy-actionpack" onClick={handleCopyDraft}>
+                글 초안 복사 (Markdown)
+              </button>
+              <button type="button" className="btn" data-action="download-actionpack" onClick={handleDownloadDraft}>
+                .md 다운로드
+              </button>
+              <button type="button" className="btn" data-action="print-report" onClick={handlePrint}>
+                PDF 인쇄 / 저장
+              </button>
+              <button type="button" className="btn" data-action="download-scorecard" onClick={handleDownloadScorecard}>
+                성적표 이미지 저장 (PNG)
+              </button>
+              <button type="button" className="btn" data-action="copy-scorecard" onClick={handleCopySummary}>
+                요약 링크·텍스트 복사
+              </button>
+            </div>
+            <span className="ap-feedback" role="status" data-ap-feedback="1">
+              {feedback}
+            </span>
+          </div>
+
           <section className="panel brand-summary" data-brand={brand.name} data-rank={brand.rank}>
             <div className="bs-head">
               <div className="bs-title">
@@ -228,7 +313,8 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
               <div className="bs-cell" data-cell="exposure">
                 <span className="bs-label">현재 AI 노출 상태</span>
                 <div className="bs-value">
-                  {row.mentionedModels}<small>/{matrix.n}개 AI 언급</small>
+                  {row.mentionedModels}
+                  <small>/{matrix.n}개 AI 언급</small>
                 </div>
                 <p className="bs-sub">
                   종합 언급률 <b>{fmtPct(row.totalRate, 1)}</b> ({fmtInt(row.total.mentions)}/{fmtInt(row.total.trials)}건)
@@ -262,12 +348,8 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
 
               <div className="bs-cell bs-cell-wide" data-cell="sources">
                 <span className="bs-label">
-                  지금 먼저 공략할 출처 TOP 3
-                  <em className="bs-label-note">
-                    {insights.domainSource === 'competitor' && benchName
-                      ? `${benchName} 언급 답에 인용된 사이트`
-                      : '이 카테고리 상위 인용 사이트'}
-                  </em>
+                  경쟁사 인용 출처 TOP 3
+                  <em className="bs-label-note">{insights.domainSource === 'competitor' && benchName ? `${benchName} 언급 답변에 인용된 사이트` : '이 카테고리 상위 인용 사이트'}</em>
                 </span>
                 {benchDomains.length === 0 ? (
                   <p className="bs-sub muted">연결된 출처 데이터가 없습니다.</p>
@@ -276,7 +358,7 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
                     {benchDomains.map((d, i) => (
                       <li key={d.domain} data-domain={d.domain}>
                         <span className="rs-rank">{i + 1}</span>
-                        <a href={externalUrl(d.domain)} target="_blank" rel="noopener noreferrer">
+                        <a className="dom" href={externalUrl(d.domain)} target="_blank" rel="noopener noreferrer">
                           {d.domain}
                         </a>
                         <span className="type-pill">{typeLabel(d.type)}</span>
@@ -288,16 +370,19 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
               </div>
             </div>
 
-            {actionLine && <p className="bs-action">→ {actionLine}</p>}
+            {actionLine && (
+              <p className="bs-action">
+                → <WithDomains text={actionLine} />
+              </p>
+            )}
           </section>
 
-          <section className="panel">
+          <section className="panel v6-cmp-panel">
             <div className="panel-head">
               <div>
                 <h3 className="panel-title">AI 6곳별 언급률 — {benchLabel ? `${benchLabel} 대비` : 'AI별 비교'}</h3>
                 <p className="panel-sub">막대 = {brand.name} · 회색 표식 = {benchName || '비교 기준'} · 오른쪽 숫자 = 차이(브랜드 − 경쟁)</p>
               </div>
-              <SourceBadge week={snap.week_start} href={categoryUrl} />
             </div>
             <div className="cmp-legend">
               <span>
@@ -341,11 +426,9 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
             </div>
           </section>
 
-          {/* v5: 내 브랜드 AI 성적표 이미지 카드 */}
-          <ScorecardPanel snap={snap} brand={brand} insights={insights} matrix={matrix} />
+          <ScorecardPanel card={card} canvasRef={scCanvasRef} summaryText={summaryText} />
 
-          {/* v5: 실전 액션팩 (브랜드 탭 = 내 브랜드 공략) */}
-          <ActionPack scope="brand" snap={snap} matrix={matrix} citations={citations} brand={brand} insights={insights} />
+          <ActionPack pack={pack} scope="brand" />
 
           <details className="fold" id="brand-detail">
             <summary>

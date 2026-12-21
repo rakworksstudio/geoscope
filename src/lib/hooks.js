@@ -28,23 +28,25 @@ export function useAsync(loader, deps) {
   return { ...state, reload };
 }
 
-// 4 core dashboard tabs + the 5th raw-answer backdata tab.
-// Legacy tab ids from the previous 6-tab layout map onto them so old links keep working.
+// GeoScope v6 — three clear flows: 핵심 진단 (diag) · AI 원문 대질 (duel) · 내 브랜드 리포트 (brand).
+// Every legacy tab id from the v2~v5 layouts maps onto one of the three so old links keep working.
 const TAB_ALIASES = {
-  summary: 'summary',
-  matrix: 'matrix',
-  trend: 'trend',
+  diag: 'diag',
+  summary: 'diag',
+  matrix: 'diag',
+  trend: 'diag',
+  sources: 'diag',
+  rx: 'diag',
+  graph: 'diag',
+  duel: 'duel',
+  backdata: 'duel',
+  evidence: 'duel',
+  raw: 'duel',
   brand: 'brand',
-  backdata: 'backdata',
-  evidence: 'backdata',
-  raw: 'backdata',
-  sources: 'summary',
-  rx: 'summary',
-  graph: 'trend',
 };
 
 export function normalizeTab(tab) {
-  return TAB_ALIASES[tab] || 'summary';
+  return TAB_ALIASES[tab] || 'diag';
 }
 
 /** Track window hash route: #/  •  #/c/{key}?tab=brand&brand=slug (also accepts #/cat/{key}) */
@@ -87,10 +89,10 @@ export function useHashRoute() {
   return parseHash(hash);
 }
 
-export function categoryHash({ key, tab = 'summary', brand = null, question = null }) {
+export function categoryHash({ key, tab = 'diag', brand = null, question = null }) {
   const q = new URLSearchParams();
   const t = normalizeTab(tab);
-  if (t !== 'summary') q.set('tab', t);
+  if (t !== 'diag') q.set('tab', t);
   if (brand) q.set('brand', brand);
   if (question) q.set('question', question);
   const qs = q.toString();
