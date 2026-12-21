@@ -468,17 +468,16 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                 <span className="flow-node-icon" style={{ background: '#f4f4f5', color: '#111111' }}>
                   <IconCategory />
                 </span>
-                <span className="flow-node-kicker">Stage 1 · 질문</span>
+                <span className="flow-node-kicker">질문</span>
                 <i className={`flow-status is-${rootStatus}`} aria-hidden="true" />
                 <span className="flow-chevron" aria-hidden="true">›</span>
               </span>
               <span className="flow-node-title">{snap.name_ko}</span>
               <span className="flow-node-meta">
-                측정 주 {snap.week_start} · 질문 {qCount != null ? `${fmtInt(qCount)}개` : '—'}
-              </span>
-              <span className="flow-node-badges">
-                <span className="flow-badge flow-qonly">질문 {qCount != null ? `${fmtInt(qCount)}개` : '—'}</span>
-                <span className={`flow-badge flow-badge-consensus tone-${rootStatus}`}>합의도 {Math.round(matrix.consensus)}/100</span>
+                <span className="root-week">측정 주 {snap.week_start}</span>
+                <span className="root-meta-rest">
+                  질문 {qCount != null ? `${fmtInt(qCount)}개` : '—'} · 합의도 <b>{Math.round(matrix.consensus)}/100</b>
+                </span>
               </span>
               <span className="flow-port in" data-port="root-in" aria-hidden="true" />
               <span className="flow-port out" data-port="root-out" aria-hidden="true" />
@@ -555,8 +554,8 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                   <span className="flow-chevron" aria-hidden="true">›</span>
                 </span>
                 <span className="flow-node-sub">
-                  <span className="flow-node-kicker">출처 TOP {s.index + 1}</span>
                   <span className="flow-node-type">{s.typeText}</span>
+                  <span className="flow-node-sep" aria-hidden="true">·</span>
                   <span className="flow-models">AI {s.citeModels}/{nModels}곳 인용</span>
                 </span>
                 <span className="flow-port in" data-port={`src-${s.index}-in`} aria-hidden="true" />
@@ -591,11 +590,18 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                 <span className="flow-node-icon" style={{ background: '#f4f4f5', color: '#111111' }}>
                   <IconTarget />
                 </span>
-                <span className="flow-node-kicker">Stage 4 · 실행 액션</span>
+                <span className="flow-node-kicker">실행 액션</span>
                 <i className="flow-status is-good" aria-hidden="true" />
                 <span className="flow-chevron" aria-hidden="true">›</span>
               </span>
-              <span className="flow-node-title flow-action-domain dom">{actionDomain}</span>
+              <span className="flow-node-hero flow-node-action-hero">
+                {choke && (
+                  <span className="flow-rate" data-flow-kpi="rate">
+                    AI {choke.citeModels}/{nModels}
+                  </span>
+                )}
+                <span className="flow-node-title flow-action-domain dom">{actionDomain}</span>
+              </span>
               <span className="flow-action-text">
                 {choke && (
                   <span className="flow-choke-line" data-choke-domain={choke.domain} data-choke-models={choke.citeModels}>
@@ -626,11 +632,14 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
       <div className="flow-detail" data-flow-detail="1" data-flow-active={panelKey}>
         {!pinned && (
           <div className="fi-default">
-            <span className="fi-tag">오늘의 핵심 처방</span>
             <span className="fi-default-text">
+              <span className="fi-arrow" aria-hidden="true">
+                →
+              </span>{' '}
               {choke && (
                 <span className="fi-choke" data-choke-domain={choke.domain} data-choke-models={choke.citeModels}>
-                  <b className="fi-choke-domain dom">{choke.domain}</b> · <b>AI {choke.citeModels}/{nModels}곳 동시 인용</b> — 여기 1곳만 뚫어도 AI 대부분이 따라옵니다.{' '}
+                  <b className="fi-choke-domain dom">{choke.domain}</b>{' '}
+                  <span className="fi-choke-meta">(AI {choke.citeModels}/{nModels}곳 인용)</span>{' '}
                 </span>
               )}
               <WithDomains text={actionLine} />

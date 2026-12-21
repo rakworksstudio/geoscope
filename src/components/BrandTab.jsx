@@ -173,6 +173,17 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
 
   useEffect(() => {
     if (scCanvasRef.current && card) drawScorecard(scCanvasRef.current, card);
+    // Pretendard 웹폰트 로드 후 canvas 성적표를 같은 산세리프로 다시 그립니다.
+    if (document.fonts?.ready) {
+      let alive = true;
+      document.fonts.ready.then(() => {
+        if (alive && scCanvasRef.current && card) drawScorecard(scCanvasRef.current, card);
+      }).catch(() => {});
+      return () => {
+        alive = false;
+      };
+    }
+    return undefined;
   }, [card, link]);
 
   const flash = (msg) => {
@@ -323,11 +334,20 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
         </div>
         <div className="finder-quick">
           <span className="finder-quick-label">빠른 선택</span>
-          {matrix.rows.slice(0, 5).map((r) => (
-            <button key={r.id || r.slug} type="button" className={`chip ${r.slug === selectedSlug ? 'active' : ''}`} onClick={() => onSelectBrand(r.slug)}>
-              {r.rank}위 {r.name}
-            </button>
-          ))}
+          <div className="quick-tabs" role="tablist" aria-label="상위 4개 브랜드 빠른 선택">
+            {matrix.rows.slice(0, 4).map((r) => (
+              <button
+                key={r.id || r.slug}
+                type="button"
+                role="tab"
+                aria-selected={r.slug === selectedSlug}
+                className={`quick-tab ${r.slug === selectedSlug ? 'active' : ''}`}
+                onClick={() => onSelectBrand(r.slug)}
+              >
+                {r.rank}위 {r.name}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

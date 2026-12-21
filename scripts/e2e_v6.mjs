@@ -328,9 +328,9 @@ const report = {};
 
   // --- n8n-style interactive node flow ---
   const flow = page.locator('[data-section="flow-pipeline"]');
-  check('flow: 파이프라인 섹션·도트 그리드 캔버스 존재', (await flow.count()) === 1 && (await flow.locator('[data-flow-canvas]').count()) === 1 && (await flow.locator('[data-flow-canvas]').getAttribute('data-flow-layout')) === 'horizontal');
+  check('flow: 파이프라인 섹션·플로우 캔버스 존재', (await flow.count()) === 1 && (await flow.locator('[data-flow-canvas]').count()) === 1 && (await flow.locator('[data-flow-canvas]').getAttribute('data-flow-layout')) === 'horizontal');
   const canvasBg = await flow.locator('[data-flow-canvas]').evaluate((el) => getComputedStyle(el).backgroundImage);
-  check('flow: 캔버스 배경 = 도트 그리드(radial-gradient)', canvasBg.includes('radial-gradient'), canvasBg);
+  check('flow: 캔버스 배경 = 장식 없는 화이트(도트 그리드 제거)', canvasBg === 'none', canvasBg);
   const flowNodeKinds = await flow.locator('[data-flow-node]').evaluateAll((els) => els.map((e) => e.dataset.flowNode));
   const expFlowNodes = ['root', ...ccA.matrix.surfaces.map((_, i) => `ai-${i}`), ...ccA.citations.domains.slice(0, 3).map((_, j) => `source-${j}`), 'action'];
   check('flow: 노드 11개 (질문 1 + AI 6 + 출처 3 + 액션 1)', flowNodeKinds.join('|') === expFlowNodes.join('|'), JSON.stringify(flowNodeKinds));
@@ -850,7 +850,14 @@ const report = {};
   const fsBox = await finderTop.locator('.finder-search').boundingBox();
   const selBox = await finderTop.locator('select.v6-finder-select').boundingBox();
   check('brand: 검색창·드롭다운 같은 줄(중심 y 차이 6px 이내)', fsBox && selBox && Math.abs((fsBox.y + fsBox.height / 2) - (selBox.y + selBox.height / 2)) < 6, JSON.stringify({ fsBox, selBox }));
-  check('brand: 빠른 선택 칩 5개 + 빠른 선택 줄에 드롭다운 제거', (await page.locator('.finder-quick .chip').count()) === 5 && (await page.locator('.finder-quick select').count()) === 0);
+  const quickTabs = page.locator('.finder-quick .quick-tab');
+  const quickBoxes = await quickTabs.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y) }; }));
+  const quickScroll = await page.locator('.finder-quick .quick-tabs').evaluate((el) => getComputedStyle(el).overflowX);
+  check(
+    'brand: 빠른 선택 = 1줄 텍스트 탭 4개(줄바꿈 없음·가로 스크롤) + 드롭다운 제거',
+    (await quickTabs.count()) === 4 && (await page.locator('.finder-quick select').count()) === 0 && new Set(quickBoxes.map((b) => b.y)).size === 1 && (quickScroll === 'auto' || quickScroll === 'scroll'),
+    JSON.stringify({ quickBoxes, quickScroll }),
+  );
 
   // --- export toolbar: scorecard preview right side ---
   const tb = page.locator('.v6-toolbar');

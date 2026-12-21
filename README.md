@@ -57,7 +57,7 @@ GenRank.com 주간 순위는 일주일에 한 번 바뀌므로, **기본은 주�
 GeoScope는 한 번 수집하고 끝나는 데모가 아니라, **① 주간 자동 수집·검증 → ② 스냅샷 DB 적재 → ③ 정적 배포 + 서버리스 실시간 조회**가 매주 반복되는 지속 가능한 DB 구조입니다.
 
 ```
-┌─ 1) 주간 자동 수집 (GitHub Actions .github/workflows/sync.yml, 매주 월 09:30 KST + 화 재시도) ─┐
+┌─ 1) 주간 자동 수집 (GitHub Actions `scripts/sync.workflow.yml.example` → `.github/workflows/sync.yml`, 매주 월 09:30 KST + 화 재시도) ─┐
 │  GenRank.com API v2  — Authorization: Bearer $GENRANK_API_KEY (CI/서버 환경변수에만 보관)       │
 │     ├─ scripts/sync_genrank.py   : /categories(622) · /models · /sources                        │
 │     │                              + 42개 카테고리 × rankings·matrix·citations·history·graph     │
@@ -88,7 +88,7 @@ GeoScope는 한 번 수집하고 끝나는 데모가 아니라, **① 주간 자
 
 | 계층 | 구성 파일 | 실무 DB 가치 |
 | --- | --- | --- |
-| ① 수집 | `.github/workflows/sync.yml` · `scripts/sync_genrank.py` · `scripts/sync_questions.py` · `scripts/sync_global.py` | 매주 월요일 09:30 KST 자동 수집(+화요일 재시도, `workflow_dispatch` 수동 실행). 주간 호출 예산 213~215회로 일 한도(1,000) 안에서 운영 |
+| ① 수집 | `scripts/sync.workflow.yml.example` · `scripts/sync_genrank.py` · `scripts/sync_questions.py` · `scripts/sync_global.py` | 매주 월요일 09:30 KST 자동 수집(+화요일 재시도, `workflow_dispatch` 수동 실행). `.github/workflows/sync.yml`은 GitHub App 푸시 제한으로 저장소에 두지 않고 예시 파일만 보관합니다. 주간 호출 예산 213~215회로 일 한도(1,000) 안에서 운영 |
 | ② 저장·검증 | `public/data/*.json` · `scripts/validate_data.py` · `scripts/validate_site.mjs` | GenRank.com API v2 응답 **원문 그대로** + 출처 URL·동기화 시각·방법론 버전. 스키마·카운트·시크릿 스캔을 통과해야만 커밋·배포 |
 | ③ 서빙 | Vite 정적 빌드 → GitHub Pages · `worker/index.js` · `api/genrank.js` · `shared/genrank-proxy.js` | API 키 없는 스냅샷 0ms 서빙 + 프록시 연결 시 **622개 한국어 카테고리 전 업종** 실시간 조회. 키는 서버 환경변수에만 격리 |
 | 이력 | `history` 문서(주간 주차별 순위) · 5개 API 문서 스냅샷 | 측정 주(`week_start`) 단위로 쌓여 주간 순위·인용 변화 시계열 분석이 바로 가능 |
@@ -149,7 +149,7 @@ GeoScope는 한 번 수집하고 끝나는 데모가 아니라, **① 주간 자
 - **글로벌(영어) 비교 동기화 스크립트 (v5)**: `scripts/sync_global.py`
   - 호출: 한국어·영어 인덱스에 같은 key로 존재하는 핵심 카테고리 **14개 × (`/rankings?language=en&limit=20` + `/matrix?language=en&limit=20`) = 28회 호출**만 사용합니다(20~30회 예산 이내). 결과는 `public/data/global/{key}.json`과 `public/data/global_index.json`에 저장합니다.
   - 영어 인덱스 응답의 `meta.language=en`·6개 AI 서피스·20개 랭킹을 확인하고 다르면 실패시킵니다. `--only key1,key2`로 일부만 수집할 수 있고, 키는 환경변수로만 읽습니다.
-- **자동 갱신·배포**: `.github/workflows/sync.yml`
+- **자동 갱신·배포**: `scripts/sync.workflow.yml.example` (`.github/workflows/sync.yml`로 복사해 사용)
   - 매주 월요일 09:30 KST(00:30 UTC) + 화요일 같은 시각 재시도, `workflow_dispatch` 수동 실행
   - `secrets.GENRANK_API_KEY`로 동기화(`sync_genrank.py` → `sync_questions.py`) → `validate_data.py` → `npm ci && npm run build` → `validate_site.mjs` → `public/data` 커밋(`[skip ci]`) → GitHub Pages 배포(`actions/deploy-pages`)
   - GitHub Pages 배포는 공개 저장소(또는 Pages가 허용된 플랜)에서 동작하며, 제출 시 공개 전환 후 첫 실행(또는 수동 실행)으로 배포됩니다.

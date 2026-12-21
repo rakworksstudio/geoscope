@@ -141,7 +141,7 @@ function roundRect(ctx, x, y, w, h, r) {
 function fitFont(ctx, text, maxWidth, size, weight = 700) {
   let s = size;
   while (s > 12) {
-    ctx.font = `${weight} ${s}px "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif`;
+    ctx.font = `${weight} ${s}px ${FONT_STACK}`;
     if (ctx.measureText(text).width <= maxWidth) break;
     s -= 2;
   }
@@ -155,7 +155,8 @@ function ellipsize(ctx, text, maxWidth) {
   return `${t}…`;
 }
 
-const FONT_STACK = '"Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif';
+const FONT_STACK =
+  '"Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
 
 function drawMark(ctx, cx, cy, r, alpha = 1) {
   ctx.save();

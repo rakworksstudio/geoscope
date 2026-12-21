@@ -66,7 +66,7 @@ function MediaTop3({ citations }) {
   const media3 = citations.domains.slice(0, 3);
   const surfaceCount = citations.surfaces.length || 6;
   return (
-    <section className="block mediablk" aria-label="지금 먼저 공략할 출처 TOP 3">
+    <section className="panel block mediablk" aria-label="지금 먼저 공략할 출처 TOP 3">
       <div className="block-head">
         <h2 className="block-title">지금 먼저 공략할 출처 TOP 3</h2>
       </div>
@@ -76,40 +76,47 @@ function MediaTop3({ citations }) {
           <p>GenRank.com이 이 카테고리의 인용 집계를 아직 발표하지 않았습니다.</p>
         </div>
       ) : (
-        <div className="media-grid">
+        <div className="media-list">
           {media3.map((d, i) => {
             const topUrl = d.urls?.[0];
             const actionTag = classifyDomainAction(d.domain, d.type);
             return (
               <article key={d.domain} className="media-card" data-media-rank={i + 1} data-domain={d.domain}>
-                <div className="media-top">
-                  <span className="media-rank">{i + 1}</span>
-                  <b className="media-rate" data-media-kpi="share">{fmtPct(d.share, 1)}</b>
+                <span className="media-rank">{i + 1}</span>
+                <div className="media-body">
+                  <div className="media-line">
+                    <a className="media-domain dom" href={externalUrl(d.domain)} target="_blank" rel="noopener noreferrer">
+                      {d.domain}
+                    </a>
+                    <span className="media-stats">
+                      <span className="media-type">{typeLabel(d.type)}</span>
+                      <span className="media-dot" aria-hidden="true">·</span>
+                      <span className="media-action-tag" data-domain-action={actionTag} title={`이 출처의 실전 공략: ${actionTag}`}>
+                        {actionTag}
+                      </span>
+                      <span className="media-dot" aria-hidden="true">·</span>
+                      <span>
+                        AI <b>{d.citeModels}/{surfaceCount}곳</b> 인용
+                      </span>
+                      <span className="media-dot" aria-hidden="true">·</span>
+                      <span>
+                        응답 <b>{fmtInt(d.responses)}건</b>
+                      </span>
+                    </span>
+                  </div>
+                  {topUrl && safeHttpUrl(topUrl.url) ? (
+                    <a className="media-url" href={safeHttpUrl(topUrl.url)} target="_blank" rel="noopener noreferrer" title={topUrl.title || topUrl.url}>
+                      <span className="media-url-title">{topUrl.title || topUrl.url}</span>
+                      <span className="media-url-count">{fmtInt(topUrl.responses)}건 ↗</span>
+                    </a>
+                  ) : (
+                    <span className="media-url muted">대표 인용 페이지 없음</span>
+                  )}
+                </div>
+                <div className="media-share">
+                  <span className="media-rate" data-media-kpi="share">{fmtPct(d.share, 1)}</span>
                   <span className="media-rate-label">전체 인용 중 비중</span>
                 </div>
-                <a className="media-domain dom" href={externalUrl(d.domain)} target="_blank" rel="noopener noreferrer">
-                  {d.domain}
-                </a>
-                <div className="media-stats">
-                  <span className="media-type">{typeLabel(d.type)}</span>
-                  <span className="media-action-tag" data-domain-action={actionTag} title={`이 출처의 실전 공략: ${actionTag}`}>
-                    {actionTag}
-                  </span>
-                  <span>
-                    AI <b>{d.citeModels}/{surfaceCount}곳</b> 인용
-                  </span>
-                  <span>
-                    응답 <b>{fmtInt(d.responses)}건</b>
-                  </span>
-                </div>
-                {topUrl && safeHttpUrl(topUrl.url) ? (
-                  <a className="media-url" href={safeHttpUrl(topUrl.url)} target="_blank" rel="noopener noreferrer" title={topUrl.title || topUrl.url}>
-                    <span className="media-url-title">{topUrl.title || topUrl.url}</span>
-                    <span className="media-url-count">{fmtInt(topUrl.responses)}건 ↗</span>
-                  </a>
-                ) : (
-                  <span className="media-url muted">대표 인용 페이지 없음</span>
-                )}
               </article>
             );
           })}
