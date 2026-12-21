@@ -18,16 +18,21 @@ const HIGHLIGHT_TONES = {
 };
 
 export default function WeeklyHighlights() {
-  const briefState = useAsync(() => loadBriefing(), []);
-  const idxState = useAsync(() => loadQuestionsIndex(), []);
-  const brief = briefState.status === 'success' ? briefState.data : null;
-  const idx = idxState.status === 'success' ? idxState.data : null;
+  // briefing.json 하나로 충분합니다(질문 수 포함). briefing에 하이라이트가 없거나 실패했을 때만 questions_index로 폴백합니다.
+  const state = useAsync(async () => {
+    const b = await loadBriefing();
+    if (b?.highlights?.length) return { brief: b, idx: null };
+    const idx = await loadQuestionsIndex().catch(() => null);
+    return { brief: b || null, idx };
+  }, []);
+  const data = state.status === 'success' ? state.data : null;
+  const brief = data?.brief || null;
+  const idx = data?.idx || null;
   const highlights = brief?.highlights?.length ? brief.highlights : idx?.highlights || [];
   const week = brief?.week_start || idx?.week_start;
-  const totalQuestions = idx?.totals?.questions ?? 60;
+  const totalQuestions = brief?.summary?.questions ?? idx?.totals?.questions ?? 60;
 
-  if (idxState.status === 'error' && !brief) return null;
-  if (!highlights.length && briefState.status === 'error' && idxState.status === 'loading') return null;
+  if (state.status === 'error') return null;
 
   return (
     <section className="section hl-section v9-highlights" aria-label="이번 주 AI 답변 하이라이트" data-section="weekly-highlights">
@@ -44,11 +49,12 @@ export default function WeeklyHighlights() {
       <div className="hl-grid">
         {highlights.length === 0 &&
           Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="hl-card hl-skeleton" aria-hidden="true">
-              <div className="skeleton skeleton-line" style={{ width: '40%', height: 14 }} />
-              <div className="skeleton skeleton-line" style={{ width: '70%', height: 30 }} />
-              <div className="skeleton skeleton-line" style={{ width: '92%' }} />
-              <div className="skeleton skeleton-line" style={{ width: '80%' }} />
+            <div key={i} className="hl-card v9-hl hl-skeleton" aria-hidden="true">
+              <div className="skeleton skeleton-line" style={{ width: '38%', height: 14 }} />
+              <div className="skeleton skeleton-line" style={{ width: '26%', height: 26, marginTop: 8 }} />
+              <div className="skeleton skeleton-line" style={{ width: '88%', height: 15, marginTop: 6 }} />
+              <div className="skeleton skeleton-line" style={{ width: '64%' }} />
+              <div className="skeleton skeleton-line" style={{ width: '92%', height: 34, marginTop: 8 }} />
             </div>
           ))}
         {highlights.map((h) => {

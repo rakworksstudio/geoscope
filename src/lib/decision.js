@@ -11,10 +11,7 @@
 import { fmtPct, fmtPp, fmtInt, classifyDomainAction } from './format.js';
 import { consensusLabel, typeLabel, josa } from './metrics.js';
 
-/** 조사 헬퍼: '이지만'/'지만', '을'/'를' 등을 받치받침에 맞춰 고릅니다. */
-function iBut(word) {
-  return josa(word, '이가') === '이' ? '이지만' : '지만';
-}
+/** 조사 헬퍼: '을'/'를', '이'/'가' 등을 받치받침에 맞춰 고릅니다. */
 function eul(word) {
   return josa(word, '을를');
 }
@@ -154,20 +151,29 @@ export function buildCategoryDecision({ snap, matrix, citations, momentum }) {
   // 1) 결론 문장 — 누가·무엇을·얼마로·언제까지.
   let lead = '';
   if (gap.status === 'gap') {
-    lead =
-      gap.distinctLeaders >= 4
-        ? `AI 6곳이 1순위로 꼽은 브랜드가 ${gap.distinctLeaders}종 — 아직 빈틈입니다.`
-        : `AI 6곳의 추천이 ${cons.text}(${Math.round(matrix.consensus)}/100) — 아직 빈틈입니다.`;
+    if (gap.distinctLeaders >= 4) {
+      lead = `AI 6곳이 1순위로 꼽은 브랜드가 ${gap.distinctLeaders}종 — 아직 빈틈입니다.`;
+    } else if (matrix.consensus < 65) {
+      lead = `AI 6곳의 추천이 제각각입니다(${Math.round(matrix.consensus)}/100) — 아직 빈틈입니다.`;
+    } else if (div && div.range >= 0.4) {
+      lead = `가장 갈리는 브랜드는 ${div.name} — ${div.best.short} ${fmtPct(div.max)} ↔ ${div.worst.short} ${fmtPct(div.min)}(${fmtPp(div.range, 0)}), 아직 빈틈입니다.`;
+    } else if (gap.distinctLeaders >= 2) {
+      lead = `AI 6곳의 1순위가 ${gap.distinctLeaders}종으로 갈립니다 — 아직 빈틈입니다.`;
+    } else if (div) {
+      lead = `가장 갈리는 브랜드 ${div.name}${iGa(div.name)} AI 6곳에서 ${fmtPp(div.range, 0)} 갈립니다 — 아직 빈틈입니다.`;
+    } else {
+      lead = `AI 6곳의 추천이 ${cons.text}(${Math.round(matrix.consensus)}/100) — 아직 빈틈입니다.`;
+    }
   } else if (gap.status === 'edge') {
     if (leaderMent > 0 && leaderMent <= 4) {
-      lead = `1위 ${leaderName}${iBut(leaderName)} AI 6곳 중 ${leaderMent}곳만 1순위로 꼽습니다 — 틈이 있습니다.`;
+      lead = `1위는 ${leaderName}. AI 6곳 중 ${leaderMent}곳에서만 1순위입니다 — 틈이 있습니다.`;
     } else if (gap.distinctLeaders >= 2) {
-      lead = `1위 ${leaderName}${iBut(leaderName)} AI 6곳의 1순위가 ${gap.distinctLeaders}종으로 갈립니다 — 틈이 있습니다.`;
+      lead = `1위는 ${leaderName}. AI 6곳의 1순위가 ${gap.distinctLeaders}종으로 갈립니다 — 틈이 있습니다.`;
     } else {
-      lead = `1위 ${leaderName}${iBut(leaderName)} 상위 3곳 출처가 ${fmtPct(citations.top3Share, 0)}에 그칩니다 — 틈이 있습니다.`;
+      lead = `1위는 ${leaderName}. 상위 3곳 출처가 ${fmtPct(citations.top3Share, 0)}에 그칩니다 — 틈이 있습니다.`;
     }
   } else {
-    lead = `1위 ${leaderName}${iGa(leaderName)} AI 6곳 모두에서 1위인데도, ${domain}${eul(domain)} 인용한 AI는 ${source?.citeModels ?? 0}곳뿐입니다.`;
+    lead = `1위는 ${leaderName}. AI 6곳 모두에서 1위인데도, ${domain}${eul(domain)} 인용한 AI는 ${source?.citeModels ?? 0}곳뿐입니다.`;
   }
   const act = `오늘 ${domain}에 ${content}(${costShort}) — 이번 주 ${dl.label}까지.`;
   const sentence = `${lead} ${act}`;
@@ -339,7 +345,7 @@ export function buildQuestionDecision({ question, weekStart }) {
   } else if (code === 'concentrated') {
     lead = `AI ${nModels}곳 중 ${td?.models ?? 0}곳이 ${domain}${eul(domain)} 인용했습니다 — 이 질문의 답은 이 출처가 쥐고 있습니다.`;
   } else {
-    lead = `AI ${nModels}곳 중 ${agreement ?? 0}곳이 ${plurality || '같은 브랜드'}${eul(plurality || '브랜드')} 1순위로 꼽았습니다.`;
+    lead = `AI ${nModels}곳 중 ${agreement ?? 0}곳이 1순위로 꼽은 브랜드는 ${plurality || '같은 브랜드'}입니다.`;
   }
   const act = domain ? `오늘 ${domain}에 ${content}(${costShort}) — 이번 주 ${dl.label}까지.` : '';
   const sentence = act ? `${lead} ${act}` : lead;
@@ -523,9 +529,10 @@ export function summarizeBriefing(categoryDecisions) {
   const topSources = [...counts.values()].sort((a, b) => b.count - a.count || a.domain.localeCompare(b.domain));
   const top = topSources[0] || null;
   const total = list.length || 1;
+  const costText = top ? (top.actionKey === 'publish' ? '직접 발행(무료)' : top.actionTag) : '';
   const line =
     top && top.count >= Math.ceil(total / 2)
-      ? `42개 카테고리 중 ${gap}곳이 빈틈 — ${top.count}/${total}곳의 1순위 공략처는 ${top.domain}(${top.actionTag})입니다.`
+      ? `42개 카테고리 중 ${gap}곳이 빈틈 — ${top.count}/${total}곳의 1순위 공략처는 ${top.domain}, ${costText}입니다.`
       : `42개 카테고리 중 ${gap}곳이 빈틈, ${edge}곳이 틈입니다.`;
   return { total: list.length, gap, edge, hold, topSources: topSources.slice(0, 6), line };
 }

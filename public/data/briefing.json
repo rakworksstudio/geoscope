@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T23:22:38.738Z",
+  "generated_at": "2026-12-20T23:36:39Z",
   "week_start": "2026-12-20",
   "methodology_version": "7.2",
   "source": {
@@ -34,7 +34,9 @@
         "actionTag": "입점·리뷰 제휴"
       }
     ],
-    "line": "42개 카테고리 중 20곳이 빈틈 — 39/42곳의 1순위 공략처는 blog.naver.com(직접 발행 가능)입니다."
+    "line": "42개 카테고리 중 20곳이 빈틈 — 39/42곳의 1순위 공략처는 blog.naver.com, 직접 발행(무료)입니다.",
+    "questions": 60,
+    "highlightCount": 3
   },
   "lead": {
     "type": "split",
@@ -337,7 +339,7 @@
       },
       "top3Share": 0.39436619718309857,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 맘스터치지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 맘스터치. AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "places-cafes",
@@ -389,7 +391,7 @@
       },
       "top3Share": 0.36764705882352944,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 컴포즈커피지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 컴포즈커피. AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "services-food",
@@ -441,7 +443,7 @@
       },
       "top3Share": 0.37777777777777777,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 컬리 (Kurly)가 AI 6곳 모두에서 1위인데도, blog.naver.com을 인용한 AI는 3곳뿐입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 컬리 (Kurly). AI 6곳 모두에서 1위인데도, blog.naver.com을 인용한 AI는 3곳뿐입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "products-food-coffee",
@@ -493,7 +495,7 @@
       },
       "top3Share": 0.3561643835616438,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 스타벅스지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 스타벅스. AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "products-food-beer",
@@ -649,7 +651,7 @@
       },
       "top3Share": 0.5876288659793815,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 신한카드 Mr.Life지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 신한카드 Mr.Life. AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "services-financial-banks",
@@ -753,7 +755,7 @@
       },
       "top3Share": 0.3918918918918919,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "AI 6곳의 추천이 대체로 같습니다(69/100) — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "가장 갈리는 브랜드는 메리츠화재 — Claude 50% ↔ GPT-6 4%(46%p), 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "services-financial-investing",
@@ -805,7 +807,7 @@
       },
       "top3Share": 0.40298507462686567,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "AI 6곳의 추천이 대체로 같습니다(69/100) — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "가장 갈리는 브랜드는 삼성증권 — Claude 86% ↔ GPT-6 32%(54%p), 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "services-financial-loans",
@@ -909,7 +911,7 @@
       },
       "top3Share": 0.3421052631578947,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 쿠팡이지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 쿠팡. AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "software-ecommerce-platforms",
@@ -961,7 +963,7 @@
       },
       "top3Share": 0.352112676056338,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 스마트스토어지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 스마트스토어. AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "software-ecommerce-secondhand",
@@ -1013,7 +1015,7 @@
       },
       "top3Share": 0.4,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 번개장터지만 상위 3곳 출처가 40%에 그칩니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 번개장터. 상위 3곳 출처가 40%에 그칩니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "products-beauty",
@@ -1117,7 +1119,7 @@
       },
       "top3Share": 0.5898305084745763,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 리안헤어지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 리안헤어. AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "products-beauty-mens",
@@ -1273,7 +1275,7 @@
       },
       "top3Share": 0.375,
       "short": "nosearch.com에 입점·리뷰 등록 1건 — AI 3/6곳 인용",
-      "sentence": "1위 LG전자지만 상위 3곳 출처가 38%에 그칩니다 — 틈이 있습니다. 오늘 nosearch.com에 입점·리뷰 등록 1건(제휴 협의) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 LG전자. 상위 3곳 출처가 38%에 그칩니다 — 틈이 있습니다. 오늘 nosearch.com에 입점·리뷰 등록 1건(제휴 협의) — 이번 주 12-26(토)까지."
     },
     {
       "key": "products-home-appliances-small",
@@ -1481,7 +1483,7 @@
       },
       "top3Share": 0.35365853658536583,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 2/6곳 인용",
-      "sentence": "1위 삼성 갤럭시 S26 울트라지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 삼성 갤럭시 S26 울트라. AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "products-electronics-computers",
@@ -1585,7 +1587,7 @@
       },
       "top3Share": 0.461864406779661,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 ChatGPT이 AI 6곳 모두에서 1위인데도, blog.naver.com을 인용한 AI는 3곳뿐입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 ChatGPT. AI 6곳 모두에서 1위인데도, blog.naver.com을 인용한 AI는 3곳뿐입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "software-ai-assistants",
@@ -1637,7 +1639,7 @@
       },
       "top3Share": 0.36065573770491804,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 ChatGPT이지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 ChatGPT. AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "software-development",
@@ -1741,7 +1743,7 @@
       },
       "top3Share": 0.4515366430260047,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 기아 EV3이지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 기아 EV3. AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "services-auto",
@@ -1793,7 +1795,7 @@
       },
       "top3Share": 0.5107913669064748,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 블루핸즈지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 블루핸즈. AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "services-auto-dealers",
@@ -1845,7 +1847,7 @@
       },
       "top3Share": 0.4252873563218391,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 K Car이 AI 6곳 모두에서 1위인데도, blog.naver.com을 인용한 AI는 3곳뿐입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 K Car. AI 6곳 모두에서 1위인데도, blog.naver.com을 인용한 AI는 3곳뿐입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "services-auto-repair",
@@ -1949,7 +1951,7 @@
       },
       "top3Share": 0.43495934959349597,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 Stardew Valley가 AI 6곳 모두에서 1위인데도, blog.naver.com을 인용한 AI는 3곳뿐입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 Stardew Valley. AI 6곳 모두에서 1위인데도, blog.naver.com을 인용한 AI는 3곳뿐입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "content-gaming-mobile",
@@ -2053,7 +2055,7 @@
       },
       "top3Share": 0.45866666666666667,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 넷플릭스지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 넷플릭스. AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "software-entertainment-videostreaming",
@@ -2105,7 +2107,7 @@
       },
       "top3Share": 0.411764705882353,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 넷플릭스지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 넷플릭스. AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "services-telecom-mobile",
@@ -2157,7 +2159,7 @@
       },
       "top3Share": 0.33333333333333337,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 SK텔레콤이지만 상위 3곳 출처가 33%에 그칩니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 SK텔레콤. 상위 3곳 출처가 33%에 그칩니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "products-pets",
@@ -2261,7 +2263,7 @@
       },
       "top3Share": 0.37037037037037035,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "1위 스포애니지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 스포애니. AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "places-accommodations",
@@ -2365,7 +2367,7 @@
       },
       "top3Share": 0.3731343283582089,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
-      "sentence": "AI 6곳의 추천이 대체로 같습니다(69/100) — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "가장 갈리는 브랜드는 ANA All Nippon Airways — Gemini 50% ↔ 네이버 브리핑 0%(50%p), 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     },
     {
       "key": "services-travel-booking",
@@ -2469,7 +2471,7 @@
       },
       "top3Share": 0.36363636363636365,
       "short": "blog.naver.com에 비교·순위 글 1건 — AI 2/6곳 인용",
-      "sentence": "1위 락포트 (Rockport)지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+      "sentence": "1위는 락포트 (Rockport). AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
     }
   ]
 }

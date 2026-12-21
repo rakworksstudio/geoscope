@@ -21,6 +21,7 @@ export default function Home({ meta, go }) {
   const briefState = useAsync(() => loadBriefing(), []);
   const brief = briefState.status === 'success' ? briefState.data : null;
   const [group, setGroup] = useState('전체');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [brandsDoc, setBrandsDoc] = useState(null);
@@ -97,7 +98,14 @@ export default function Home({ meta, go }) {
     }
   };
 
-  const filtered = group === '전체' ? curated : curated.filter((c) => c.group === group);
+  const filtered = curated.filter(
+    (c) => (group === '전체' || c.group === group) && (statusFilter === 'all' || briefByKey.get(c.key)?.status === statusFilter),
+  );
+  const statusCounts = useMemo(() => {
+    const m = { gap: 0, edge: 0, hold: 0 };
+    for (const c of brief?.categories || []) if (m[c.status] != null) m[c.status] += 1;
+    return m;
+  }, [brief]);
   const groupCounts = useMemo(() => {
     const m = {};
     for (const c of curated) m[c.group] = (m[c.group] || 0) + 1;
@@ -248,6 +256,39 @@ export default function Home({ meta, go }) {
                 </button>
               ))}
             </div>
+
+            {brief?.categories?.length > 0 && (
+              <div className="v9-status-filter" role="tablist" aria-label="카테고리 상태 필터">
+                {[
+                  ['all', '전체', curated.length],
+                  ['gap', '빈틈만', statusCounts.gap],
+                  ['edge', '틈만', statusCounts.edge],
+                  ['hold', '굳어진 판만', statusCounts.hold],
+                ].map(([id, label, count]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={statusFilter === id}
+                    className={`v9-sf-btn ${statusFilter === id ? 'active' : ''}`}
+                    data-status={id}
+                    onClick={() => setStatusFilter(id)}
+                  >
+                    <i aria-hidden="true" />
+                    {label} <small>{count}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {filtered.length === 0 && (
+              <div className="v9-cat-empty" data-cat-empty="1">
+                <p>이 조건에 맞는 카테고리가 없습니다.</p>
+                <button type="button" className="btn small-btn" onClick={() => { setGroup('전체'); setStatusFilter('all'); }}>
+                  필터 전체로 되돌리기
+                </button>
+              </div>
+            )}
 
             <div className="card-grid v9-cat-grid">
               {filtered.map((c) => {

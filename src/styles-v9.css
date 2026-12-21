@@ -24,6 +24,8 @@
   --v9-edge-bg: #fdf5e4;
   --v9-hold: #334155;
   --v9-hold-bg: #eef2f6;
+  /* v8의 --muted(#71717a)는 흰 배경에서 4.4:1 — 페이지 배경(#f4f5f7) 위에서 AA 미달이라 더 짙게. */
+  --muted: #52525b;
 }
 
 *,
@@ -1011,6 +1013,163 @@ body {
 .v6-tab-bar .tab-num {
   font-weight: 600;
 }
+.v6-tab-bar .tab-label {
+  color: var(--v9-muted);
+}
+.v6-tab-bar .tab-btn.active .tab-label {
+  color: var(--v9-ink);
+}
+.media-rank {
+  color: var(--v9-muted);
+  font-weight: 700;
+}
+.media-dot {
+  color: var(--v9-muted-2);
+}
+.block-sub,
+.v6-duel .bd-block .block-sub {
+  color: var(--v9-muted);
+}
+.heat-zero {
+  background: #f4f5f7 !important;
+  color: #52525b !important;
+}
+.rs-rank {
+  color: var(--v9-muted);
+  font-weight: 700;
+}
+.cmp-gap.minus {
+  color: #b42318;
+}
+.cmp-gap.plus {
+  color: #146c33;
+}
+
+/* ---------- status filter (home 42 cards) ---------- */
+.v9-status-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 14px;
+}
+.v9-sf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--v9-line);
+  background: #fff;
+  color: var(--v9-muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.v9-sf-btn i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  display: inline-block;
+}
+.v9-sf-btn[data-status='gap'] i {
+  background: var(--v9-gap);
+}
+.v9-sf-btn[data-status='edge'] i {
+  background: #d97706;
+}
+.v9-sf-btn[data-status='hold'] i {
+  background: #64748b;
+}
+.v9-sf-btn small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--v9-muted-2);
+}
+.v9-sf-btn:hover {
+  border-color: #cbd5e1;
+  color: var(--v9-ink);
+}
+.v9-sf-btn.active {
+  background: var(--v9-ink);
+  border-color: var(--v9-ink);
+  color: #fff;
+}
+.v9-sf-btn.active small {
+  color: #cbd5e1;
+}
+.v9-sf-btn.active i {
+  outline: 2px solid rgba(255, 255, 255, 0.35);
+  outline-offset: 1px;
+}
+.v9-sf-btn:focus-visible {
+  outline: 2px solid var(--v9-brand);
+  outline-offset: 2px;
+}
+.v9-cat-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px;
+  border: 1px dashed var(--v9-line);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 13px;
+  color: var(--v9-muted);
+}
+.v9-cat-empty p {
+  margin: 0;
+}
+
+/* ---------- global focus-visible ---------- */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[role='button']:focus-visible {
+  outline: 2px solid var(--v9-brand);
+  outline-offset: 2px;
+}
+.site-header a:focus-visible,
+.site-header button:focus-visible {
+  outline-color: #93c5fd;
+}
+
+/* ---------- mobile: duel question tabs in one scrollable row ---------- */
+@media (max-width: 720px) {
+  .v9-duel .bd-q-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 2px 6px;
+    scrollbar-width: none;
+  }
+  .v9-duel .bd-q-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .v9-duel .bd-q-tab {
+    flex: 0 0 auto;
+    width: 230px;
+    padding: 9px 10px;
+  }
+  .v9-duel .bd-q-tab .bd-q-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .v9-status-filter {
+    gap: 5px;
+  }
+  .v9-sf-btn {
+    padding: 4px 9px;
+    font-size: 11.5px;
+  }
+}
 
 /* ---------- reduced motion: stop SMIL packet animation ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -1054,12 +1213,15 @@ body {
     margin-top: -48px;
   }
   .v9-conclusion {
-    padding: 18px 16px 16px;
+    padding: 16px 14px 14px;
     border-radius: 16px;
   }
   .v9-conclusion::before {
-    left: 16px;
-    right: 16px;
+    left: 14px;
+    right: 14px;
+  }
+  .v9c-head {
+    margin-bottom: 10px;
   }
   .v9c-meta {
     margin-left: 0;
@@ -1076,7 +1238,7 @@ body {
     margin-top: 14px;
   }
   .v9c-fact {
-    padding: 11px 10px 8px 0;
+    padding: 9px 10px 7px 0;
     border-right: 0;
     border-bottom: 1px solid var(--v9-line-2);
   }
@@ -1092,10 +1254,10 @@ body {
     font-size: 13px;
   }
   .v9c-actions {
-    margin-top: 14px;
+    margin-top: 12px;
   }
   .v9c-btn {
-    padding: 10px 13px;
+    padding: 9px 12px;
     font-size: 12.5px;
   }
   .v9w-total {

@@ -181,7 +181,10 @@ export const loadCategory = (key) =>
         // A live 404 (unknown key) also checks the snapshot once before surfacing 404.
         try {
           return await fetchStaticJson(`categories/${encodeURIComponent(key)}.json`);
-        } catch {
+        } catch (staticErr) {
+          // 프록시가 잘못된 key를 400(PATH_NOT_ALLOWED)으로 막은 경우도 스냅샷에 없으면 404로 정규화해
+          // "카테고리를 찾을 수 없습니다" 안내로 보냅니다. 일시 장애(5xx·네트워크)는 원래 오류를 유지합니다.
+          if (staticErr?.status === 404 && (err?.status === 400 || err?.status === 404)) throw staticErr;
           throw err;
         }
       }

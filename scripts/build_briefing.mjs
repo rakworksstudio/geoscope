@@ -74,6 +74,8 @@ for (const c of meta.curated || []) {
 }
 
 const summary = summarizeBriefing(categories.map((c) => ({ status: c.status, source: c.source })));
+summary.questions = qIndex.totals?.questions ?? 60;
+summary.highlightCount = (qIndex.highlights || []).length;
 
 const highlights = (qIndex.highlights || []).map((h) => {
   const q = qFullBySlug.get(h.question_slug) || qBySlug.get(h.question_slug);
@@ -112,7 +114,8 @@ const highlights = (qIndex.highlights || []).map((h) => {
 const leadHl = highlights.find((h) => h.type === 'split') || highlights[0] || null;
 
 const out = {
-  generated_at: new Date().toISOString(),
+  // 스냅샷 시각으로 고정 — 빌드마다 파일이 바뀌어 git이 더러워지지 않게(결정적 빌드).
+  generated_at: meta.generated_at || null,
   week_start: meta.latest_week_start,
   methodology_version: meta.methodology_version,
   source: meta.source,

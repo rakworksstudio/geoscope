@@ -99,7 +99,7 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
           facts={qd.facts}
           meta={
             <>
-              측정 주 <b>{active.week_start || qdoc.week_start}</b> · 원문 응답 <b>{stats.models_answered}/{nModels}</b>곳 · 인용 <b>{fmtInt(stats.total_citations)}</b>건 · 출처:{' '}
+              측정 주 <b>{active.week_start || qdoc.week_start}</b> · 출처:{' '}
               <a href={categoryUrl || qdoc.source?.category_url || 'https://www.genrank.com/ko-kr'} target="_blank" rel="noopener noreferrer">
                 GenRank.com
               </a>
@@ -120,7 +120,6 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
             <strong>{verdict.label}</strong>
           </div>
           <div className="bd-verdict-body">
-            <div className="bd-verdict-q">Q. {active.text}</div>
             <p className="bd-verdict-line">{verdict.line1}</p>
             <p className="bd-verdict-line">{verdict.line2}</p>
             <div className="bd-verdict-meta">

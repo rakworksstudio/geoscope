@@ -73,7 +73,7 @@ function Evidence3({ decision }) {
         return (
           <article key={e.kind} className={`v9-ev is-${e.kind}`} data-evidence={e.kind}>
             <span className="v9-ev-tag">{e.tag}</span>
-            <h3 className="v9-ev-title">{e.title}</h3>
+            <h2 className="v9-ev-title">{e.title}</h2>
 
             <div className="v9-ev-value">
               <b className={e.kind === 'source' ? 'dom' : ''} data-evidence-value={e.kind}>
@@ -136,7 +136,7 @@ function MediaTop3({ citations }) {
     <section className="panel block mediablk" data-section="top-sources" aria-label="지금 먼저 공략할 출처 TOP 3">
       <div className="block-head">
         <h2 className="block-title">지금 먼저 공략할 출처 TOP 3</h2>
-        <p className="block-sub">이번 주 AI 답변이 가장 많이 인용한 곳 — 1번 카드가 위 결론의 무대입니다.</p>
+        <p className="block-sub">이번 주 AI 답변이 가장 많이 인용한 곳 — 1번이 위 결론의 출처입니다.</p>
       </div>
       {media3.length === 0 ? (
         <div className="state-box">

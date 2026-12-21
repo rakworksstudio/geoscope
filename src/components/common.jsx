@@ -32,7 +32,22 @@ export function HeatCell({ rate, maxRate, mentions }) {
   const safeMax = maxRate > 0 ? maxRate : 1;
   const ratio = Math.min(1, rate / safeMax);
   const alpha = rate === 0 ? 0 : 0.1 + ratio * 0.82;
-  const style = { background: `rgba(67, 56, 202, ${alpha.toFixed(3)})`, color: alpha > 0.52 ? '#fff' : '#1e1b4b' };
+  // 흰 배경 위 rgba(67,56,202,alpha)와 흰 글자/#1e1b4b 글자 중 대비가 큰 쪽을 고릅니다(AA 4.5:1).
+  const textColor = (() => {
+    const lin = (c) => {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    const r = 67 * alpha + 255 * (1 - alpha);
+    const g = 56 * alpha + 255 * (1 - alpha);
+    const b = 202 * alpha + 255 * (1 - alpha);
+    const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    const Ldark = 0.2126 * lin(30) + 0.7152 * lin(27) + 0.0722 * lin(75);
+    const cw = 1.05 / (L + 0.05);
+    const cd = (L + 0.05) / (Ldark + 0.05);
+    return cw >= cd ? '#fff' : '#1e1b4b';
+  })();
+  const style = { background: `rgba(67, 56, 202, ${alpha.toFixed(3)})`, color: textColor };
   return (
     <td>
       <div
