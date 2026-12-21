@@ -368,6 +368,74 @@ def check_questions(c: Checker, meta: dict):
     c.counts["question_citations"] = total_cites
 
 
+def check_global_index(c: Checker):
+    """Validate the v5 global (language=en) comparison snapshot."""
+    gi_path = DATA / "global_index.json"
+    if not gi_path.exists():
+        c.err("global_index.json missing")
+        return
+    gi = load(gi_path)
+    cats = gi.get("categories") or []
+    if gi.get("language") != "en":
+        c.err("global_index: language != en")
+    if not (10 <= len(cats) <= 15):
+        c.warn(f"global_index: {len(cats)} categories (expected 10~15)")
+    if gi.get("count") != len(cats):
+        c.err("global_index: count mismatch")
+    for cat in cats:
+        key = cat.get("key")
+        p = DATA / "global" / f"{key}.json"
+        if not p.exists():
+            c.err(f"global/{key}.json missing")
+            continue
+        doc = load(p)
+        if doc.get("language") != "en":
+            c.err(f"global/{key}: language != en")
+        docs = doc.get("documents") or {}
+        if set(docs.keys()) != {"rankings", "matrix"}:
+            c.err(f"global/{key}: documents keys {sorted(docs.keys())} != ['matrix','rankings']")
+            continue
+        rk, mx = docs["rankings"], docs["matrix"]
+        if (rk.get("meta") or {}).get("language") != "en":
+            c.err(f"global/{key}: rankings.meta.language != en")
+        rows = rk.get("rankings") or []
+        if len(rows) != 20:
+            c.err(f"global/{key}: expected 20 rankings, got {len(rows)}")
+        if [r.get("rank") for r in rows] != list(range(1, len(rows) + 1)):
+            c.err(f"global/{key}: rankings not sequential")
+        if rk.get("week_start") != doc.get("week_start") or rk.get("methodology_version") != doc.get("methodology_version"):
+            c.err(f"global/{key}: week/methodology mismatch")
+        surfaces = mx.get("surfaces") or []
+        if len(surfaces) != 6:
+            c.err(f"global/{key}: matrix surfaces {len(surfaces)} != 6")
+        mrows = mx.get("rows") or []
+        if len(mrows) != len(rows):
+            c.warn(f"global/{key}: matrix rows {len(mrows)} != rankings {len(rows)}")
+        rk_ids = {r.get("id") for r in rows}
+        for mr in mrows:
+            if mr.get("id") not in rk_ids:
+                c.err(f"global/{key}: matrix row {mr.get('name')} not in rankings")
+            cells = mr.get("cells") or []
+            if len(cells) != len(surfaces):
+                c.err(f"global/{key}: matrix row {mr.get('name')} cells != surfaces")
+            if any(x.get("mentions", 0) > x.get("trials", 0) for x in cells):
+                c.err(f"global/{key}: mentions > trials for {mr.get('name')}")
+        exp_top5 = [
+            {"rank": r.get("rank"), "name": r.get("name"), "slug": r.get("slug"), "score": r.get("score")}
+            for r in rows[:5]
+        ]
+        if (cat.get("top5") or [])[:5] != exp_top5:
+            c.err(f"global_index/{key}: top5 summary mismatch with global/{key}.json")
+        src = doc.get("source") or {}
+        if src.get("name") != "GenRank.com" or src.get("language") != "en":
+            c.err(f"global/{key}: source attribution invalid")
+        c.inc("global_categories")
+    files = {p.stem for p in (DATA / "global").glob("*.json")}
+    extra = files - {x.get("key") for x in cats}
+    if extra:
+        c.warn(f"global files not listed in global_index: {sorted(extra)}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--live-sample", type=int, default=0, help="compare N categories' rankings/matrix against the live API")
@@ -381,6 +449,7 @@ def main() -> int:
         check_snapshot(c, item["key"], snap, latest)
         c.inc("snapshots_checked")
     check_questions(c, meta)
+    check_global_index(c)
     if args.live_sample:
         live_sample(c, meta, args.live_sample)
 

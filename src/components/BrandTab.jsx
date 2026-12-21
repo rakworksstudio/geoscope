@@ -4,6 +4,8 @@ import { useAsync } from '../lib/hooks.js';
 import { fmtPct, fmtInt, fmtScore, externalUrl } from '../lib/format.js';
 import { brandInsights, typeLabel } from '../lib/metrics.js';
 import { SourceBadge, RankBadge, DeltaChip, IconSearch } from './common.jsx';
+import ScorecardPanel from './ScorecardPanel.jsx';
+import ActionPack from './ActionPack.jsx';
 
 function norm(s) {
   return String(s || '').toLowerCase().replace(/\s+/g, '');
@@ -15,7 +17,7 @@ function signedPp(gap) {
   return `${v >= 0 ? '+' : ''}${v.toFixed(1)}%p`;
 }
 
-export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSlug, onSelectBrand, categoryUrl }) {
+export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSlug, onSelectBrand, categoryUrl, citations = null }) {
   const brandsState = useAsync(() => loadBrands(), []);
   const brandsDoc = brandsState.status === 'success' ? brandsState.data : null;
   const [query, setQuery] = useState('');
@@ -338,6 +340,12 @@ export default function BrandTab({ snap, matrix, momentum, graph, brand, brandSl
               })}
             </div>
           </section>
+
+          {/* v5: 내 브랜드 AI 성적표 이미지 카드 */}
+          <ScorecardPanel snap={snap} brand={brand} insights={insights} matrix={matrix} />
+
+          {/* v5: 실전 액션팩 (브랜드 탭 = 내 브랜드 공략) */}
+          <ActionPack scope="brand" snap={snap} matrix={matrix} citations={citations} brand={brand} insights={insights} />
 
           <details className="fold" id="brand-detail">
             <summary>

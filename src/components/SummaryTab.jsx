@@ -3,8 +3,10 @@ import { fmtPct, fmtPp, fmtInt, externalUrl } from '../lib/format.js';
 import { typeLabel, consensusLabel, summaryInsights } from '../lib/metrics.js';
 import { categoryHash } from '../lib/hooks.js';
 import { verdictMeta } from '../lib/questions.js';
+import GlobalGap from './GlobalGap.jsx';
+import ActionPack from './ActionPack.jsx';
 
-export default function SummaryTab({ snap, matrix, citations, categoryUrl, qdoc }) {
+export default function SummaryTab({ snap, matrix, citations, categoryUrl, qdoc, globalGap = null, globalIndex = null, liveMode = false }) {
   const insights = summaryInsights({ matrix, citations });
   const cons = consensusLabel(matrix.consensus);
   const d0 = citations.domains[0];
@@ -159,6 +161,9 @@ export default function SummaryTab({ snap, matrix, citations, categoryUrl, qdoc 
         )}
       </section>
 
+      {/* 2b) v5: 한국 vs 글로벌 AI 갭 */}
+      <GlobalGap gap={globalGap} globalIndex={globalIndex} categoryKey={snap.key} liveMode={liveMode} />
+
       {/* 3) 핵심 시각화 2개 */}
       <section className="viz-grid">
         <article className="viz-card" data-viz="source-types">
@@ -267,6 +272,9 @@ export default function SummaryTab({ snap, matrix, citations, categoryUrl, qdoc 
           <p className="viz-note">회색 선 = 그 브랜드의 AI별 최저~최고 언급률.</p>
         </article>
       </section>
+
+      {/* 3b) v5: 실전 액션팩 (요약 탭 = 카테고리 공략) */}
+      <ActionPack scope="category" snap={snap} matrix={matrix} citations={citations} />
 
       {/* 4) 전체 출처 데이터 — 접이식 */}
       <details className="fold" id="all-sources">

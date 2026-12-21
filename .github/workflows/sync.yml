@@ -52,6 +52,12 @@ jobs:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: python3 scripts/sync_questions.py
 
+      # v5 global (language=en) comparison: 14 core categories × rankings + matrix (28 calls).
+      - name: Sync global (language=en) comparison snapshot
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: python3 scripts/sync_global.py
+
       - name: Validate snapshot data
         run: python3 scripts/validate_data.py
 

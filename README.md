@@ -39,7 +39,11 @@
 3. **탭 2 — `AI별 편차`** — 브랜드×AI 6곳 히트맵(기본 상위 10개, “20위까지 더 보기” 토글), AI가 가장 다르게 보는 브랜드 / 가장 비슷하게 보는 브랜드 1개씩 하이라이트
 4. **탭 3 — `경쟁 · 주간 추이`** — 이번 주 급등/하락 TOP 3 배지 · 같이 호명되는 브랜드 SVG 그래프(노드 클릭 선택) · 최근 10주 상위 10위 꺾은선 차트 · 주간 순위 표/자주 묶이는 브랜드 쌍은 접이식
 5. **탭 4 — `내 브랜드 찾기`** — 브랜드 검색/선택 후 1장 요약: 현재 AI 노출 상태 · 가장 약한 AI(최강 AI) · 지금 먼저 공략할 출처 TOP 3(경쟁사 언급 답변에 인용된 도메인) · AI 6곳별 언급률과 경쟁사 대비 차이 · 행동 1줄
-6. **탭 5 — `원문 백데이터`** — 42개 정밀 진단 카테고리 중 15개 카테고리 · 질문 60개에 대해 GenRank.com API v2 `/questions/{slug}/results`의 **AI 6곳 원문 답변을 대질**합니다. 실시간 API 모드에서는 15개 카테고리 제한 없이 어느 카테고리든 `/categories/{key}/questions` → `/questions/results`(벌크) → 누락분 `/questions/{slug}/results`로 질문 4개를 골라 구성합니다. 질문 탭을 누르면 ① 판결 스탬프(**합의됨 / 모델별 분열 / 핵심 출처 집중**)와 근거 2줄, ② AI 6곳이 각각 무엇을 1순위로 꼽았는지 대질 요약, ③ AI별 **원문 답변 발췌 + 전문 보기**, **언급한 브랜드 칩**, **인용한 실제 출처 링크**(전부), ④ 이 질문의 답을 떠받친 출처 도메인 순위(인용 AI 수·건수·점유율·대표 URL), ⑤ 함께 언급된 브랜드가 표시됩니다. 원문 텍스트는 저장 시 변형하지 않았고 화면에서는 마크다운 기호만 정리합니다. 정적 모드에서 원문 백데이터가 없는 27개 카테고리에서는 수집된 15개 카테고리 링크를 안내합니다.
+   - **v5 — 내 브랜드 AI 성적표 이미지**: 브랜드명 · 카테고리 · 종합 순위와 AI 6곳 노출 수 · 가장 강한/약한 AI · 1위(또는 1순위 경쟁사) 대비 격차 · 측정 주 · `출처: GenRank.com` · GeoScope 워터마크를 담은 **1200×630 PNG 카드**를 HTML5 `<canvas>`로 바로 그려 미리보기하고 `성적표 이미지 저장 (PNG)`로 내려받습니다. `요약 링크·텍스트 복사`는 같은 수치와 `#/c/{key}?tab=brand&brand={slug}` 링크를 클립보드에 복사합니다(외부 라이브러리 없음 · 오프라인 동작).
+   - **v5 — 실전 액션팩(브랜드 공략)**: `실전 액션팩 생성` 버튼을 누르면 내 브랜드 vs 경쟁사 비교표 · 제목 후보 3개 · 체크리스트 · 경쟁사 인용 출처를 담은 콘텐츠 초안과 원페이지 리포트를 만듭니다.
+6. **v5 — 실전 액션팩 (`요약 · 처방` 탭·`내 브랜드 찾기` 탭 공통)** — `실전 액션팩 생성`을 누르면 GenRank.com 실제 수치(인용 도메인 TOP 3 · 실제 인용 URL 제목 패턴 · 경쟁사 비교 구도 · 가장 약한 AI)만으로 **① 공략 매체용 비교 콘텐츠 초안(Markdown 복사 / `.md` 다운로드)**과 **② 임원·팀장 보고용 원페이지 리포트(`인쇄 / PDF 저장`, `@media print` 전용 레이아웃 · A4 1장)**를 화면에서 바로 만듭니다. 초안에는 “GenRank.com 실제 인용 데이터를 바탕으로 GeoScope가 구성한 참고 초안”이라는 면책 문구를 화면·Markdown·리포트 모두에 표시합니다.
+7. **v5 — `한국 vs 글로벌 AI 갭` (`요약 · 처방` 탭 섹션)** — GenRank.com API v2 `language=en`(북미·글로벌 인덱스)으로 같은 카테고리 key의 영어 랭킹·매트릭스를 함께 저장한 14개 카테고리에서 **한국 AI 6곳이 뽑은 TOP 5 ↔ 글로벌(영어) AI 6곳이 뽑은 TOP 5**를 나란히 비교합니다. 한국 1위의 글로벌 순위, 글로벌 1위의 한국 순위(“글로벌에선 1위인데 한국 AI에선 N위”), 한국 브랜드의 글로벌 TOP 20 진입 여부, 양쪽에 함께 오른 브랜드와 언급률, AI 모델 구성 차이(공통 4 · 글로벌만 2 · 한국만 2)를 보여주고, 두 지수의 측정 주·방법론 버전이 다르면 안내 문구를 표시합니다. 실시간 API 모드에서는 `language=ko`와 `language=en`을 같은 프록시로 동시에 조회해 어느 카테고리든 이 섹션이 열립니다.
+8. **탭 5 — `원문 백데이터`** — 42개 정밀 진단 카테고리 중 15개 카테고리 · 질문 60개에 대해 GenRank.com API v2 `/questions/{slug}/results`의 **AI 6곳 원문 답변을 대질**합니다. 실시간 API 모드에서는 15개 카테고리 제한 없이 어느 카테고리든 `/categories/{key}/questions` → `/questions/results`(벌크) → 누락분 `/questions/{slug}/results`로 질문 4개를 골라 구성합니다. 질문 탭을 누르면 ① 판결 스탬프(**합의됨 / 모델별 분열 / 핵심 출처 집중**)와 근거 2줄, ② AI 6곳이 각각 무엇을 1순위로 꼽았는지 대질 요약, ③ AI별 **원문 답변 발췌 + 전문 보기**, **언급한 브랜드 칩**, **인용한 실제 출처 링크**(전부), ④ 이 질문의 답을 떠받친 출처 도메인 순위(인용 AI 수·건수·점유율·대표 URL), ⑤ 함께 언급된 브랜드가 표시됩니다. 원문 텍스트는 저장 시 변형하지 않았고 화면에서는 마크다운 기호만 정리합니다. 정적 모드에서 원문 백데이터가 없는 27개 카테고리에서는 수집된 15개 카테고리 링크를 안내합니다.
 
 모든 화면 헤더·히어로·푸터와 각 분석 카드에 **측정 주(`week_start`)** 와 **`출처: GenRank.com`** 링크를 표시하고, 긴 산출 기준·면책 문구는 페이지 맨 아래 `산출 기준 · 데이터 안내` 접이식 하나로 모았습니다.
 
@@ -100,6 +104,9 @@ GenRank.com 주간 순위는 일주일에 한 번 바뀌므로, **기본은 주�
 - **원문 질문 동기화 스크립트**: `scripts/sync_questions.py`
   - 호출: 15개 카테고리 × `/categories/{key}/questions?language=ko&limit=50` (15회) + 상위 활성 질문 4개씩 모아 `/questions/results?slugs=...` 벌크 조회 (20개씩 3회) = **18회 호출**. `--rebuild-index`는 API 호출 없이 `stats`·`verdict`와 `questions_index.json`만 재계산합니다.
   - 이미 같은 측정 주 스냅샷이 있으면 건너뛰고(재개 가능), `--force`로 재수집합니다.
+- **글로벌(영어) 비교 동기화 스크립트 (v5)**: `scripts/sync_global.py`
+  - 호출: 한국어·영어 인덱스에 같은 key로 존재하는 핵심 카테고리 **14개 × (`/rankings?language=en&limit=20` + `/matrix?language=en&limit=20`) = 28회 호출**만 사용합니다(20~30회 예산 이내). 결과는 `public/data/global/{key}.json`과 `public/data/global_index.json`에 저장합니다.
+  - 영어 인덱스 응답의 `meta.language=en`·6개 AI 서피스·20개 랭킹을 확인하고 다르면 실패시킵니다. `--only key1,key2`로 일부만 수집할 수 있고, 키는 환경변수로만 읽습니다.
 - **자동 갱신·배포**: `.github/workflows/sync.yml`
   - 매주 월요일 09:30 KST(00:30 UTC) + 화요일 같은 시각 재시도, `workflow_dispatch` 수동 실행
   - `secrets.GENRANK_API_KEY`로 동기화(`sync_genrank.py` → `sync_questions.py`) → `validate_data.py` → `npm ci && npm run build` → `validate_site.mjs` → `public/data` 커밋(`[skip ci]`) → GitHub Pages 배포(`actions/deploy-pages`)
@@ -117,6 +124,8 @@ GenRank.com 주간 순위는 일주일에 한 번 바뀌므로, **기본은 주�
 | `categories/{key}.json` | 카테고리별 스냅샷 42개. `documents.{rankings,matrix,citations,history,graph}`는 **GenRank.com API v2 응답 원문 그대로**(변형 없음) + 출처 URL·동기화 시각 |
 | `questions_index.json` | 원문 백데이터 인덱스 — 15개 카테고리 × 질문 4개(판결·1순위 집계·인용 도메인·언급 브랜드)와 홈 하이라이트 3건(의견 갈림 (기회) · 핵심 출처 · 답변 이변) |
 | `questions/{key}.json` | 카테고리별 원문 답변 스냅샷 15개. `responses[].{response_text,entities,citations}`는 `/questions/results` 응답 원문(용량이 큰 `cells_4w`만 제외)이고, `verdict`·`stats`는 GeoScope가 원문으로 계산한 값 |
+| `global_index.json` | v5 글로벌(영어) 비교 인덱스 — 수집한 14개 카테고리의 한국어/영어 이름, 영어 측정 주·방법론, 글로벌 TOP 5 요약, 파일 경로 |
+| `global/{key}.json` | v5 카테고리별 영어(`language=en`) 스냅샷 14개. `documents.{rankings,matrix}`는 GenRank.com API v2 `language=en` 응답 원문 그대로 + 출처 URL·동기화 시각 |
 
 ### 4.4 지표 정의(원시 수치와 GeoScope 계산 구분)
 
@@ -130,6 +139,7 @@ GenRank.com 주간 순위는 일주일에 한 번 바뀌므로, **기본은 주�
   - 판결: 합의됨(6곳 중 4곳 이상 같은 1순위 브랜드, 1순위 브랜드 2종 이하) / 핵심 출처 집중(한 도메인을 4곳 이상 인용, 또는 3곳 이상·점유율 40% 이상) / 나머지 모델별 분열
   - 결론·오늘 할 일·브랜드 비교 문구 = 위 수치·유형 비중·AI별 1순위 도메인·동시 언급·주간 상승폭을 규칙으로 조합(GenRank.com 공식 의견 아님을 화면에 표기)
 - **순위 정합성**: `/matrix` 행의 `rank`가 같은 주 `/rankings`와 1~2계단 다르게 오는 API 사례(동점 처리, 예: `products-food-beer` 16~18위)가 있어, 화면의 순위 표시·정렬은 그 주 `/rankings` 순위를 기준으로 하고 `scripts/validate_data.py`가 차이를 경고로 기록합니다.
+- **v5 파생 계산**: 실전 액션팩의 제목 패턴 통계(평균 제목 길이·숫자/괄호/비교 표현 개수)·제목 후보·체크리스트 문구, 성적표 카드의 격차(%p), 한국 vs 글로벌 브랜드 대조는 모두 위 GenRank.com 원문 수치로 GeoScope가 계산한 참고 값입니다. 글로벌(영어) 인덱스는 한국어 인덱스와 측정 주·방법론 버전이 다를 수 있어(예: 한국어 2026-12-20·v7.2 / 영어 2026-11-29·v5.1) 화면에 두 측정 주를 각각 표시합니다. 브랜드 대조는 한영 별칭표와 이름 토큰 규칙(모델 번호·제품 라인 불일치 제외)으로 맞춘 GeoScope 자체 계산이며 GenRank.com의 공식 동일 브랜드 판정이 아닙니다 — 같은 브랜드의 다른 상품이 한 쌍으로 짝지어질 수 있습니다.
 
 ## 5. 로컬 실행·검증·배포
 
@@ -144,6 +154,7 @@ read -rs GENRANK_API_KEY && export GENRANK_API_KEY   # 키를 화면·히스토�
 # (Windows PowerShell: $env:GENRANK_API_KEY=Read-Host "GenRank API key")
 python3 scripts/sync_genrank.py             # 재개 가능, --force 로 전 강제 재수집
 python3 scripts/sync_questions.py           # 15개 카테고리 원문 답변(질문 60개) 수집 (18회 호출)
+python3 scripts/sync_global.py              # (선택) 14개 카테고리 영어(글로벌) 랭킹·매트릭스 수집 (28회 호출)
 python3 scripts/validate_data.py            # 오프라인 정합성 검증
 
 # 3) 의존성 설치 & 개발 서버
@@ -159,6 +170,7 @@ npm run preview                             # http://localhost:4173
 # 5) E2E (dist/를 /genrank-contest/ 하위 경로로 서빙한 상태에서)
 node scripts/e2e_v2.mjs                     # 대시보드 회귀 + v4 카피·실시간 연결 UI
 node scripts/e2e_v3.mjs                     # 원문 백데이터 + 홈 기회 3건 + 실시간 API 모드(로컬 모의 프록시)
+node scripts/e2e_v5.mjs                     # v5 액션팩(복사·.md·인쇄 A4 1장) · 글로벌 갭 · 성적표 PNG · 실시간 language=en
 ```
 
 > 스냅샷이 이미 저장소에 들어 있으므로 **API 키 없이도** `npm ci && npm run build`만으로 모든 기능이 동작합니다.
@@ -177,20 +189,26 @@ node scripts/e2e_v3.mjs                     # 원문 백데이터 + 홈 기회 3
 
 ## 6. 사용한 AI 코딩 도구
 
-- **AI 코딩 도구: Pickle(니) AI 어시스턴트** — GenRank.com API v2 문서 분석·스키마 확인, 동기화 스크립트(`scripts/sync_genrank.py`·`scripts/sync_questions.py`), 데이터 검증 스크립트, React/Vite 웹앱 설계·구현·스타일링, 실시간 API 프록시(`worker/`·`api/`·`shared/`), README·GitHub Actions 워크플로 작성, 로컬 브라우저 자동 검증(Playwright)까지 전 과정을 AI 에이전트가 수행했습니다.
+- **AI 코딩 도구: Pickle(니) AI 어시스턴트** — GenRank.com API v2 문서 분석·스키마 확인, 동기화 스크립트(`scripts/sync_genrank.py`·`scripts/sync_questions.py`·`scripts/sync_global.py`), 데이터 검증 스크립트, React/Vite 웹앱 설계·구현·스타일링, 실시간 API 프록시(`worker/`·`api/`·`shared/`), v5 실전 액션팩·한국 vs 글로벌 AI 갭·성적표 canvas 카드, README·GitHub Actions 워크플로 작성, 로컬 브라우저 자동 검증(Playwright)까지 전 과정을 AI 에이전트가 수행했습니다.
 - 사용자(락, RAKWORKS STUDIO)가 제품 방향(“진단 + 처방” 결합, 기회 중심 프레이밍), 참가 등록, 최종 검토·배포 승인을 담당했습니다.
 - 프레임워크/라이브러리(React 18, Vite 5)는 오픈소스이며, 런타임에 별도의 AI 서비스 호출은 없습니다. 실시간 API 모드에서만 GenRank.com API v2를 프록시를 통해 호출합니다.
 
-## 7. 검증 결과 (2026-12-21 v4 라이브 API 프록시·프레이밍·커밋 위생 기준, 로컬)
+## 7. 검증 결과 (2026-12-21 v5 실전 액션팩·글로벌 갭·성적표 업그레이드 기준, 로컬)
 
-- `npm run build` — Vite 5 프로덕션 빌드 성공(`dist/index.html` + 상대경로 자산 + `dist/data/` 스냅샷)
-- `node scripts/test_proxy.mjs` — **37/37 통과**. 로컬 모의 업스트림으로 OPTIONS CORS, GET 외 405, 경로·쿼리 화이트리스트(순회·`//`·미허용 경로·미허용 쿼리 400), `Authorization: Bearer` 서버 키 주입·`X-GenRank-Api-Key` 우선·형식 오류 400·키 없음 500, `Cache-Control: public, s-maxage=3600`, 업스트림 404/429(`Retry-After`) 전달, `/questions/results`·`/questions/{slug}/results` 허용, Cloudflare Worker 어댑터(캐시 MISS→HIT, `/api/genrank/{path}` 경로, health), Vercel Edge 어댑터(health·차단·모델 응답)를 검증하고 응답·본문에 키가 새지 않음을 확인
-- `python3 scripts/validate_data.py` — 스냅샷 구조·정합성 검사 통과(42개 카테고리 × 5문서, 622개 인덱스, 1,955개 브랜드, 질문 60개 × 응답 6곳 × 인용 1,740건)
-- `node scripts/validate_site.mjs` — 상대경로·스냅샷·카운트·질문 스냅샷 15/15·시크릿 스캔 101개 파일·프록시 모듈 4종 존재/마커(`shared/genrank-proxy.js`·`worker/index.js`·`worker/wrangler.toml`·`api/genrank.js`)·번들 내 실시간 API 문자열·공격적/구식 카피 미포함 통과
-- `node scripts/e2e_v2.mjs` (Playwright Chromium, `dist/`를 GitHub Pages 하위경로 `/genrank-contest/`로 서빙) — **129/129 통과**. 기존 v2 회귀 없음 + 새 히어로 카피·`출처 쏠림 (소수 출처 집중 여부)`·`이 출처를 인용합니다`·헤더 실시간 연결 버튼/드로어(정적 모드) 검증. 콘솔 에러(실제) 0건·페이지 에러 0건(예상 404: 미리보기·없는 경로 3건만 발생)
-- `node scripts/e2e_v3.mjs` — **172/172 통과**. v3 원문 백데이터·기회 3건 라벨(`의견 갈림 (기회)`·`핵심 출처`·`답변 이변`)·새 판결 라벨(`핵심 출처 집중`) 검증 + **v4 실시간 모드**: 로컬 모의 프록시(`?health=1` → 설정 드로어에 URL 입력 → 연결) 후 42개 밖 카테고리 `치과(services-health-dental)`가 전체 대시보드로 열림, 5문서 실시간 호출·요청 값이 정적 스냅샷 계산과 일치, 원문 백데이터 4질문이 벌크 `/questions/results` + 누락분 `/questions/{slug}/results` 보완 호출로 구성되어 판결·인용·브랜드 칩이 원문과 일치, `스냅샷으로 되돌리기` 후 정적 대시보드 정상, 방문자 본인 API 키가 헤더로 전달되고 “이 브라우저에 저장” 미체크 시 localStorage에 남지 않음 확인. 1280×900 · 375×812에서 **가로 넘침 0px**(실시간 드로어 포함), **콘솔·페이지·HTTP 에러 0건**
-- 새 스크린샷: `raw/screenshots/v4-home-desktop.png`, `raw/screenshots/v4-rx-desktop.png`, `raw/screenshots/v4-live-summary-desktop.png`, `raw/screenshots/v4-live-backdata-desktop.png`, `raw/screenshots/v4-live-drawer-mobile.png` (기존 v2/v3 스크린샷도 갱신)
-- 커밋 위생: `.gitignore`가 `raw/`(옛 `raw/legacy-ui/` 백업 포함), `node_modules/`, `dist/`, `.env*`, `.tools/`를 제외합니다. `.env` 파일 없음, 하드코딩된 키 없음(시크릿 스캔 통과). GitHub 생성·푸시·공개·GenRank.com 제출은 여전히 수행하지 않았습니다(로컬 작업만).
+- `npm run build` — Vite 5 프로덕션 빌드 성공(`dist/index.html` + 상대경로 자산 + `dist/data/` 스냅샷, `dist/data/global/` 포함)
+- `node scripts/test_proxy.mjs` — **37/37 통과**. 로컬 모의 업스트림으로 OPTIONS CORS, GET 외 405, 경로·쿼리 화이트리스트(`language=ko|en` 포함), `Authorization: Bearer` 서버 키 주입·`X-GenRank-Api-Key` 우선·형식 오류 400·키 없음 500, `Cache-Control: public, s-maxage=3600`, 업스트림 404/429(`Retry-After`) 전달, `/questions/results`·`/questions/{slug}/results` 허용, Cloudflare Worker 어댑터(캐시 MISS→HIT, `/api/genrank/{path}` 경로, health), Vercel Edge 어댑터(health·차단·모델 응답)를 검증하고 응답·본문에 키가 새지 않음을 확인
+- `python3 scripts/validate_data.py` — 스냅샷 구조·정합성 검사 통과(42개 카테고리 × 5문서, 622개 인덱스, 1,955개 브랜드, 질문 60개 × 응답 6곳 × 인용 1,740건 + **v5 글로벌 14개 카테고리**: `language=en`·20랭킹·6 AI 매트릭스·`global_index.json` TOP 5 일치)
+- `node scripts/validate_site.mjs` — 상대경로·스냅샷·카운트·질문 스냅샷 15/15·**글로벌 스냅샷 14/14**·시크릿 스캔 125개 파일·프록시 모듈 4종 존재/마커·번들 내 v5 문자열(`실전 액션팩`·`한국 vs 글로벌 AI 갭`·`성적표 이미지 저장 (PNG)` 등)·공격적/구식 카피 미포함 통과
+- `node scripts/e2e_v2.mjs` — **129/129 통과**. 기존 v2 회귀 없음(콘솔 에러(실제) 0건·페이지 에러 0건, 예상 404 3건만 발생), 1280×900 · 375×812 가로 넘침 0px
+- `node scripts/e2e_v3.mjs` — **172/172 통과**. 원문 백데이터·홈 기회 3건·v4 실시간 모드(모의 프록시·`치과` 비수집 카테고리 대시보드·원문 답변·본인 키 미저장) 회귀 없음, 콘솔·페이지·HTTP 에러 0건
+- `node scripts/e2e_v5.mjs` — **85/85 통과** (콘솔·페이지·HTTP 에러 0건):
+  - **한국 vs 글로벌 AI 갭**: 비수집 카테고리(뷰티) 안내 + 14개 링크, 수집 카테고리(여행 예약)에서 한국/글로벌 TOP 5·점수·언급률·순위 배지가 각 스냅샷 JSON과 일치, “한국 측정 주 2026-12-20 / 글로벌 측정 주 2026-11-29” 병기와 측정 주 차이 안내, 글로벌 1위 `Google Flights` → 한국 9위 카드, 한국 브랜드 5곳 중 0곳 진입 카드, 공통 브랜드 3쌍 표(스카이스캐너 2↔3, 부킹닷컴 6↔2, Google Flights 9↔1) 값 일치, AI 모델 구성(공통 4·글로벌만 2·한국만 2), 신용카드(공통 0쌍 안내)
+  - **실전 액션팩**: 요약 탭(카테고리 공략)·브랜드 탭(2위 신한카드 Deep Oil vs 1위 신한카드 Mr.Life)에서 생성 → 면책 문구·인용 도메인 TOP 3·실제 인용 URL 제목 패턴·제목 후보 3개·6 AI 비교표·체크리스트 5+·금지 문체 없음 확인, Markdown 복사=클립보드 일치, `.md` 다운로드 파일명·내용 일치, 원페이지 리포트 KPI 4·출처 3행·제목 3·체크리스트, 인쇄 버튼 → `window.print()` 1회 · `@media print`에서 헤더·푸터·탭·본문·Markdown 숨김 · **A4 PDF 정확히 1장**
+  - **내 브랜드 AI 성적표**: canvas 1200×630 실제 픽셀 렌더링, 요약 텍스트(순위·AI 노출 수·가장 강한/약한 AI·1위(또는 1순위 경쟁사) 대비 격차·측정 주·`출처: GenRank.com`·링크)가 스냅샷 계산과 일치, 복사=클립보드 일치, PNG 다운로드 파일명·PNG 시그니처·**1200×630**·용량 확인, 1위 브랜드는 “1순위 경쟁사 대비” 라벨
+  - **모바일 375×812**: 글로벌 갭·액션팩·성적표 패널 가로 넘침 0px, 성적표 미리보기 축소 표시 및 PNG 다운로드·복사 정상 동작
+  - **실시간 프록시 모드**: 모의 프록시로 `language=ko` 대시보드와 `language=en` 랭킹·매트릭스를 동시 호출해 정적 비수집 카테고리에서도 갭 섹션 표시, 영어 응답이 아닌 응답은 버리고 안내 문구 표시
+- 새 스크린샷: `raw/screenshots/v5-actionpack-desktop.png`, `raw/screenshots/v5-global-desktop.png`, `raw/screenshots/v5-scorecard-desktop.png`, `raw/screenshots/v5-actionpack-mobile.png`, `raw/screenshots/v5-global-mobile.png`, `raw/screenshots/v5-scorecard-mobile.png`, 인쇄 PDF `raw/screenshots/v5-report-print.pdf`, PNG 내보내기 `raw/screenshots/v5-scorecard-export.png`
+- 커밋 위생: `.gitignore`가 `raw/`·`node_modules/`·`dist/`·`.env*`를 제외합니다. `.env` 파일 없음, 하드코딩된 키 없음(시크릿 스캔 통과). GitHub 생성·푸시·공개·GenRank.com 제출은 여전히 수행하지 않았습니다(로컬 작업만).
 
 ## 8. 한계와 다음 단계
 
@@ -198,6 +216,8 @@ node scripts/e2e_v3.mjs                     # 원문 백데이터 + 홈 기회 3
 - 실시간 카테고리 페이지 한 번에 대시보드 5회 + 질문 목록 1회 + 결과 1~4회 호출이 발생합니다. GenRank.com 기본 키 한도(분 10~30·일 100~1,000) 안에서 소규모 심사에는 충분하지만, 대량 트래픽은 `s-maxage=3600` 캐시와 서버 키(프로젝트 키: 분 30·일 1,000·월 10,000)로 흡수해야 합니다.
 - `verdict`·`stats` 계산은 정적 동기화 스크립트(`scripts/sync_questions.py`)와 브라우저 실시간 빌더(`src/lib/genrankLive.js`)가 같은 규칙을 각각 구현합니다. 규칙을 바꿀 때는 두 곳을 함께 고쳐야 합니다.
 - 원문 백데이터 스냅샷은 15개 핵심 카테고리 × 질문 4개(총 60개)만 수집합니다. 실시간 모드에서는 이 제한이 사라집니다.
+- 글로벌(영어) 지수 스냅샷은 14개 카테고리의 랭킹·매트릭스만 수집합니다(인용·추이·그래프는 미수집, 28회 호출 예산). 영어 인덱스의 측정 주·방법론 버전이 한국어 인덱스보다 이전일 수 있어(현재 2026-11-29·v5.1) 화면에 두 측정 주를 각각 표시합니다. 브랜드 대조는 한영 별칭표·이름 토큰 규칙 기반 GeoScope 자체 계산이며 공식 동일 브랜드 판정이 아닙니다.
+- 실전 액션팩·성적표 카드의 제목 후보·체크리스트·카드 문구는 GenRank.com 원문 수치로 GeoScope가 규칙으로 구성한 참고 초안입니다. 브라우저 기본 인쇄 엔진에 따라 PDF 글꼴·여백이 조금 달라질 수 있습니다(Chromium 기준 A4 1장 검증).
 - 판결(합의됨 / 모델별 분열 / 핵심 출처 집중)은 GeoScope가 원문 응답의 1순위 브랜드와 인용 도메인 집계에 규칙을 적용해 계산한 값입니다. 같은 순위로 여러 브랜드를 꼽은 응답은 모두 1순위로 셉니다.
 - `/citations`가 도메인을 20개까지 반환하므로 출처 쏠림 지수·점유율은 “상위 20개 도메인 기준”이며 화면에 그대로 명시합니다.
 - `/history`는 상위 10위 밖 순위도 일부 포함하므로 그래프는 상위 10위 구간만 그리고 표에는 실제 값을 표시합니다(10위 밖은 `*`).
@@ -208,3 +228,4 @@ node scripts/e2e_v3.mjs                     # 원문 백데이터 + 홈 기회 3
 - 모든 순위·점수·언급·답변·출처 수치의 출처: **GenRank.com** (https://www.genrank.com/ko-kr) · API v2 (https://www.genrank.com/api/v2/docs.md) · 측정 주 `2026-12-20`(일요일 00:00 KST 시작 주간) · 방법론 v7.2
 - 이 프로젝트는 GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작(참가번호 0049)이며 GenRank.com과 별도로 운영되는 독립 서비스입니다. GenRank.com의 상표·데이터 이용 조건(출처 표시)에 따라 화면과 문서에 출처를 명시합니다.
 - 파생 지표와 GEO 처방 문구는 GenRank.com 원시 카운트로부터 GeoScope가 계산한 값이며 GenRank.com의 공식 의견이 아닙니다.
+- **글로벌(영어) 비교 데이터(v5)**: GenRank.com API v2 `language=en` (북미·글로벌 인덱스) · 측정 주 `2026-11-29` · 방법론 v5.1 · 14개 카테고리 랭킹·매트릭스 원문(한국어 인덱스와 측정 주·방법론 버전이 다를 수 있음) · 출처: GenRank.com

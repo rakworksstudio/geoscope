@@ -27,6 +27,13 @@ export const LIVE_ENDPOINT_PARAMS = {
   graph: { language: 'ko', nodes: '20', domains: '10' },
 };
 
+// v5 글로벌 비교: 같은 카테고리 key를 영어(북미·글로벌) 인덱스에서 동시에 조회합니다.
+// (GenRank.com API v2는 language=ko / language=en을 같은 경로에서 제공합니다.)
+export const LIVE_GLOBAL_PARAMS = {
+  rankings: { language: 'en', limit: '20' },
+  matrix: { language: 'en', limit: '20' },
+};
+
 const cpCompare = (a, b) => {
   const x = String(a ?? '');
   const y = String(b ?? '');
@@ -120,6 +127,67 @@ export async function fetchLiveCategory(fetchJson, key, resolveGroup) {
   }
   const group = resolveGroup ? await resolveGroup(key, rankings.category) : rankings.category?.name_ko;
   return buildLiveCategorySnapshot({ key, group, rankings, matrix, citations, history, graph });
+}
+
+// ---------------------------------------------------------------------------
+// v5: global (language=en) comparison document for the same category key
+// ---------------------------------------------------------------------------
+
+export function buildLiveGlobalDoc({ key, rankings, matrix }) {
+  const cat = rankings.category || matrix.category || {};
+  const apiBase = 'https://www.genrank.com/api/v2';
+  const enc = encodeURIComponent(key);
+  return {
+    key,
+    language: 'en',
+    name_ko: cat.name_ko || key,
+    name_en: cat.name_en || cat.name || key,
+    level: cat.level ?? null,
+    geo_mode: cat.geo_mode ?? null,
+    week_start: rankings.week_start || null,
+    previous_week: rankings.previous_week ?? null,
+    methodology_version: rankings.methodology_version ?? null,
+    matrix_window: matrix.window ?? null,
+    fetched_at: nowIsoSeconds(),
+    live: true,
+    source: {
+      name: 'GenRank.com',
+      language: 'en',
+      category_url: `https://www.genrank.com/en-us/c/${key}`,
+      endpoints: {
+        rankings: `${apiBase}/categories/${enc}/rankings?language=en&limit=20`,
+        matrix: `${apiBase}/categories/${enc}/matrix?language=en&limit=20`,
+      },
+    },
+    documents: { rankings, matrix },
+  };
+}
+
+/**
+ * Fetch the English (global) rankings + matrix for one category live, so the
+ * "한국 vs 글로벌 AI 갭" panel works in live proxy mode for any category.
+ * Throws BAD_LIVE_RESPONSE if the upstream answer is not for the English index.
+ */
+export async function fetchLiveGlobal(fetchJson, key) {
+  const enc = encodeURIComponent(key);
+  const [rankings, matrix] = await Promise.all([
+    fetchJson(`/categories/${enc}/rankings`, LIVE_GLOBAL_PARAMS.rankings),
+    fetchJson(`/categories/${enc}/matrix`, LIVE_GLOBAL_PARAMS.matrix),
+  ]);
+  const lang = rankings?.meta?.language;
+  if (!rankings || !Array.isArray(rankings.rankings) || lang !== 'en') {
+    const err = new Error('GenRank.com 글로벌(영어) 순위 응답 형식이 예상과 다릅니다.');
+    err.status = 502;
+    err.code = 'BAD_LIVE_RESPONSE';
+    throw err;
+  }
+  if (!matrix || !Array.isArray(matrix.rows) || !Array.isArray(matrix.surfaces)) {
+    const err = new Error('GenRank.com 글로벌(영어) 매트릭스 응답 형식이 예상과 다릅니다.');
+    err.status = 502;
+    err.code = 'BAD_LIVE_RESPONSE';
+    throw err;
+  }
+  return buildLiveGlobalDoc({ key, rankings, matrix });
 }
 
 // ---------------------------------------------------------------------------

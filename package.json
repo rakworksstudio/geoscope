@@ -14,7 +14,9 @@
     "validate:data": "python3 scripts/validate_data.py",
     "test:proxy": "node scripts/test_proxy.mjs",
     "e2e": "node scripts/e2e_v2.mjs",
-    "e2e:v3": "node scripts/e2e_v3.mjs"
+    "e2e:v3": "node scripts/e2e_v3.mjs",
+    "sync:global": "python3 scripts/sync_global.py",
+    "e2e:v5": "node scripts/e2e_v5.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

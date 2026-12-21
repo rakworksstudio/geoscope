@@ -35,6 +35,9 @@ export const MODEL_KO = {
   'google/gemini-3.5-flash-lite': 'Gemini 3.5 Flash-Lite',
   'serpapi/google-ai-overview': '구글 AI 개요',
   'serpapi/naver-ai-mode': '네이버 AI탭',
+  // 영어(글로벌) 인덱스에만 있는 AI 모델 (v5 글로벌 비교용)
+  'serpapi/google-ai-mode': 'Google AI Mode',
+  'serpapi/bing-copilot': 'Microsoft Copilot',
 };
 
 export const MODEL_SHORT = {
@@ -44,6 +47,8 @@ export const MODEL_SHORT = {
   'google/gemini-3.5-flash-lite': 'Gemini',
   'serpapi/google-ai-overview': '구글 AI 개요',
   'serpapi/naver-ai-mode': '네이버 AI탭',
+  'serpapi/google-ai-mode': 'Google AI 모드',
+  'serpapi/bing-copilot': 'Copilot',
 };
 
 export const MODEL_PROVIDER_KO = {

@@ -13,7 +13,7 @@
 // a domain root and under a GitHub Pages project path.
 
 import { getLiveSnapshot, liveFetchJson } from './live.js';
-import { fetchLiveCategory, fetchLiveQuestionsDoc } from './genrankLive.js';
+import { fetchLiveCategory, fetchLiveQuestionsDoc, fetchLiveGlobal } from './genrankLive.js';
 
 const cache = new Map(); // epoch-aware dynamic loaders
 const staticCache = new Map(); // static snapshot files (shared across epochs)
@@ -202,6 +202,32 @@ export const loadQuestions = (key) =>
       }
     }
     return fetchStaticJson(`questions/${encodeURIComponent(key)}.json`);
+  });
+
+// ---- v5: global (language=en) comparison ----
+// global_index.json lists the categories whose English-index snapshot is bundled in
+// public/data/global/. Static mode only loads a global file that is listed there, so
+// categories without a global snapshot never trigger a 404 request.
+export const loadGlobalIndex = () =>
+  loadCached(`global_index:${epoch()}`, () => fetchStaticJson('global_index.json'));
+
+export const loadGlobal = (key) =>
+  loadCached(`global:${epoch()}:${key}`, async () => {
+    if (isLive()) {
+      try {
+        return await fetchLiveGlobal(liveFetchJson, key);
+      } catch {
+        // live en index unavailable for this key: keep the dashboard usable without the gap panel
+        return null;
+      }
+    }
+    try {
+      const idx = await fetchStaticJson('global_index.json');
+      if (!(idx?.categories || []).some((c) => c.key === key)) return null;
+      return await fetchStaticJson(`global/${encodeURIComponent(key)}.json`);
+    } catch {
+      return null;
+    }
   });
 
 // ---- helpers kept from v2 ----

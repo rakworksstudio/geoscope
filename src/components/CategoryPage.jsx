@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { loadCategory, loadIndex, loadSources, loadQuestionsIndex, loadQuestions } from '../lib/data.js';
+import { loadCategory, loadIndex, loadSources, loadQuestionsIndex, loadQuestions, loadGlobal, loadGlobalIndex } from '../lib/data.js';
 import { useAsync, categoryHash } from '../lib/hooks.js';
 import { useLiveSnapshot } from '../lib/live.js';
 import {
@@ -10,6 +10,7 @@ import {
   graphAnalytics,
   findBrand,
 } from '../lib/metrics.js';
+import { buildGlobalGap } from '../lib/globalCompare.js';
 import { fmtInt } from '../lib/format.js';
 import { LoadingPanel, ErrorBox, SourceBadge } from './common.jsx';
 import CategoryPreview from './CategoryPreview.jsx';
@@ -44,6 +45,11 @@ export default function CategoryPage({ route, go, meta }) {
   const hasBackdata = liveMode || !!qIndex?.categories?.some((c) => c.key === key);
   const qState = useAsync(() => (hasBackdata ? loadQuestions(key) : Promise.resolve(null)), [key, hasBackdata]);
   const qdoc = hasBackdata && qState.status === 'success' ? qState.data : null;
+  // v5: global (language=en) index for the "한국 vs 글로벌 AI 갭" panel.
+  // Static mode only fetches a global file listed in global_index.json (no 404s);
+  // live mode fetches language=en rankings + matrix through the proxy for any category.
+  const globalIndexState = useAsync(() => loadGlobalIndex(), []);
+  const globalDocState = useAsync(() => loadGlobal(key), [key, liveMode]);
 
   const [questionSlug, setQuestionSlug] = useState(route.question || null);
   useEffect(() => {
@@ -53,6 +59,8 @@ export default function CategoryPage({ route, go, meta }) {
   const snap = snapState.status === 'success' ? snapState.data : null;
   const indexDoc = indexState.status === 'success' ? indexState.data : null;
   const sourcesDoc = sourcesState.status === 'success' ? sourcesState.data : null;
+  const globalIndex = globalIndexState.status === 'success' ? globalIndexState.data : null;
+  const globalDoc = globalDocState.status === 'success' ? globalDocState.data : null;
 
   const analytics = useMemo(() => {
     if (!snap) return null;
@@ -70,6 +78,8 @@ export default function CategoryPage({ route, go, meta }) {
     if (!snap || !analytics) return null;
     return findBrand({ snap, ...analytics }, brandSlug);
   }, [snap, analytics, brandSlug]);
+
+  const globalGap = useMemo(() => (snap && globalDoc ? buildGlobalGap(snap, globalDoc) : null), [snap, globalDoc]);
 
   const categoryUrl = snap?.source?.category_url || `https://www.genrank.com/ko-kr/c/${encodeURIComponent(key)}`;
 
@@ -266,7 +276,16 @@ export default function CategoryPage({ route, go, meta }) {
         </nav>
 
         {tab === 'summary' && (
-          <SummaryTab snap={snap} matrix={matrix} citations={citations} categoryUrl={categoryUrl} qdoc={qdoc} />
+          <SummaryTab
+            snap={snap}
+            matrix={matrix}
+            citations={citations}
+            categoryUrl={categoryUrl}
+            qdoc={qdoc}
+            globalGap={globalGap}
+            globalIndex={globalIndex}
+            liveMode={liveMode}
+          />
         )}
 
         {tab === 'matrix' && <MatrixTab snap={snap} matrix={matrix} onOpenBrand={selectAndOpen} categoryUrl={categoryUrl} />}
@@ -295,6 +314,7 @@ export default function CategoryPage({ route, go, meta }) {
             brandSlug={brandSlug}
             onSelectBrand={selectStay}
             categoryUrl={categoryUrl}
+            citations={citations}
           />
         )}
 
@@ -372,6 +392,9 @@ export default function CategoryPage({ route, go, meta }) {
               </li>
               <li>
                 ‘같이 호명되는 브랜드’ 그래프는 최근 4주{graph.window?.from_week ? `(${graph.window.from_week} ~ ${graph.window.to_week})` : ''} 같은 답변에서 함께 언급된 상위 {graph.nodes.length}개 브랜드이며, 최소 {graph.minAnswers ?? 2}건 이상만 연결합니다. 주간 순위 추이는 주간 에디션 {history.weeks.length}개 기준, 상위 {history.cutoff || 10}위 이내인 주만 선으로 연결하고(10위 밖은 *), 방법론 대버전이 바뀐 지점은 선을 끊었습니다.
+              </li>
+              <li>
+                <b>실전 액션팩</b>과 <b>내 브랜드 AI 성적표</b>의 모든 수치는 위 GenRank.com 원문 수치에서 계산했으며, 콘텐츠 초안·제목 후보·체크리스트·카드 문구는 GeoScope가 규칙으로 구성한 참고 초안입니다. <b>한국 vs 글로벌 AI 갭</b>의 글로벌(영어) 수치는 GenRank.com API v2 <code>language=en</code> 응답(측정 주 {globalGap?.enWeek || '별도'} · 방법론 v{globalGap?.enMethodology || '—'})을 그대로 사용하며, 한국어 인덱스와 측정 주·방법론 버전이 다를 수 있습니다. 브랜드 대조는 언어별 표기 차이를 한영 별칭표와 이름 토큰 규칙으로 맞춘 GeoScope 자체 계산입니다.
               </li>
               <li>
                 결론·오늘 할 일 문구와 브랜드 비교(경쟁사 대비 격차, 지금 먼저 공략할 출처 TOP 3)는 GenRank.com 원시 카운트와 위 계산에 GeoScope 규칙을 적용해 자동으로 만든 참고용 분석이며, GenRank.com의 공식 의견이 아닙니다.

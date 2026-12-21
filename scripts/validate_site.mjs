@@ -36,11 +36,14 @@ else {
   const css = read(path.join(DIST, 'assets', cssFile));
   ok.push(`bundle: ${jsFile} (${(js.length / 1024).toFixed(1)} kB), ${cssFile} (${(css.length / 1024).toFixed(1)} kB)`);
   if (/sourceMappingURL/.test(js) || /sourceMappingURL/.test(css)) warnings.push('unexpected source map reference');
-  for (const needle of ['GenRank.com', '측정 주', '출처', 'AI끼리 의견 일치', '출처 쏠림', '원문 백데이터', '이번 주 AI 답변에서 드러난 기회', '원문 답변 대질 카드', '실시간 API', '핵심 출처 집중', '의견 갈림 (기회)', 'X-GenRank-Api-Key', '/api/genrank', 'geoscope-genrank-proxy']) {
+  for (const needle of ['GenRank.com', '측정 주', '출처', 'AI끼리 의견 일치', '출처 쏠림', '원문 백데이터', '이번 주 AI 답변에서 드러난 기회', '원문 답변 대질 카드', '실시간 API', '핵심 출처 집중', '의견 갈림 (기회)', 'X-GenRank-Api-Key', '/api/genrank', 'geoscope-genrank-proxy', '실전 액션팩', '한국 vs 글로벌 AI 갭', '성적표 이미지 저장 (PNG)', '요약 링크·텍스트 복사', '언어별 표기 차이'] ) {
     if (!js.includes(needle)) errors.push(`bundle is missing expected string: ${needle}`);
   }
   for (const needle of ['.heat-cell', '.rx-card', '.live-chip', '.live-drawer']) {
     if (!css.includes(needle)) warnings.push(`css missing marker: ${needle}`);
+  }
+  for (const needle of ['.report-sheet', '.gg-cards', '.sc-canvas', '.ap-md']) {
+    if (!css.includes(needle)) warnings.push(`css missing v5 marker: ${needle}`);
   }
   // The snapshot week must come from data/*.json, never be hard-coded in the bundle.
   if (/2026-12-\d{2}/.test(js)) warnings.push('bundle contains a hard-coded 2026-12 week string');
@@ -186,6 +189,52 @@ if (!exists(qIndexPath)) {
     }
   } catch (e) {
     errors.push(`questions_index.json invalid: ${e.message}`);
+  }
+}
+
+// 2c) v5 global (language=en) comparison snapshot: global_index.json + global/{key}.json
+const giPath = path.join(dataDir, 'global_index.json');
+if (!exists(giPath)) {
+  errors.push('dist/data/global_index.json missing');
+} else {
+  try {
+    const gi = JSON.parse(read(giPath));
+    const cats = gi.categories || [];
+    if (gi.language !== 'en') errors.push('global_index: language != en');
+    if (gi.count !== cats.length) errors.push('global_index: count mismatch');
+    if (cats.length < 10 || cats.length > 15) errors.push(`global_index: expected 10~15 categories, got ${cats.length}`);
+    let gOk = 0;
+    for (const c of cats) {
+      const p = path.join(dataDir, 'global', `${c.key}.json`);
+      if (!exists(p)) {
+        errors.push(`global snapshot missing: global/${c.key}.json`);
+        continue;
+      }
+      const doc = JSON.parse(read(p));
+      const docs = doc.documents || {};
+      if (doc.language !== 'en' || docs.rankings?.meta?.language !== 'en') {
+        errors.push(`global/${c.key}: not an English-index (language=en) document`);
+        continue;
+      }
+      if (!Array.isArray(docs.rankings?.rankings) || docs.rankings.rankings.length !== 20) {
+        errors.push(`global/${c.key}: expected 20 rankings`);
+        continue;
+      }
+      if (!Array.isArray(docs.matrix?.surfaces) || docs.matrix.surfaces.length !== 6 || !Array.isArray(docs.matrix?.rows)) {
+        errors.push(`global/${c.key}: matrix missing 6 surfaces or rows`);
+        continue;
+      }
+      if (JSON.stringify((c.top5 || []).map((r) => r.name)) !== JSON.stringify(docs.rankings.rankings.slice(0, 5).map((r) => r.name))) {
+        errors.push(`global_index/${c.key}: top5 summary differs from global/${c.key}.json`);
+        continue;
+      }
+      gOk += 1;
+    }
+    if (gOk === cats.length) {
+      ok.push(`global snapshot: ${gOk}/${cats.length} categories (language=en, week ${gi.latest_week_start}, methodology v${gi.methodology_version}, 20 rankings + 6-AI matrix each)`);
+    }
+  } catch (e) {
+    errors.push(`global_index.json invalid: ${e.message}`);
   }
 }
 
