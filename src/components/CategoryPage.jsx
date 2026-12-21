@@ -4,7 +4,7 @@ import { useAsync, categoryHash } from '../lib/hooks.js';
 import { useLiveSnapshot } from '../lib/live.js';
 import { matrixAnalytics, citationsAnalytics, momentumAnalytics, historyAnalytics, graphAnalytics, findBrand } from '../lib/metrics.js';
 import { buildGlobalGap } from '../lib/globalCompare.js';
-import { fmtInt } from '../lib/format.js';
+import { fmtInt, safeHttpUrl } from '../lib/format.js';
 import { LoadingPanel, ErrorBox, SourceBadge } from './common.jsx';
 import CategoryPreview from './CategoryPreview.jsx';
 import DiagTab from './DiagTab.jsx';
@@ -69,7 +69,8 @@ export default function CategoryPage({ route, go, meta }) {
 
   const globalGap = useMemo(() => (snap && globalDoc ? buildGlobalGap(snap, globalDoc) : null), [snap, globalDoc]);
 
-  const categoryUrl = snap?.source?.category_url || `https://www.genrank.com/ko-kr/c/${encodeURIComponent(key)}`;
+  const categoryUrl =
+    safeHttpUrl(snap?.source?.category_url) || `https://www.genrank.com/ko-kr/c/${encodeURIComponent(key)}`;
 
   const goTab = (nextTab) => {
     go(categoryHash({ key, tab: nextTab, brand: route.brand || undefined }));

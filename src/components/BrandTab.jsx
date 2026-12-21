@@ -24,6 +24,47 @@ function safeFilePart(s) {
   return String(s || 'brand').replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 60);
 }
 
+function csvCell(v) {
+  const s = String(v ?? '');
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** 실무용 CSV: AI 6곳 언급률·경쟁사 격차·인용 출처 TOP 도메인을 엑셀/구글시트로 그대로 가져갈 수 있게. */
+function buildBrandCsv({ snap, brand, row, aiRows, benchName, benchDomains, insights, citations, matrix }) {
+  const lines = [];
+  const push = (...cells) => lines.push(cells.map(csvCell).join(','));
+  push('GeoScope 브랜드 리포트', '측정 주', snap.week_start, '출처', 'GenRank.com');
+  push('카테고리', snap.name_ko, '브랜드', brand.name, '순위', brand.rank ?? row.rank, '점수', fmtScore(brand.score));
+  push('종합 언급률', fmtPct(row.totalRate, 1), '언급/답변', `${fmtInt(row.total.mentions)}/${fmtInt(row.total.trials)}`, '언급 AI', `${row.mentionedModels}/${matrix.n}`);
+  push('비교 기준', benchName || '');
+  push('');
+  push('[AI 6곳별 언급률 · 경쟁사 대비 격차]');
+  push('AI', '언급률(%)', '언급/답변', benchName ? `${benchName} 언급률(%)` : '비교 언급률(%)', '격차(%p)');
+  aiRows.forEach((a) => {
+    push(
+      a.short,
+      (a.rate * 100).toFixed(1),
+      `${fmtInt(a.mentions)}/${fmtInt(a.trials)}`,
+      a.benchmarkRate != null ? (a.benchmarkRate * 100).toFixed(1) : '',
+      a.gap != null ? (a.gap * 100).toFixed(1) : '',
+    );
+  });
+  push('');
+  push('[경쟁사 인용 출처 TOP 도메인]');
+  push('순위', '도메인', '유형', '인용 응답 수', '점유율(%)', '응답 수');
+  const domLookup = new Map((citations?.domains || []).map((d) => [d.domain, d]));
+  benchDomains.forEach((d, i) => {
+    const dd = domLookup.get(d.domain);
+    push(i + 1, d.domain, typeLabel(d.type), fmtInt(d.answers), dd ? (dd.share * 100).toFixed(1) : '', dd ? fmtInt(dd.responses) : '');
+  });
+  push('참고', insights?.domainSource === 'competitor' && benchName ? `${benchName} 언급 답변에 인용된 사이트` : '이 카테고리 상위 인용 사이트');
+  push('');
+  push('[요약]');
+  push('가장 약한 AI', insights?.weakest?.short || '', insights?.weakest ? fmtPct(insights.weakest.rate, 1) : '');
+  push('가장 강한 AI', insights?.strongest?.short || '', insights?.strongest ? fmtPct(insights.strongest.rate, 1) : '');
+  return `\ufeff${lines.join('\r\n')}\r\n`;
+}
+
 /**
  * 내 브랜드 리포트 — brand picker + one complete report:
  * 종합 순위 · AI 6곳별 격차 바 · 가장 약한 AI · 경쟁사 인용 출처 TOP 3 ·
@@ -178,6 +219,13 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
     if (!summaryText) return;
     const ok = await copyText(summaryText);
     flash(ok ? '성적표 요약 텍스트와 링크를 복사했습니다.' : '복사하지 못했습니다. 미리보기 아래 요약 텍스트를 직접 선택해 주세요.');
+  };
+
+  const handleDownloadCsv = () => {
+    if (!row) return;
+    const csv = buildBrandCsv({ snap, brand, row, aiRows, benchName, benchDomains, insights, citations, matrix });
+    const res = downloadTextFile(`${safeFilePart(snap.key)}-${safeFilePart(brand.slug || brand.name)}-geoscope.csv`, csv, 'text/csv;charset=utf-8');
+    flash(`CSV를 내려받았습니다 (${res.filename}).`);
   };
 
   const exportToolbar = (
@@ -389,6 +437,9 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
                 <h3 className="panel-title">AI 6곳별 언급률 — {benchLabel ? `${benchLabel} 대비` : 'AI별 비교'}</h3>
                 <p className="panel-sub">막대 = {brand.name} · 회색 표식 = {benchName || '비교 기준'} · 오른쪽 숫자 = 차이(브랜드 − 경쟁)</p>
               </div>
+              <button type="button" className="btn small-btn brand-csv-btn" data-action="download-csv" onClick={handleDownloadCsv}>
+                CSV 내보내기
+              </button>
             </div>
             <div className="cmp-legend">
               <span>

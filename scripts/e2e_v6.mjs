@@ -32,7 +32,8 @@ import { cleanAnswer, excerptOf, categoryEvidence, verdictMeta, questionUrl } fr
 import { fmtPct, fmtPp, fmtInt } from '../src/lib/format.js';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PW_MODULE || '/workspace/.cache/tools/pw/node_modules/playwright');
+// Playwright 모듈은 PW_MODULE 환경변수로 지정합니다 (기본: 프로젝트의 playwright 패키지).
+const { chromium } = require(process.env.PW_MODULE || 'playwright');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'public/data');
@@ -976,6 +977,22 @@ const report = {};
   await page.waitForTimeout(150);
   check('brand: PNG 저장 피드백 표시', norm(await page.locator('[data-ap-feedback]').innerText()).includes('성적표 PNG를 저장했습니다'), await page.locator('[data-ap-feedback]').innerText());
 
+  // --- CSV export (실무용: AI 6곳 언급률·경쟁사 격차·인용 출처 TOP 도메인) ---
+  const [dlCsv] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="download-csv"]').click()]);
+  const csvText = fs.readFileSync(await dlCsv.path(), 'utf8');
+  const csvName = dlCsv.suggestedFilename();
+  const csvLines = csvText.replace(/^\ufeff/, '').split(/\r?\n/);
+  const csvOk =
+    csvName === `${CC}-${BRAND}-geoscope.csv` &&
+    /^\ufeff/.test(csvText) &&
+    csvText.includes('[AI 6곳별 언급률 · 경쟁사 대비 격차]') &&
+    ccBrandIns.aiRows.every((a) => csvText.includes(a.short) && csvText.includes((a.rate * 100).toFixed(1))) &&
+    ccBrandIns.benchmarkDomains.every((d) => csvText.includes(d.domain)) &&
+    csvText.includes('경쟁사 인용 출처 TOP 도메인');
+  check('brand: CSV 내보내기 (BOM·파일명·AI 6행·경쟁사 격차·출처 TOP 도메인)', csvOk && csvLines.length >= 14, JSON.stringify({ csvName, lines: csvLines.length, head: csvLines.slice(0, 3) }));
+  await page.waitForTimeout(150);
+  check('brand: CSV 저장 피드백 표시', norm(await page.locator('[data-ap-feedback]').innerText()).includes('CSV를 내려받았습니다'), await page.locator('[data-ap-feedback]').innerText());
+
   // --- print / PDF one page (접힌 보고서도 인쇄 시 자동 펼침) ---
   await apFold.locator('summary').click();
   await page.waitForTimeout(120);
@@ -1339,6 +1356,311 @@ function startMockProxy() {
   report.live = { requests: mock.log.length };
 }
 
+// =====================================================================
+// H. UX Scorecard — 정량적 편의 지표 (v6.4 compact + 2-tier inspector)
+// =====================================================================
+const ux = { desktop: {}, mobile: {}, clicks: {}, breakage: {} };
+{
+  const uxTop = ccA.citations.domains[0];
+  const uxActionDomain =
+    (String(ccInsights.prescription).match(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/i) || [])[0] || uxTop.domain;
+  const uxActionFirst = norm(String(ccInsights.prescription).split('. ')[0]);
+
+  // ---------- Desktop 1280×800 ----------
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
+    const page = await ctx.newPage();
+    attach(page);
+    await freshGoto(page, `${BASE}#/c/${CC}`, '[data-tab-panel="diag"]');
+    await page.waitForSelector('[data-flow-node="root"]');
+    await page.waitForFunction(() => document.querySelector('[data-flow-canvas]')?.dataset.flowMeasured === '1', null, { timeout: 5000 });
+    await page.waitForTimeout(350);
+
+    const dm = await page.evaluate(() => {
+      const sec = document.querySelector('[data-section="flow-pipeline"]');
+      const canvas = sec.querySelector('[data-flow-canvas]');
+      const detail = sec.querySelector('[data-flow-detail]');
+      const nodes = [...sec.querySelectorAll('[data-flow-node]')];
+      const rows = (el) =>
+        [...el.children].filter(
+          (c) =>
+            !c.classList.contains('flow-port') &&
+            !c.classList.contains('flow-node-bar') &&
+            getComputedStyle(c).display !== 'none' &&
+            c.getBoundingClientRect().height > 0,
+        ).length;
+      const heights = {};
+      nodes.forEach((n) => {
+        const k = n.dataset.flowNode.replace(/-\d+$/, '');
+        (heights[k] ||= []).push(Math.round(n.getBoundingClientRect().height * 10) / 10);
+      });
+      const rowCounts = Object.fromEntries(nodes.map((n) => [n.dataset.flowNode, rows(n)]));
+      const src0 = sec.querySelector('[data-flow-node="source-0"]');
+      const act = sec.querySelector('[data-flow-node="action"]');
+      const c = canvas.getBoundingClientRect();
+      return {
+        sectionH: Math.round(sec.getBoundingClientRect().height * 10) / 10,
+        canvasH: Math.round(canvas.getBoundingClientRect().height * 10) / 10,
+        detailH: Math.round(detail.getBoundingClientRect().height * 10) / 10,
+        heights,
+        rowCounts,
+        maxRows: Math.max(...Object.values(rowCounts)),
+        detailActive: detail.getAttribute('data-flow-active'),
+        detailText: detail.innerText,
+        src0Text: src0.innerText,
+        actText: act.innerText,
+        nodesInside: nodes.every((n) => {
+          const r = n.getBoundingClientRect();
+          return r.left >= c.left - 1 && r.right <= c.right + 1 && r.top >= c.top - 1 && r.bottom <= c.bottom + 1;
+        }),
+      };
+    });
+    ux.desktop = {
+      flowHeightPx: dm.sectionH,
+      canvasHeightPx: dm.canvasH,
+      inspectorDefaultPx: dm.detailH,
+      aiNodeHeightPx: Math.max(...dm.heights.ai),
+      sourceNodeHeightPx: Math.max(...dm.heights.source),
+      rootNodeHeightPx: Math.max(...dm.heights.root),
+      actionNodeHeightPx: Math.max(...dm.heights.action),
+      maxTextRows: dm.maxRows,
+      aiRows: dm.rowCounts['ai-0'],
+      sourceRows: dm.rowCounts['source-0'],
+    };
+    check(`UX: 데스크톱(1280×800) FlowPipeline 전체 높이 ≤ 540px (실측 ${dm.sectionH}px)`, dm.sectionH <= 540, `${dm.sectionH}px (canvas ${dm.canvasH}px)`);
+    check(
+      `UX: 데스크톱 노드 카드 컴팩트 (AI ${ux.desktop.aiNodeHeightPx}px · 출처 ${ux.desktop.sourceNodeHeightPx}px · 텍스트 최대 ${dm.maxRows}줄)`,
+      ux.desktop.aiNodeHeightPx <= 64 && ux.desktop.sourceNodeHeightPx <= 56 && ux.desktop.rootNodeHeightPx <= 90 && ux.desktop.actionNodeHeightPx <= 140 && dm.maxRows <= 4 && dm.rowCounts['ai-0'] === 3 && dm.rowCounts['source-0'] === 2 && dm.nodesInside,
+      JSON.stringify({ ...ux.desktop, inside: dm.nodesInside }),
+    );
+
+    // 0클릭: 공략 출처·액션 파악
+    const zeroClick =
+      dm.detailActive === 'none' &&
+      dm.src0Text.includes(uxTop.domain) &&
+      dm.src0Text.includes(fmtPct(uxTop.share, 1)) &&
+      dm.actText.includes(uxActionDomain) &&
+      dm.detailText.includes(uxActionFirst);
+    ux.clicks.insight = 0;
+    check('UX: 공략 출처·액션 파악 = 0클릭 (초기 렌더에 노드·핵심 처방 표시)', zeroClick, JSON.stringify({ detailActive: dm.detailActive, src: dm.src0Text.slice(0, 100), act: dm.actText.slice(0, 100), detail: dm.detailText.slice(0, 100) }));
+
+    // 도메인 nowrap (진단 화면 기준)
+    const domD = await domIntegrity(page);
+    ux.breakage.desktopDomViolations = domD.bad.length;
+    ux.breakage.desktopDomCount = domD.n;
+
+    // 1클릭: AI/출처 근거·원문 URL 인라인 인스펙터 (스크롤·페이지 이동 없이)
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-section="flow-pipeline"]');
+      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 12, behavior: 'instant' });
+    });
+    await page.waitForTimeout(200);
+    const beforeAi = await page.evaluate(() => ({ y: window.scrollY, hash: window.location.hash }));
+    await page.locator('[data-flow-node="ai-0"]').click();
+    await page.waitForTimeout(200);
+    const aiIns = await page.evaluate(() => {
+      const d = document.querySelector('[data-flow-detail]');
+      const r = d.getBoundingClientRect();
+      return {
+        active: d.getAttribute('data-flow-active'),
+        text: d.innerText,
+        duelLinks: d.querySelectorAll('a[href*="tab=duel"]').length,
+        urlLinks: d.querySelectorAll('a[href^="http"]').length,
+        top: Math.round(r.top),
+        bottom: Math.round(r.bottom),
+        vh: window.innerHeight,
+        y: window.scrollY,
+        hash: window.location.hash,
+      };
+    });
+    const aiEvidenceOk =
+      aiIns.active === 'ai-0' &&
+      aiIns.text.includes(ccA.matrix.perSurface[0].leader.name) &&
+      aiIns.duelLinks === 1 &&
+      aiIns.urlLinks >= 1 &&
+      aiIns.top >= 0 &&
+      aiIns.bottom <= aiIns.vh &&
+      aiIns.y === beforeAi.y &&
+      aiIns.hash === beforeAi.hash;
+    ux.clicks.evidence = 1;
+    check(
+      'UX: AI 근거·원문 = 1클릭 (인라인 인스펙터 즉시 노출, 스크롤·페이지 이동 0)',
+      aiEvidenceOk,
+      JSON.stringify({ active: aiIns.active, duel: aiIns.duelLinks, urls: aiIns.urlLinks, bottom: aiIns.bottom, vh: aiIns.vh, sameScroll: aiIns.y === beforeAi.y, sameHash: aiIns.hash === beforeAi.hash }),
+    );
+
+    await page.locator('[data-flow-node="source-0"]').click();
+    await page.waitForTimeout(200);
+    const srcIns = await page.evaluate(() => {
+      const d = document.querySelector('[data-flow-detail]');
+      const r = d.getBoundingClientRect();
+      return {
+        active: d.getAttribute('data-flow-active'),
+        text: d.innerText,
+        urlLinks: d.querySelectorAll('.fi-card-source a[href^="http"]').length,
+        chips: d.querySelectorAll('.fi-card-source .fi-chip').length,
+        bottom: Math.round(r.bottom),
+        vh: window.innerHeight,
+      };
+    });
+    const srcEvidenceOk =
+      srcIns.active === 'source-0' &&
+      srcIns.text.includes(uxTop.domain) &&
+      srcIns.text.includes(fmtPct(uxTop.share, 1)) &&
+      srcIns.chips >= 1 &&
+      srcIns.urlLinks >= 1 &&
+      srcIns.bottom <= srcIns.vh &&
+      srcIns.text.includes('공략 팁');
+    check(
+      'UX: 출처 근거·URL = 1클릭 (인용 AI 목록·점유율·대표 URL·공략 팁)',
+      srcEvidenceOk,
+      JSON.stringify({ active: srcIns.active, chips: srcIns.chips, urlLinks: srcIns.urlLinks, bottom: srcIns.bottom, vh: srcIns.vh }),
+    );
+
+    // 2클릭: 브랜드 성적표 PNG 저장 (진단 → 브랜드 리포트 탭 1 + PNG 저장 1)
+    await page.locator('.tab-btn[data-tab="brand"]').click();
+    await page.waitForSelector('[data-tab-panel="brand"] .brand-summary');
+    await page.waitForSelector('[data-scorecard-canvas]');
+    await page.waitForTimeout(300);
+    const [dlUx] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="download-scorecard"]').click()]);
+    const uxPng = fs.readFileSync(await dlUx.path());
+    const pngOk = uxPng[0] === 0x89 && uxPng.readUInt32BE(16) === 1200 && uxPng.readUInt32BE(20) === 630;
+    ux.clicks.pngSave = 2;
+    check('UX: 브랜드 성적표 PNG 저장 ≤ 2클릭 (탭 1 + 저장 1 = 실측 2클릭)', pngOk, `${uxPng.readUInt32BE(16)}x${uxPng.readUInt32BE(20)}`);
+    await ctx.close();
+  }
+
+  // ---------- Mobile 375×812 ----------
+  {
+    const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, acceptDownloads: true });
+    const page = await ctx.newPage();
+    attach(page);
+    await freshGoto(page, `${BASE}#/c/${CC}`, '[data-tab-panel="diag"]');
+    await page.waitForSelector('[data-flow-node="root"]');
+    await page.waitForFunction(() => document.querySelector('[data-flow-canvas]')?.dataset.flowMeasured === '1', null, { timeout: 5000 });
+    await page.waitForTimeout(400);
+
+    const mm = await page.evaluate(() => {
+      const sec = document.querySelector('[data-section="flow-pipeline"]');
+      const canvas = sec.querySelector('[data-flow-canvas]');
+      const nodes = [...sec.querySelectorAll('[data-flow-node]')];
+      const heights = {};
+      nodes.forEach((n) => {
+        const k = n.dataset.flowNode.replace(/-\d+$/, '');
+        (heights[k] ||= []).push(Math.round(n.getBoundingClientRect().height * 10) / 10);
+      });
+      const ai = [...sec.querySelectorAll('[data-flow-node^="ai-"]')].map((n) => {
+        const r = n.getBoundingClientRect();
+        return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width) };
+      });
+      const xs = [...new Set(ai.map((a) => a.x))].sort((a, b) => a - b);
+      const ys = [...new Set(ai.map((a) => a.y))].sort((a, b) => a - b);
+      return {
+        sectionH: Math.round(sec.getBoundingClientRect().height * 10) / 10,
+        canvasH: Math.round(canvas.getBoundingClientRect().height * 10) / 10,
+        layout: canvas.getAttribute('data-flow-layout'),
+        heights,
+        aiGrid: { cols: xs.length, rows: ys.length, widths: [...new Set(ai.map((a) => a.w))] },
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    ux.mobile = {
+      flowHeightPx: mm.sectionH,
+      canvasHeightPx: mm.canvasH,
+      aiNodeHeightPx: Math.max(...mm.heights.ai),
+      sourceNodeHeightPx: Math.max(...mm.heights.source),
+      rootNodeHeightPx: Math.max(...mm.heights.root),
+      actionNodeHeightPx: Math.max(...mm.heights.action),
+      aiGridCols: mm.aiGrid.cols,
+      aiGridRows: mm.aiGrid.rows,
+      overflowPx: mm.overflow,
+    };
+    check(`UX: 모바일(375×812) FlowPipeline 전체 높이 ≤ 720px (실측 ${mm.sectionH}px)`, mm.sectionH <= 720, `${mm.sectionH}px (canvas ${mm.canvasH}px)`);
+    check(
+      `UX: 모바일 AI 노드 2열×3행 (${mm.aiGrid.cols}열×${mm.aiGrid.rows}행 · 높이 ${ux.mobile.aiNodeHeightPx}px)`,
+      mm.aiGrid.cols === 2 && mm.aiGrid.rows === 3 && mm.aiGrid.widths.length === 1 && ux.mobile.aiNodeHeightPx <= 56,
+      JSON.stringify(mm.aiGrid),
+    );
+    check(
+      `UX: 모바일 노드 컴팩트 (출처 ${ux.mobile.sourceNodeHeightPx}px · 질문 ${ux.mobile.rootNodeHeightPx}px · 액션 ${ux.mobile.actionNodeHeightPx}px)`,
+      ux.mobile.sourceNodeHeightPx <= 48 && ux.mobile.rootNodeHeightPx <= 40 && ux.mobile.actionNodeHeightPx <= 46,
+      JSON.stringify(ux.mobile),
+    );
+
+    // 1클릭: 모바일 인라인 인스펙터 (스크롤 없이 한 화면 안)
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-section="flow-pipeline"]');
+      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 4, behavior: 'instant' });
+    });
+    await page.waitForTimeout(200);
+    const beforeM = await page.evaluate(() => ({ y: window.scrollY, hash: window.location.hash }));
+    await page.locator('[data-flow-node="ai-0"]').click();
+    await page.waitForTimeout(200);
+    const mAi = await page.evaluate(() => {
+      const sec = document.querySelector('[data-section="flow-pipeline"]');
+      const d = document.querySelector('[data-flow-detail]');
+      const r = d.getBoundingClientRect();
+      return {
+        active: d.getAttribute('data-flow-active'),
+        text: d.innerText,
+        top: Math.round(r.top),
+        bottom: Math.round(r.bottom),
+        secH: Math.round(sec.getBoundingClientRect().height),
+        vh: window.innerHeight,
+        y: window.scrollY,
+        hash: window.location.hash,
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    const mAiOk =
+      mAi.active === 'ai-0' &&
+      mAi.text.includes(ccA.matrix.perSurface[0].leader.name) &&
+      mAi.top >= 0 &&
+      mAi.bottom <= mAi.vh &&
+      mAi.secH <= 720 &&
+      mAi.y === beforeM.y &&
+      mAi.hash === beforeM.hash &&
+      mAi.overflow <= 0;
+    check(
+      `UX: 모바일 AI 근거 = 1클릭 (인스펙터 포함 전체 ${mAi.secH}px ≤ 720px · 스크롤 이동 0)`,
+      mAiOk,
+      JSON.stringify({ secH: mAi.secH, bottom: mAi.bottom, vh: mAi.vh, y: mAi.y, before: beforeM.y }),
+    );
+    await page.locator('[data-flow-node="source-0"]').click();
+    await page.waitForTimeout(200);
+    const mSrc = await page.evaluate(() => {
+      const sec = document.querySelector('[data-section="flow-pipeline"]');
+      const d = document.querySelector('[data-flow-detail]');
+      const r = d.getBoundingClientRect();
+      return {
+        active: d.getAttribute('data-flow-active'),
+        secH: Math.round(sec.getBoundingClientRect().height),
+        bottom: Math.round(r.bottom),
+        vh: window.innerHeight,
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        text: d.innerText,
+      };
+    });
+    check(
+      `UX: 모바일 출처 인스펙터 = 1클릭 (전체 ${mSrc.secH}px ≤ 720px · 가로 넘침 ${mSrc.overflow}px)`,
+      mSrc.active === 'source-0' && mSrc.secH <= 720 && mSrc.bottom <= mSrc.vh && mSrc.overflow <= 0 && mSrc.text.includes(uxTop.domain),
+      JSON.stringify({ secH: mSrc.secH, bottom: mSrc.bottom, vh: mSrc.vh, overflow: mSrc.overflow }),
+    );
+
+    const domM = await domIntegrity(page);
+    const ovM = await overflowInfo(page);
+    ux.breakage.mobileDomViolations = domM.bad.length;
+    ux.breakage.mobileOverflowPx = ovM.overflow;
+    check(
+      `UX: 도메인 nowrap 위반 0건 (데스크톱 ${ux.breakage.desktopDomCount}개·모바일 ${domM.n}개) · 모바일 가로 넘침 ${ovM.overflow}px`,
+      (ux.breakage.desktopDomViolations || 0) === 0 && domM.bad.length === 0 && ovM.overflow <= 0,
+      JSON.stringify({ desktopViolations: ux.breakage.desktopDomViolations, mobile: domM.bad, overflow: ovM.overflow }),
+    );
+    await ctx.close();
+  }
+}
+report.ux = ux;
+
 await browser.close();
 
 // ---------- global error hygiene ----------
@@ -1351,6 +1673,7 @@ console.log(`GeoScope v6 E2E: ${passed}/${results.length} checks passed, failure
 console.log(`console errors=${errors.console.length}, page errors=${errors.page.length}, http errors=${errors.http.length}`);
 for (const r of results.filter((x) => !x.ok)) console.log(`FAIL  ${r.name}  → ${r.detail}`);
 if (process.env.E2E_VERBOSE) for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}`);
-const summary = { total: results.length, passed, failures, consoleErrors: errors.console.length, pageErrors: errors.page.length, httpErrors: errors.http, checks: results };
+console.log(`UX Scorecard: desktop=${JSON.stringify(ux.desktop)} mobile=${JSON.stringify(ux.mobile)} clicks=${JSON.stringify(ux.clicks)} breakage=${JSON.stringify(ux.breakage)}`);
+const summary = { total: results.length, passed, failures, consoleErrors: errors.console.length, pageErrors: errors.page.length, httpErrors: errors.http, ux, checks: results };
 fs.writeFileSync(path.join(ROOT, 'raw', 'e2e-v6-report.json'), JSON.stringify(summary, null, 2));
 process.exit(failures ? 1 : 0);

@@ -13,7 +13,7 @@ export default function ScorecardPanel({ card, canvasRef, summaryText, toolbar =
         <div>
           <h3 className="panel-title">내 브랜드 AI 성적표 이미지</h3>
           <p className="panel-sub">
-            {SCORECARD_WIDTH}×{SCORECARD_HEIGHT} PNG 카드 · 브랜드명, 종합 순위, AI 노출, 가장 강한·약한 AI, 경쟁 대비 격차, 측정 주와 출처(GenRank.com)를 한 장에 담습니다.
+            {SCORECARD_WIDTH}×{SCORECARD_HEIGHT} PNG · 순위·AI 노출·최강/최약 AI·경쟁 격차·측정 주를 한 장에
           </p>
         </div>
       </div>

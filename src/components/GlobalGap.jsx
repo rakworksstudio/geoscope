@@ -65,7 +65,7 @@ export default function GlobalGap({ gap, globalIndex, categoryKey, liveMode }) {
         <div className="panel-head">
           <div>
             <h2 className="panel-title">한국 vs 글로벌 AI 갭</h2>
-            <p className="panel-sub">한국어 AI 6곳과 글로벌(영어) AI 6곳이 각각 뽑은 TOP 5 비교</p>
+            <p className="panel-sub">한국어 AI 6곳과 글로벌(영어) AI 6곳의 TOP 5 비교</p>
           </div>
         </div>
         <div className="gg-empty-box">
@@ -101,7 +101,7 @@ export default function GlobalGap({ gap, globalIndex, categoryKey, liveMode }) {
       <div className="panel-head">
         <div>
           <h2 className="panel-title">한국 vs 글로벌 AI 갭</h2>
-          <p className="panel-sub">한국어 AI {nKo}곳과 글로벌(영어) AI {nEn}곳이 각각 뽑은 TOP 5를 나란히 비교합니다</p>
+          <p className="panel-sub">한국어 AI {nKo}곳과 글로벌(영어) AI {nEn}곳의 TOP 5 비교</p>
         </div>
         <div className="gg-weeks">
           <span className="meta-chip" data-gg-week="ko">

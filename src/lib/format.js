@@ -62,8 +62,22 @@ export function fmtDateTime(iso) {
   }
 }
 
+/**
+ * 외부 URL 스킴 검증 — 데이터의 인용 URL은 http(s)만 허용하고 javascript:/data: 등은 차단합니다.
+ * (GenRank.com 응답이 신뢰 소스라도 렌더 경계에서 한 번 더 걸러 방어합니다.)
+ */
+export function safeHttpUrl(url) {
+  const s = String(url ?? '').trim();
+  if (!s) return '';
+  return /^https?:\/\//i.test(s) ? s : '';
+}
+
 export function externalUrl(domain) {
-  return `https://${domain}`;
+  const d = String(domain ?? '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/[/?#].*$/, '');
+  return /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(d) ? `https://${d}` : '#';
 }
 
 export function encodePathSegment(value) {

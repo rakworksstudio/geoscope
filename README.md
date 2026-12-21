@@ -25,13 +25,13 @@
 | GEO 마케팅 채널을 “블로그? 언론? 커뮤니티?” 중 찍어서 정한다 | **규칙 기반 GEO 처방 카드**(출처 유형 1순위, 교차 AI 커버리지 도메인, AI별 1순위 채널 차이, 쏠림 구간 전략, 실제 인용 URL, 동시 언급 경쟁사)가 근거 수치와 함께 무엇을 어디에 올릴지 제시합니다 |
 | 주간 순위 급등락을 매주 스프레드시트로 옮긴다 | **주간 급등락·신규 진입·최근 10주 순위 추이**(방법론 대버전 전환 구간에서 선 분리)를 자동으로 보여줍니다 |
 
-## 3. 핵심 흐름: 3탭으로 정리한 진단 → 원문 대질 → 내 브랜드 리포트 (v6.1)
+## 3. 핵심 흐름: 3탭으로 정리한 진단 → 원문 대질 → 내 브랜드 리포트 (v6.4)
 
 0. **이번 주 AI 답변에서 드러난 기회 3건 (홈 히어로 바로 아래)** — 실제 질문 60개의 원문 답변에서 자동으로 고른 **의견 갈림 (기회)**(AI 6곳의 1순위 브랜드가 가장 갈린 질문) · **핵심 출처**(한 도메인이 가장 많은 AI에 인용된 질문) · **답변 이변**(카테고리 주간 1위 브랜드가 그 질문 답변에서 0곳~소수에게만 언급된 질문) 카드를 누르면 해당 질문의 `AI 원문 대질` 탭이 바로 열립니다.
 1. **카테고리·브랜드 선택** — GenRank.com 한국어 인덱스 **622개 카테고리** 전체를 검색·둘러보기 할 수 있고, **1,955개 브랜드**를 검색해 해당 카테고리의 `내 브랜드 리포트` 탭으로 바로 들어갑니다(`#/c/{key}?tab=brand&brand={slug}`, `#/cat/{key}` 별칭도 지원). 이 중 인기·핵심 **42개 카테고리**는 주간 정밀 진단 스냅샷(5개 API 문서)을 내장해 API 키 없이 즉시 엽니다. **실시간 API를 연결하면 42개 밖의 580개 카테고리까지 전부 대시보드·원문 답변으로 열립니다.**
 2. **탭 1 — `핵심 진단` (기본, 결론 먼저)** — 5개 탭을 3개 흐름으로 통합해 화면이 끝없이 길어지지 않게 정리했습니다.
    - 상단: 신호등 2개(**AI끼리 의견 일치** 0~100 · **출처 쏠림(소수 출처 집중 여부)** 0~10,000) + 슬림 **결론** 한 줄 + 이 카테고리의 실제 질문 4개로 바로 가는 `원문 답변으로 확인` 링크
-   - **n8n 스타일 인터랙티브 노드 플로우** — 도트 그리드 캔버스 위에 ① 질문/카테고리(질문 수·합의도 배지) → ② AI 6곳(1위 브랜드·인용 건수·상태등) → ③ 인용 출처 TOP 3(점유율·AI N/6곳 배지·유형 태그) → ④ 오늘의 공략 액션(최우선 공략 도메인·실행 1줄·`내 브랜드 리포트 보기 →`)을 좌·우 원형 포트와 SVG 베지어 엣지로 연결합니다. 엣지 굵기·투명도는 실제 인용 비중에 비례하고, 노드를 클릭/hover하면 연결된 선이 점선 흐름 애니메이션으로 밝아지며 나머지는 흐려집니다(모바일은 상→하 스택).
+   - **n8n 스타일 컴팩트 노드 플로우 + 2계층 인라인 인스펙터 (v6.4)** — 도트 그리드 캔버스 위에 ① 질문/카테고리 → ② AI 6곳 → ③ 인용 출처 TOP 3 → ④ 오늘의 공략 액션을 좌·우 포트와 SVG 베지어 엣지로 연결합니다. **1계층(노드)**은 이름 + 핵심 수치 1~2개 + 상태등만 남긴 미니 타일(데스크톱 AI 노드 59.6px, 전체 파이프라인 527.5px ≤ 540px). **2계층(인스펙터)**은 노드를 클릭하면 파이프라인 바로 아래에 즉시 열려 AI는 1위 브랜드·언급률·가장 많이 인용한 도메인·대표 글 제목·`원문 답변 보기 →`, 출처는 인용한 AI 목록·점유율·대표 인용 URL·공략 팁을 보여줍니다(기본 상태는 핵심 처방 1줄). 엣지 굵기·투명도는 실제 인용 비중에 비례하고, 활성 연결선에는 점선 흐름 + 데이터 패킷 모션이 흐릅니다. 노드 hover/선택 시 미세한 CSS 3D 리프트(`perspective`·`translate3d`)가 적용됩니다. **모바일(375×812)**은 Stage 1 1줄 바 · Stage 2 **2열×3행** 미니 노드(48px) · Stage 3 슬림 2줄 타일 · Stage 4 슬림 액션 바로 재구성해 전체 파이프라인이 **611.5px ≤ 720px** 한 화면에 들어옵니다(320px 초소형 뷰포트도 가로 넘침 0px).
    - 중단: **지금 먼저 공략할 출처 TOP 3** (3열 카드 — 도메인은 줄바꿈 없이 `nowrap`, “지금 당장 비교 콘텐츠를 올리세요 — AI 6곳 중 N곳이 이 출처를 인용합니다” 행동 1줄 + 대표 인용 페이지 링크) + **AI 6곳 언급률 비교** 히트맵(상위 10개 브랜드, `20위까지 보기 (20개)` 토글, 행 클릭 → 해당 브랜드 리포트, 가장 갈리는/가장 합의된 브랜드 하이라이트)
    - 하단(컴팩트 2열 카드): **한국 vs 글로벌 AI 갭** — GenRank.com API v2 `language=en`(북미·글로벌 인덱스) 14개 카테고리의 영어 TOP 5 ↔ 한국어 TOP 5, 한국 1위의 글로벌 순위·글로벌 1위의 한국 순위·한국 브랜드 진입·AI 모델 구성 차이(접이식). 측정 주·방법론 버전이 다르면 안내 문구를 표시합니다(실시간 API 모드에서는 어느 카테고리든 `language=ko`·`language=en` 동시 조회). **주간 급등락 · 경쟁 구도** — 급등/하락 TOP 3·자주 함께 언급된 쌍, `주간 순위 추이 · 동시 언급 지도 펼치기` 접이식(최근 10주 꺾은선 차트 + 브랜드 동시 언급 SVG 그래프 + 선택 브랜드 주간 표)
    - 마지막 접이식: **전체 출처 데이터 펼치기 (20개)** — 도메인 20곳 표 + AI가 인용한 글 전체 목록
@@ -39,6 +39,7 @@
 4. **탭 3 — `내 브랜드 리포트`** — 브랜드 검색/선택 후 **한 장의 완성된 브랜드 리포트**:
    - **브랜드 선택기**: 검색창 + 드롭다운 한 줄, 빠른 선택 5개 한 줄
    - **액션 툴바** (성적표 미리보기 우측 사이드에 깔끔히 배치): `글 초안 복사 (Markdown)` · `.md 다운로드` · `PDF 인쇄 / 저장` · `성적표 이미지 저장 (PNG)` · `요약 링크·텍스트 복사`
+   - **실무용 CSV 내보내기** (`CSV 내보내기` 버튼, AI 6곳 언급률 패널 우측): AI 6곳별 언급률·언급/답변·경쟁사 기준 언급률·격차(%p), 경쟁사 인용 출처 TOP 도메인(유형·인용 응답 수·점유율·응답 수), 최약/최강 AI 요약을 UTF-8 BOM `.csv`로 내려받아 엑셀·구글시트로 바로 가져갈 수 있습니다(1클릭 저장).
    - 종합 순위·현재 AI 노출 상태·**가장 약한 AI**(최강 AI 함께 표시)·**경쟁사 인용 출처 TOP 3**(경쟁사 언급 답변에 인용된 도메인) · 행동 1줄
    - **AI 6곳별 언급률 — 경쟁사 대비 격차** 바 차트(최약/최강 AI 행 강조, 차이 %p)
    - **1200×630 PNG 성적표 미리보기** — HTML5 `<canvas>`로 그린 내 브랜드 AI 성적표 카드(종합 순위·AI 노출·최강/최약 AI·경쟁 대비 격차·측정 주·`출처: GenRank.com`·GeoScope 워터마크) + 복사용 요약 텍스트. 공유 링크는 `127.0.0.1`/`localhost`에서 GenRank.com 카테고리 URL로 대체하고, 배포 도메인에서는 `brand` 파라미터의 한글을 퍼센트 인코딩 없이 읽히게 남깁니다.
@@ -50,6 +51,47 @@
 ## 4. 아키텍처 — 실시간 API 프록시 + 주간 스냅샷 폴백 이중 구조
 
 GenRank.com 주간 순위는 일주일에 한 번 바뀌므로, **기본은 주간 스냅샷**(누구나 API 키 없이 0ms), **연결하면 실시간 API**(622개 전 카테고리)로 동작합니다.
+
+### 4.0 데이터 파이프라인 — 매주 자동으로 쌓이는 실무 DB 구조 (3계층)
+
+GeoScope는 한 번 수집하고 끝나는 데모가 아니라, **① 주간 자동 수집·검증 → ② 스냅샷 DB 적재 → ③ 정적 배포 + 서버리스 실시간 조회**가 매주 반복되는 지속 가능한 DB 구조입니다.
+
+```
+┌─ 1) 주간 자동 수집 (GitHub Actions .github/workflows/sync.yml, 매주 월 09:30 KST + 화 재시도) ─┐
+│  GenRank.com API v2  — Authorization: Bearer $GENRANK_API_KEY (CI/서버 환경변수에만 보관)       │
+│     ├─ scripts/sync_genrank.py   : /categories(622) · /models · /sources                        │
+│     │                              + 42개 카테고리 × rankings·matrix·citations·history·graph     │
+│     ├─ scripts/sync_questions.py : 15개 카테고리 × questions + /questions/results (18회 호출)    │
+│     └─ scripts/sync_global.py    : 14개 카테고리 × language=en rankings·matrix (28회 호출)       │
+│                     │  분당 한도 대기·429/5xx 재시도·재개 가능·같은 측정 주는 skip               │
+│                     ▼                                                                            │
+│  python3 scripts/validate_data.py  → 스냅샷 스키마·정합성 검증 (실패 시 커밋·배포 중단)          │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+                                         │  public/data/*.json 커밋([skip ci])
+                                         ▼
+┌─ 2) 스냅샷 DB — public/data/*.json (정적 CDN 자산 · API 키 없이 0ms) ────────────────────────────┐
+│  index.json (622개 카테고리 트리) · brands.json (1,955개 브랜드) · meta.json · models.json        │
+│  categories/{key}.json (42개 × 5 API 문서 원문 그대로 + 출처 URL·동기화 시각)                    │
+│  questions/{key}.json (15개 × 질문 4개 × AI 6곳 원문 답변 360건 · 인용 1,740건)                  │
+│  global/{key}.json (14개 영어 인덱스) · questions_index.json (홈 하이라이트 3건)                 │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+                         │                                              │
+                         ▼                                              ▼
+┌─ 3a) 정적 배포 (GitHub Pages) ──────────────────────┐  ┌─ 3b) 서버리스 실시간 프록시 (worker/·api/) ─────────┐
+│ npm run build → dist/ → actions/deploy-pages         │  │ Cloudflare Worker (worker/index.js) / Vercel Edge     │
+│ 스냅샷 모드: 42개 정밀 진단 + 15개 원문 질문을        │  │   (api/genrank.js) + shared/genrank-proxy.js          │
+│ API 키·네트워크 없이 즉시 서빙                       │  │ GET 전용 · 경로/쿼리 화이트리스트 · 1시간 캐시         │
+│ 주간 데이터 갱신 = 자동 재빌드·재배포                 │  │ → GenRank.com API v2: 622개 전 업종 실시간 조회        │
+└──────────────────────────────────────────────────────┘  │ 장애 시 스냅샷 폴백 / 친절한 오류 상태(다시 시도)      │
+                                                          └────────────────────────────────────────────────────────┘
+```
+
+| 계층 | 구성 파일 | 실무 DB 가치 |
+| --- | --- | --- |
+| ① 수집 | `.github/workflows/sync.yml` · `scripts/sync_genrank.py` · `scripts/sync_questions.py` · `scripts/sync_global.py` | 매주 월요일 09:30 KST 자동 수집(+화요일 재시도, `workflow_dispatch` 수동 실행). 주간 호출 예산 213~215회로 일 한도(1,000) 안에서 운영 |
+| ② 저장·검증 | `public/data/*.json` · `scripts/validate_data.py` · `scripts/validate_site.mjs` | GenRank.com API v2 응답 **원문 그대로** + 출처 URL·동기화 시각·방법론 버전. 스키마·카운트·시크릿 스캔을 통과해야만 커밋·배포 |
+| ③ 서빙 | Vite 정적 빌드 → GitHub Pages · `worker/index.js` · `api/genrank.js` · `shared/genrank-proxy.js` | API 키 없는 스냅샷 0ms 서빙 + 프록시 연결 시 **622개 한국어 카테고리 전 업종** 실시간 조회. 키는 서버 환경변수에만 격리 |
+| 이력 | `history` 문서(주간 주차별 순위) · 5개 API 문서 스냅샷 | 측정 주(`week_start`) 단위로 쌓여 주간 순위·인용 변화 시계열 분석이 바로 가능 |
 
 ```
 [실시간 모드]  브라우저 ──GET /api/genrank?path=...──▶  worker/index.js (Cloudflare)  또는  api/genrank.js (Vercel)
@@ -167,8 +209,10 @@ node scripts/validate_site.mjs              # 빌드·스냅샷·프록시 모�
 node scripts/test_proxy.mjs                 # 프록시 화이트리스트·헤더·캐시·에러·Worker/Vercel 어댑터 모의 검증
 npm run preview                             # http://localhost:4173
 
-# 5) E2E (dist/를 /genrank-contest/ 하위 경로로 서빙한 상태에서)
-node scripts/e2e_v6.mjs                     # v6 통합 E2E: 3탭(진단·원문 대질·브랜드 리포트) · 도메인 nowrap · 모바일 375px · 실시간 모의 프록시
+# 5) E2E + UX Scorecard + 파괴 검사 (dist/를 /genrank-contest/ 하위 경로로 서빙한 상태에서)
+#    (선택) Playwright 패키지는 PW_MODULE=/path/to/playwright 환경변수로 지정
+node scripts/e2e_v6.mjs                     # v6.4 통합 E2E + UX Scorecard: 3탭 · 도메인 nowrap · 모바일 375px · 실시간 모의 프록시 · 정량 편의 지표
+node scripts/stress_test.mjs                # 파괴 검사: 없는 해시 · 검색 XSS/긴 문자열 · 프록시 장애 5종 · 연타 20회 · 320px
 ```
 
 > 스냅샷이 이미 저장소에 들어 있으므로 **API 키 없이도** `npm ci && npm run build`만으로 모든 기능이 동작합니다.
@@ -196,15 +240,18 @@ node scripts/e2e_v6.mjs                     # v6 통합 E2E: 3탭(진단·원문
 - `node scripts/test_proxy.mjs` — **37/37 통과**. 프록시 화이트리스트(`language=ko|en` 포함)·`X-GenRank-Api-Key`·`Cache-Control: public, s-maxage=3600`·Worker/Vercel 어댑터·키 미노출 검증
 - `python3 scripts/validate_data.py` — 스냅샷 구조·정합성 검사 통과(42개 카테고리 × 5문서, 622개 인덱스, 1,955개 브랜드, 질문 60개 × 응답 6곳 × 인용 1,740건, v5 글로벌 14개 카테고리)
 - `node scripts/validate_site.mjs` — 상대경로·스냅샷·카운트·질문 스냅샷 15/15·글로벌 스냅샷 14/14·시크릿 스캔 124개 파일·프록시 모듈 4종·번들 문자열(`실전 액션팩`·`한국 vs 글로벌 AI 갭`·`성적표 이미지 저장 (PNG)`·`요약 링크·텍스트 복사` 등)·공격적/구식 카피 미포함 통과
-- `node scripts/e2e_v6.mjs` — **291/291 통과** (콘솔 에러 0 · 페이지 에러 0 · HTTP 4xx/5xx 0건):
+- `node scripts/e2e_v6.mjs` — **305/305 통과** (콘솔 에러 0 · 페이지 에러 0 · HTTP 4xx/5xx 0건). v6.4에서 **UX Scorecard** 12개 체크와 CSV 내보내기·컴팩트 파이프라인 회귀가 추가되었습니다:
   - **3탭 구조**: 탭 정확히 3개(`핵심 진단`·`AI 원문 대질`·`내 브랜드 리포트`), 기본 탭 diag, 이전 탭 별칭 9종(`summary`·`matrix`·`trend`·`rx`·`graph`→diag, `backdata`·`raw`·`evidence`→duel, `brand`→brand) 매핑, 홈 하이라이트 카드 → `tab=duel&question=…` 이동
-  - **핵심 진단**: 신호등 2개·결론이 스냅샷 계산과 일치, n8n 스타일 노드 플로우(노드 11·포트 22·베지어 엣지 20·포트 좌표 정합·인용 비중별 굵기·클릭/hover 하이라이트·모바일 상→하 스택), 공략 출처 TOP 3(도메인·유형·응답·점유·AI 수·행동 문구·대표 URL) 일치, 히트맵 기본 10행/60셀 → `20위까지 보기` 20행/120셀 → 되돌리기, 가장 갈리는/합의된 브랜드 하이라이트, 히트맵 행 클릭 → 해당 브랜드 리포트, 한국 vs 글로벌 TOP 5·1위 카드·한국 브랜드 진입·모델 구성(공통 4·글로벌만 2·한국만 2)·공통 브랜드 3쌍 표(여행 예약)·0쌍 안내(신용카드), 주간 급등/하락 TOP 3·주간 추이/동시 언급 접이식(차트·그래프 20노드), 전체 출처 데이터 접이식(도메인 20행·인용 URL 전체) 일치
+  - **핵심 진단**: 신호등 2개·결론이 스냅샷 계산과 일치, n8n 스타일 컴팩트 노드 플로우(노드 11·포트 22·베지어 엣지 20·포트 좌표 정합·인용 비중별 굵기·클릭/hover 하이라이트·인라인 인스펙터·활성 엣지 패킷 모션·모바일 2열×3행 스택), 공략 출처 TOP 3(도메인·유형·응답·점유·AI 수·행동 문구·대표 URL) 일치, 히트맵 기본 10행/60셀 → `20위까지 보기` 20행/120셀 → 되돌리기, 가장 갈리는/합의된 브랜드 하이라이트, 히트맵 행 클릭 → 해당 브랜드 리포트, 한국 vs 글로벌 TOP 5·1위 카드·한국 브랜드 진입·모델 구성(공통 4·글로벌만 2·한국만 2)·공통 브랜드 3쌍 표(여행 예약)·0쌍 안내(신용카드), 주간 급등/하락 TOP 3·주간 추이/동시 언급 접이식(차트·그래프 20노드), 전체 출처 데이터 접이식(도메인 20행·인용 URL 전체) 일치
   - **AI 원문 대질**: 질문 4개, 판결 코드·근거 2줄·질문 원문 링크·측정 주, 1순위 대질 요약 6행 = 원문 응답 엔티티, 원문 답변 카드 6장 = 3줄 클램프 발췌(260자)·`전문 보기` 전체 원문 일치·인용 링크 일치·언급 브랜드 칩, 질문 전환 시 해시 `tab=duel&question=…` 갱신, 비수집 카테고리(뷰티) 안내 + 15개 카테고리 링크
   - **내 브랜드 리포트**: 상단 액션 툴바 5버튼, 현재 노출·가장 약한 AI(네이버 AI탭 12.5%)·가장 강한 AI·경쟁사 인용 출처 TOP 3(도메인·건수), AI 6곳 격차 바 6행(rate·bench·gap)·최약/최강 강조, 성적표 canvas 1200×630 실제 픽셀 렌더링·요약 텍스트 일치, **생 Markdown 화면 노출 0(`.ap-md`·`[data-ap-markdown]` 없음)**, 렌더링 보고서 카드(KPI 4·출처 3행·비교 6행·제목 후보 3·체크리스트) , 글 초안 복사=클립보드=`pack.markdown` 정확히 일치, `.md` 다운로드 파일명·내용 일치, 요약 링크·텍스트 복사 일치, PNG 다운로드 파일명·시그니처·**1200×630**, PDF 인쇄 → `window.print()` 1회·`@media print`에서 헤더/툴바/성적표/본문 숨기고 보고서만·**A4 PDF 정확히 1장**·`afterprint` 후 클래스 해제, 1위 브랜드 검색 전환 시 “동시 언급 1순위 경쟁사 대비” 라벨·보고서 갱신, 없는 브랜드 안내
   - **도메인 텍스트**: 모든 화면(진단·대질·브랜드·보고서·성적표 요약)에서 `.dom` 토큰이 `white-space: nowrap`으로 한 줄에 온전히 표시되고 잘림(scrollWidth>clientWidth)·줄바꿈(getClientRects>1) **0건**
   - **모바일 375×812**: 홈·진단(폴드 펼침 포함)·대질(전문 보기 펼침)·브랜드(성적표·보고서·상세 펼침) 가로 넘침 **0px**, 탭 3개 한 줄 배치, PNG 다운로드(1200×630)·요약 복사 정상
   - **실시간 프록시 모드**: 모의 프록시로 `language=ko` 대시보드와 `language=en` 랭킹·매트릭스 동시 조회(비수집 카테고리 뷰티에서도 글로벌 갭 표시), 활성 질문 없음 안내, 영어 인덱스가 아닌 응답 폐기 및 안내 문구, 3탭 구조·브랜드 리포트 유지
-- 새 스크린샷(v6.1): `raw/screenshots/v6-home-desktop.png`, `raw/screenshots/v6-diag-desktop.png`, `raw/screenshots/v6-diag-mobile.png`, `raw/screenshots/v6-brand-desktop.png`, `raw/screenshots/v6-brand-mobile.png`, `raw/screenshots/v6-brand-desktop-full.png`, `raw/screenshots/v6-duel-desktop-full.png`, `raw/screenshots/v6-duel-mobile.png`, 인쇄 PDF `raw/screenshots/v6-report-print.pdf`, PNG 내보내기 `raw/screenshots/v6-scorecard-export.png`
+- `node scripts/stress_test.mjs` — **30/30 통과**: 없는 카테고리/브랜드 해시 안내(앱 크래시 0) · 검색 XSS/특수문자/160자 입력 주입 0·넘침 0 · 프록시 health 500/깨진 JSON/연결 불가/타임아웃(8.0초)/데이터 500 시 스냅샷 폴백·친절한 오류 상태 · 노드·탭 20회 연타 후 노드 11·포트 22·엣지 20 유지 · 320px 모바일 가로 넘침 0px
+- **UX Scorecard 실측값 (v6.4)**: 데스크톱(1280×800) FlowPipeline 전체 **527.5px ≤ 540px** (캔버스 420.6px · AI 노드 59.6px · 출처 노드 44.3px · 기본 인스펙터 30px) / 모바일(375×812) FlowPipeline 전체 **611.5px ≤ 720px** (AI 노드 48px · 2열×3행 · 출처 39.3px · 액션 39px · 가로 넘침 0px). 클릭 수: 공략 출처·액션 파악 **0클릭**, AI/출처 근거·원문 **1클릭**(인라인 인스펙터, 스크롤·페이지 이동 0), 브랜드 성적표 PNG 저장 **2클릭**(탭 1 + 저장 1). 도메인 nowrap 위반 **0건**(데스크톱 81개·모바일 검사 전수)
+- **보안 점검 (v6.4)**: `grep` 스캔 기준 `grk_*`·`sk-*`·`AIza*`·`ghp_*`·JWT·이메일·API 키 대입값 **0건** (소스·dist 번들·`public/data/`·`git log -p`), `dangerouslySetInnerHTML`/`innerHTML`/`eval`/`new Function` **0건**, `target="_blank"` 앵커 27개 모두 `rel="noopener noreferrer"`, 인용 URL은 `safeHttpUrl()`로 `https?://`만 허용(`javascript:` 차단), `externalUrl()` 도메인 정규식 검증, `npm audit --omit=dev` **0 vulnerabilities**. `127.0.0.1`/`localhost`는 배포 주소가 아니라 공유 링크 살균(`src/lib/scorecard.js`)·자동 연결 가드(`src/lib/live.js`)의 로컬 호스트 판별 문자열로만 존재합니다.
+- 새 스크린샷(v6.4): `raw/screenshots/v6-diag-desktop.png`, `raw/screenshots/v6-diag-desktop-top.png`, `raw/screenshots/v6-diag-mobile.png`, `raw/screenshots/v6-brand-desktop.png`, `raw/screenshots/v6-diag-320.png`, `raw/screenshots/v6-home-desktop.png`, `raw/screenshots/v6-brand-mobile.png`, `raw/screenshots/v6-brand-desktop-full.png`, `raw/screenshots/v6-duel-desktop-full.png`, `raw/screenshots/v6-duel-mobile.png`, 인쇄 PDF `raw/screenshots/v6-report-print.pdf`, PNG 내보내기 `raw/screenshots/v6-scorecard-export.png`
 - 커밋 위생: `.gitignore`가 `raw/`·`node_modules/`·`dist/`·`.env*`를 제외합니다. `.env` 파일 없음, 하드코딩된 키 없음(시크릿 스캔 통과). GitHub 생성·푸시·공개·GenRank.com 제출은 여전히 수행하지 않았습니다(로컬 작업만).
 
 ## 8. 한계와 다음 단계

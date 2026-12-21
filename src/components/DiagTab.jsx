@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { fmtPct, fmtPp, fmtInt, externalUrl } from '../lib/format.js';
+import { fmtPct, fmtPp, fmtInt, externalUrl, safeHttpUrl } from '../lib/format.js';
 import { typeLabel, consensusLabel, summaryInsights } from '../lib/metrics.js';
 import { categoryHash } from '../lib/hooks.js';
 import { HeatCell, RankBadge, DeltaChip, WithDomains } from './common.jsx';
@@ -103,8 +103,8 @@ function MediaTop3({ citations }) {
                 <p className="media-action">
                   지금 당장 비교 콘텐츠를 올리세요 — AI {surfaceCount}곳 중 <b>{d.citeModels}곳</b>이 이 출처를 인용합니다.
                 </p>
-                {topUrl ? (
-                  <a className="media-url" href={topUrl.url} target="_blank" rel="noopener noreferrer" title={topUrl.title || topUrl.url}>
+                {topUrl && safeHttpUrl(topUrl.url) ? (
+                  <a className="media-url" href={safeHttpUrl(topUrl.url)} target="_blank" rel="noopener noreferrer" title={topUrl.title || topUrl.url}>
                     <span className="media-url-title">{topUrl.title || topUrl.url}</span>
                     <span className="media-url-count">{fmtInt(topUrl.responses)}건 ↗</span>
                   </a>
@@ -131,7 +131,7 @@ function HeatPanel({ matrix, onOpenBrand }) {
       <div className="panel-head">
         <div>
           <h2 className="panel-title">AI 6곳 언급률 비교</h2>
-          <p className="panel-sub">셀이 진할수록 많이 언급 · AI 격차 = 가장 많이 언급한 AI − 가장 적게 언급한 AI(%p) · 행을 누르면 브랜드 리포트가 열립니다</p>
+          <p className="panel-sub">셀 = 언급률 · 격차 = 최다−최소 AI(%p) · 행 클릭 시 브랜드 리포트</p>
         </div>
         {matrix.rows.length > 10 && (
           <button type="button" className="btn small-btn" data-action="toggle-rows" onClick={() => setShowAll((v) => !v)}>
@@ -407,9 +407,9 @@ function AllSourcesFold({ citations }) {
               <p className="muted">인용 URL 데이터가 없습니다.</p>
             ) : (
               <ul className="url-grid">
-                {citations.urls.map((u) => (
+                {citations.urls.filter((u) => safeHttpUrl(u.url)).map((u) => (
                   <li key={u.url} className="url-item">
-                    <a className="url-title" href={u.url} target="_blank" rel="noopener noreferrer" title={u.title || u.url}>
+                    <a className="url-title" href={safeHttpUrl(u.url)} target="_blank" rel="noopener noreferrer" title={u.title || u.url}>
                       {u.title || u.url}
                     </a>
                     <span className="url-meta">

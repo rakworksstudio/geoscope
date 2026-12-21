@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { modelLabel, modelShort } from '../lib/metrics.js';
-import { fmtInt, fmtPct } from '../lib/format.js';
+import { fmtInt, fmtPct, safeHttpUrl } from '../lib/format.js';
 import { cleanAnswer, excerptOf, verdictMeta, categoryEvidence, questionUrl } from '../lib/questions.js';
 import { IconOut } from './common.jsx';
 
@@ -22,7 +22,7 @@ function topLabel(te) {
 
 function CitationLink({ c }) {
   return (
-    <a href={c.url} target="_blank" rel="noopener noreferrer" title={c.title || c.url} data-citation-url={c.url}>
+    <a href={safeHttpUrl(c.url) || '#invalid-url'} target="_blank" rel="noopener noreferrer" title={c.title || c.url} data-citation-url={c.url}>
       <span className="bd-cite-domain dom">{c.domain}</span>
       <span className="bd-cite-title">{c.title || c.url}</span>
     </a>
@@ -61,9 +61,7 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
         <div className="bd-summary-left">
           <span className="bd-kicker">AI 원문 대질 · 원문 백데이터</span>
           <h2 className="bd-title">AI 6곳이 이 질문에 실제로 답한 원문</h2>
-          <p className="bd-lead">
-            대시보드 수치의 실제 증거입니다. GenRank.com이 수집한 AI 6곳의 질문별 원문 답변을 발췌해 1순위 브랜드·언급 브랜드·인용한 출처 링크와 함께 그대로 보여드립니다.
-          </p>
+          <p className="bd-lead">GenRank.com이 수집한 AI 6곳의 질문별 원문 답변입니다.</p>
         </div>
         <div className="bd-summary-right">
           <div className="bd-summary-stats">
@@ -316,7 +314,7 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
                       AI <b>{d.models}/{nModels}곳</b> 인용 · 인용 <b>{fmtInt(d.citations)}건</b> · 점유 <b>{fmtPct(d.share, 1)}</b>
                     </div>
                     {(d.urls || []).slice(0, 2).map((u, k) => (
-                      <a key={`${u.url}-${k}`} className="bd-source-url" href={u.url} target="_blank" rel="noopener noreferrer" title={u.title || u.url}>
+                      <a key={`${u.url}-${k}`} className="bd-source-url" href={safeHttpUrl(u.url) || '#invalid-url'} target="_blank" rel="noopener noreferrer" title={u.title || u.url}>
                         {u.title || u.url}
                       </a>
                     ))}

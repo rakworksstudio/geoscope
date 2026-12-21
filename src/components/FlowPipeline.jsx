@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fmtPct, fmtInt, externalUrl } from '../lib/format.js';
+import { fmtPct, fmtInt, externalUrl, safeHttpUrl } from '../lib/format.js';
 import { typeLabel, consensusLabel, summaryInsights } from '../lib/metrics.js';
 import { categoryHash } from '../lib/hooks.js';
 import { WithDomains } from './common.jsx';
 
-const AI_COLORS = ['#4338ca', '#0d9488', '#d97706', '#0284c7', '#7c3aed', '#e11d48'];
-const AI_SOFT = ['#eef2ff', '#ccfbf1', '#fef3c7', '#e0f2fe', '#ede9fe', '#ffe4e6'];
-const SOURCE_COLORS = ['#4f46e5', '#0d9488', '#d97706'];
+const AI_COLORS = ['#1d4ed8', '#1d4ed8', '#1d4ed8', '#1d4ed8', '#1d4ed8', '#1d4ed8'];
+const AI_SOFT = ['#eff6ff', '#eff6ff', '#eff6ff', '#eff6ff', '#eff6ff', '#eff6ff'];
+const SOURCE_COLORS = ['#111827', '#4b5563', '#9ca3af'];
 
 function consensusStatus(tone) {
   return tone === 'good' ? 'good' : tone === 'warn' ? 'warn' : 'purple';
@@ -40,32 +40,26 @@ function IconTarget() {
   );
 }
 
-function flowPath(a, b, order, canvasWidth = 0, stacked = false) {
+/** Desktop (horizontal) bezier: right output port → left input port. */
+function flowPath(a, b) {
   if (!a || !b) return '';
-  // 가로 배치(데스크톱): 오른쪽 출력 포트 → 왼쪽 입력 포트 베지어.
-  // 열 간격이 좁아 포트 x 차이가 작아도(≈16px) 세로 거터로 빠지지 않게 레이아웃 방향으로 판단합니다.
-  if (!stacked) {
-    const c = Math.max(18, Math.abs(b.x - a.x) * 0.5 + 16);
-    return `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} C ${(a.x + c).toFixed(1)} ${a.y.toFixed(1)}, ${(b.x - c).toFixed(1)} ${b.y.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
-  }
-  // 세로 배치(모바일): 좌·우 여백 거터 6개 레인으로 나눠 내려가 카드 위 갭에서 입력 포트로 꽂힘.
-  const g = 3.5 + (order % 3) * 3.5;
-  const right = order % 2 === 1;
-  const lane = canvasWidth ? (right ? Math.max(1, canvasWidth - g) : Math.min(canvasWidth - 1, g)) : Math.max(1, g);
-  const r = 8;
-  return [
-    `M ${a.x.toFixed(1)} ${a.y.toFixed(1)}`,
-    `C ${a.x.toFixed(1)} ${(a.y + r * 1.5).toFixed(1)}, ${lane.toFixed(1)} ${(a.y + r * 0.6).toFixed(1)}, ${lane.toFixed(1)} ${(a.y + r * 1.8).toFixed(1)}`,
-    `L ${lane.toFixed(1)} ${(b.y - r * 1.8).toFixed(1)}`,
-    `C ${lane.toFixed(1)} ${(b.y - r * 0.6).toFixed(1)}, ${b.x.toFixed(1)} ${(b.y - r * 1.5).toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`,
-  ].join(' ');
+  const c = Math.max(16, Math.abs(b.x - a.x) * 0.5 + 12);
+  return `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} C ${(a.x + c).toFixed(1)} ${a.y.toFixed(1)}, ${(b.x - c).toFixed(1)} ${b.y.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+}
+
+/** Mobile (vertical) compact connector: short S-curve living in the gutter between two stages. */
+function flowPathStacked(a, b) {
+  if (!a || !b) return '';
+  const dy = Math.abs(b.y - a.y);
+  const c = Math.max(6, Math.min(18, dy * 0.5));
+  return `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} C ${a.x.toFixed(1)} ${(a.y + c).toFixed(1)}, ${b.x.toFixed(1)} ${(b.y - c).toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
 }
 
 /**
- * n8n 스타일 인터랙티브 노드-플로우.
- * 질문/카테고리 → AI 6곳 → 인용 출처 TOP 3 → 오늘의 공략 액션을
- * 도트 그리드 캔버스 위에 포트·베지어 엣지로 연결합니다. 노드 hover/click 시
- * 연결된 선과 노드만 밝아지고 나머지는 흐려집니다.
+ * n8n 스타일 인터랙티브 노드-플로우 (v6.2 컴팩트 + 2계층 Progressive Disclosure).
+ * 1계층 = 1~3줄 미니 노드(이름 + 핵심 수치 + 상태등).
+ * 2계층 = 노드 클릭 시 파이프라인 아래 인라인 인스펙터가 즉시 열려 세부 정보·링크를 제공.
+ * 데스크톱은 4열 가로 배치, 모바일(≤900px)은 Stage 2만 2열×3행으로 접힌 세로 배치.
  */
 export default function FlowPipeline({ snap, matrix, citations, qdoc = null, questionCount = null, onOpenBrand = null }) {
   const insights = useMemo(() => summaryInsights({ matrix, citations }), [matrix, citations]);
@@ -89,6 +83,11 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
       const rate = cell?.rate ?? 0;
       const perModel = citations.perModelTop?.[ps.index] || null;
       const ans = (citations.answers || []).find((a) => a.model_id === surface.model_id);
+      const topList = (perModel?.top || []).slice(0, 3);
+      const topDomains = topList.map((t) => t.domain);
+      const domDoc = topDomains[0] ? (citations.domains || []).find((d) => d.domain === topDomains[0]) : null;
+      const repUrl = domDoc?.urls?.[0] || null;
+      const qResp = qdoc?.questions?.[0]?.responses?.find((r) => r.model_id === surface.model_id) || null;
       return {
         index: i,
         modelId: surface.model_id,
@@ -100,14 +99,17 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
         mentions: cell?.mentions ?? 0,
         trials: cell?.trials ?? 0,
         citationsCount: perModel?.totalResponses ?? 0,
-        topDomains: (perModel?.top || []).map((t) => t.domain).slice(0, 2),
+        topDomains,
+        topList,
+        repUrl,
         answered: ans?.answers ?? null,
         citedAnswers: ans?.cited_answers ?? null,
+        responseText: qResp?.response_text || '',
         weightPct: surface.weightPct ?? null,
         status: rate >= 0.3 ? 'good' : rate >= 0.15 ? 'warn' : 'purple',
       };
     });
-  }, [matrix, citations]);
+  }, [matrix, citations, qdoc]);
 
   const sourceNodes = useMemo(() => {
     return (citations.domains || []).slice(0, 3).map((d, j) => {
@@ -117,20 +119,28 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
           return { index: i, responses: bm?.responses || 0 };
         })
         .filter((x) => x.responses > 0);
+      const typeText = typeLabel(d.type || '');
+      const citeModels = d.citeModels ?? aiLinks.length;
+      const urls = (d.urls || []).slice(0, 3);
       return {
         index: j,
         domain: d.domain,
         share: d.share ?? 0,
         responses: d.responses ?? 0,
-        citeModels: d.citeModels ?? aiLinks.length,
+        citeModels,
         type: d.type || '',
-        typeText: typeLabel(d.type || ''),
-        topUrl: d.urls?.[0] || null,
+        typeText,
+        urls,
+        topUrl: urls[0] || null,
         aiLinks,
-        status: (d.citeModels ?? aiLinks.length) >= 4 ? 'good' : (d.citeModels ?? aiLinks.length) >= 3 ? 'warn' : 'purple',
+        status: citeModels >= 4 ? 'good' : citeModels >= 3 ? 'warn' : 'purple',
+        tip:
+          j === 0
+            ? `${d.domain}은(는) AI ${citeModels}/${nModels}곳이 인용하는 ${typeText} 1순위 출처입니다. 이 도메인 안에서 비교·순위형 글을 먼저 올려 점유를 굳히세요.`
+            : `${d.domain}에 비교·순위형 글을 올려 AI ${citeModels}/${nModels}곳 답변에 함께 인용되는 자리를 먼저 잡으세요.`,
       };
     });
-  }, [citations, matrix]);
+  }, [citations, matrix, nModels]);
 
   const aiLinkedSources = useMemo(
     () =>
@@ -204,24 +214,61 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
     const pts = {};
     canvas.querySelectorAll('[data-port]').forEach((el) => {
       const r = el.getBoundingClientRect();
+      if (!r.width && !r.height) return;
       pts[el.dataset.port] = { x: r.left + r.width / 2 - cr.left, y: r.top + r.height / 2 - cr.top };
     });
     const cols = canvas.querySelectorAll('.flow-col');
     const stacked = cols.length > 1 && cols[1].getBoundingClientRect().top > cols[0].getBoundingClientRect().top + 10;
     canvas.dataset.flowLayout = stacked ? 'vertical' : 'horizontal';
+
+    let anchors = pts;
+    if (stacked) {
+      // 모바일: 노드 타일 사이를 가로지르지 않도록 단계 경계의 버스 앵커에서 팬 인/아웃.
+      anchors = {};
+      const blockRect = (sel) => {
+        const rs = [...canvas.querySelectorAll(sel)].map((el) => el.getBoundingClientRect());
+        if (!rs.length) return null;
+        const left = Math.min(...rs.map((r) => r.left)) - cr.left;
+        const right = Math.max(...rs.map((r) => r.right)) - cr.left;
+        const top = Math.min(...rs.map((r) => r.top)) - cr.top;
+        const bottom = Math.max(...rs.map((r) => r.bottom)) - cr.top;
+        return { left, right, top, bottom, cx: (left + right) / 2, w: right - left };
+      };
+      const rootR = blockRect('[data-flow-node="root"]');
+      const aiR = blockRect('[data-flow-node^="ai-"]');
+      const srcR = blockRect('[data-flow-node^="source-"]');
+      const actR = blockRect('[data-flow-node="action"]');
+      if (rootR) anchors['root-out'] = { x: rootR.cx, y: rootR.bottom };
+      if (aiR) {
+        aiNodes.forEach((_, i) => {
+          const x = aiR.left + (aiR.w * (i + 0.5)) / Math.max(1, aiNodes.length);
+          anchors[`ai-${i}-in`] = { x, y: aiR.top };
+          anchors[`ai-${i}-out`] = { x, y: aiR.bottom };
+        });
+      }
+      if (srcR) {
+        sourceNodes.forEach((_, j) => {
+          const x = srcR.left + (srcR.w * (j + 0.5)) / Math.max(1, sourceNodes.length);
+          anchors[`src-${j}-in`] = { x, y: srcR.top };
+          anchors[`src-${j}-out`] = { x, y: srcR.bottom };
+        });
+      }
+      if (actR) anchors['action-in'] = { x: actR.cx, y: actR.top };
+    }
+
     const next = {};
     let any = false;
     edgeDefs.forEach((e) => {
-      const a = pts[e.from];
-      const b = pts[e.to];
+      const a = anchors[e.from];
+      const b = anchors[e.to];
       if (a && b) {
-        next[e.id] = flowPath(a, b, e.order, cr.width, stacked);
+        next[e.id] = stacked ? flowPathStacked(a, b) : flowPath(a, b);
         any = true;
       }
     });
     setPaths(next);
     canvas.dataset.flowMeasured = any ? '1' : '0';
-  }, [edgeDefs]);
+  }, [edgeDefs, aiNodes, sourceNodes]);
 
   useEffect(() => {
     let raf = 0;
@@ -313,6 +360,8 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
   const consensus = consensusLabel(matrix.consensus);
   const rootStatus = consensusStatus(consensus.tone);
   const qCount = questionCount != null ? questionCount : qdoc?.questions?.length ?? null;
+  const qSlug = qdoc?.questions?.[0]?.slug || null;
+  const duelHref = categoryHash({ key: snap.key, tab: 'duel', question: qSlug });
   const topSource = sourceNodes[0] || null;
   const actionLine = useMemo(() => {
     const p = String(insights?.prescription || '');
@@ -325,9 +374,10 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
     return m?.[0] || topSource?.domain || '—';
   }, [insights, topSource]);
 
-  const activeKey = active ? (active.kind === 'ai' || active.kind === 'source' ? `${active.kind}-${active.index}` : active.kind) : 'none';
-  const activeAi = active?.kind === 'ai' ? aiNodes[active.index] : null;
-  const activeSource = active?.kind === 'source' ? sourceNodes[active.index] : null;
+  const panelKey = pinned ? (pinned.kind === 'ai' || pinned.kind === 'source' ? `${pinned.kind}-${pinned.index}` : pinned.kind) : 'none';
+  const pinnedAi = pinned?.kind === 'ai' ? aiNodes[pinned.index] : null;
+  const pinnedSource = pinned?.kind === 'source' ? sourceNodes[pinned.index] : null;
+  const closeInspector = () => setPinned(null);
 
   return (
     <section className="panel v6-flow" data-section="flow-pipeline" data-flow-ready={Object.keys(paths).length ? '1' : '0'}>
@@ -335,7 +385,7 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
         <div>
           <h2 className="panel-title">질문 → AI 6곳 → 인용 출처 → 오늘의 공략</h2>
           <p className="panel-sub">
-            노드에 마우스를 올리거나 클릭하면 연결된 선과 AI·출처만 밝아집니다. 선 굵기 = 실제 인용 비중. 출처를 누르면 그 출처를 인용한 AI가 바로 보입니다.
+            노드를 클릭하면 근거와 원문이 아래에 열립니다. 선 굵기 = 실제 인용 비중.
           </p>
         </div>
         <div className="flow-status-legend" aria-label="상태 표시등">
@@ -359,24 +409,31 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
             const isActiveEdge = edgeActive(e);
             const isDimEdge = !!active && !isActiveEdge;
             return (
-              <path
-                key={e.id}
-                data-flow-edge={e.id}
-                data-flow-kind={e.kind}
-                data-from={e.from}
-                data-to={e.to}
-                data-edge-active={isActiveEdge ? '1' : '0'}
-                className={`flow-edge flow-edge-${e.kind}${isActiveEdge ? ' is-active' : ''}${isDimEdge ? ' is-dim' : ''}`}
-                d={d}
-                fill="none"
-                stroke={e.stroke}
-                strokeWidth={e.width}
-                strokeOpacity={e.opacity}
-                strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
-              >
-                <title>{e.title}</title>
-              </path>
+              <g key={e.id}>
+                <path
+                  id={`flow-edge-path-${e.id}`}
+                  data-flow-edge={e.id}
+                  data-flow-kind={e.kind}
+                  data-from={e.from}
+                  data-to={e.to}
+                  data-edge-active={isActiveEdge ? '1' : '0'}
+                  className={`flow-edge flow-edge-${e.kind}${isActiveEdge ? ' is-active' : ''}${isDimEdge ? ' is-dim' : ''}`}
+                  d={d}
+                  fill="none"
+                  stroke={e.stroke}
+                  strokeWidth={e.width}
+                  strokeOpacity={e.opacity}
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                >
+                  <title>{e.title}</title>
+                </path>
+                {isActiveEdge && (
+                  <circle className="flow-packet" r="2.4" fill={e.stroke} aria-hidden="true">
+                    <animateMotion dur="1.4s" repeatCount="indefinite" path={d} keyPoints="0;1" keyTimes="0;1" calcMode="linear" />
+                  </circle>
+                )}
+              </g>
             );
           })}
         </svg>
@@ -396,12 +453,12 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
               onClick={() => togglePin({ kind: 'root', index: null })}
               {...hoverProps({ kind: 'root', index: null })}
             >
-              <span className="flow-node-bar" style={{ background: 'linear-gradient(90deg,#4f46e5,#818cf8)' }} />
+              <span className="flow-node-bar" style={{ background: '#111827' }} />
               <span className="flow-node-head">
                 <span className="flow-node-icon" style={{ background: '#eef2ff', color: '#4338ca' }}>
                   <IconCategory />
                 </span>
-                <span className="flow-node-kicker">Stage 1 · 카테고리 / 질문</span>
+                <span className="flow-node-kicker">Stage 1 · 질문</span>
                 <i className={`flow-status is-${rootStatus}`} aria-hidden="true" />
               </span>
               <span className="flow-node-title">{snap.name_ko}</span>
@@ -409,8 +466,8 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                 측정 주 {snap.week_start} · 질문 {qCount != null ? `${fmtInt(qCount)}개` : '—'}
               </span>
               <span className="flow-node-badges">
+                <span className="flow-badge flow-qonly">질문 {qCount != null ? `${fmtInt(qCount)}개` : '—'}</span>
                 <span className={`flow-badge flow-badge-consensus tone-${rootStatus}`}>합의도 {Math.round(matrix.consensus)}/100</span>
-                <span className="flow-badge">AI {nModels}곳 비교</span>
               </span>
               <span className="flow-port in" data-port="root-in" aria-hidden="true" />
               <span className="flow-port out" data-port="root-out" aria-hidden="true" />
@@ -426,7 +483,7 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
               <button
                 key={a.modelId || a.index}
                 type="button"
-                className={nodeClass('ai', a.index)}
+                className={`${nodeClass('ai', a.index)} flow-node-ai`}
                 data-flow-node={`ai-${a.index}`}
                 data-flow-state={nodeState('ai', a.index)}
                 data-flow-ai={a.modelId}
@@ -440,9 +497,9 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                     <span className="ai-dot" style={{ background: AI_COLORS[a.index % AI_COLORS.length] }} />
                   </span>
                   <span className="flow-node-kicker">AI {a.index + 1}</span>
+                  <span className="flow-node-title">{a.name}</span>
                   <i className={`flow-status is-${a.status}`} aria-hidden="true" />
                 </span>
-                <span className="flow-node-title">{a.name}</span>
                 <span className="flow-node-line">
                   1위 <b>{a.leaderName}</b>
                 </span>
@@ -467,7 +524,7 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
               <button
                 key={s.domain}
                 type="button"
-                className={nodeClass('source', s.index)}
+                className={`${nodeClass('source', s.index)} flow-node-source`}
                 data-flow-node={`source-${s.index}`}
                 data-flow-state={nodeState('source', s.index)}
                 data-flow-source={s.domain}
@@ -481,20 +538,13 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
                     <IconSource />
                   </span>
                   <span className="flow-node-kicker">출처 TOP {s.index + 1}</span>
+                  <span className="flow-node-title flow-domain dom">{s.domain}</span>
                   <i className={`flow-status is-${s.status}`} aria-hidden="true" />
                 </span>
-                <span className="flow-node-title flow-domain dom">{s.domain}</span>
-                <span className="flow-node-badges">
-                  <span className="flow-badge is-type">{s.typeText}</span>
-                  <span className="flow-badge">{fmtPct(s.share, 1)} 점유</span>
-                  <span className="flow-badge is-models">
-                    AI {s.citeModels}/{nModels}곳 인용
-                  </span>
-                </span>
-                <span className="flow-node-foot">
-                  <span className="flow-metric">
-                    응답 <b>{fmtInt(s.responses)}건</b>
-                  </span>
+                <span className="flow-node-sub">
+                  <span className="flow-node-type">{s.typeText}</span>
+                  <span className="flow-share">{fmtPct(s.share, 1)} 점유</span>
+                  <span className="flow-models">AI {s.citeModels}/{nModels}곳 인용</span>
                 </span>
                 <span className="flow-port in" data-port={`src-${s.index}-in`} aria-hidden="true" />
                 <span className="flow-port out" data-port={`src-${s.index}-out`} aria-hidden="true" />
@@ -523,7 +573,7 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
               }}
               {...hoverProps({ kind: 'action', index: null })}
             >
-              <span className="flow-node-bar" style={{ background: 'linear-gradient(90deg,#0d9488,#4f46e5)' }} />
+              <span className="flow-node-bar" style={{ background: '#1d4ed8' }} />
               <span className="flow-node-head">
                 <span className="flow-node-icon" style={{ background: '#ecfdf5', color: '#047857' }}>
                   <IconTarget />
@@ -534,9 +584,6 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
               <span className="flow-node-title flow-action-domain dom">{actionDomain}</span>
               <span className="flow-action-text">
                 <WithDomains text={actionLine} />
-              </span>
-              <span className="flow-node-badges">
-                <span className="flow-badge">TOP 3 합산 점유 {fmtPct(citations.top3Share, 1)}</span>
               </span>
               <button
                 type="button"
@@ -556,64 +603,191 @@ export default function FlowPipeline({ snap, matrix, citations, qdoc = null, que
         </div>
       </div>
 
-      <div className="flow-detail" data-flow-detail="1" data-flow-active={activeKey}>
-        {!active && (
-          <p className="flow-detail-hint">
-            노드를 클릭하거나 마우스를 올려 보세요 — 연결된 선이 흐르고, 어떤 AI가 어떤 출처를 인용하는지 한눈에 보입니다.
-          </p>
+      {/* 2계층 — 인라인 인스펙터: 기본은 핵심 처방 1줄, 노드 클릭 시 즉시 세부 정보 */}
+      <div className="flow-detail" data-flow-detail="1" data-flow-active={panelKey}>
+        {!pinned && (
+          <div className="fi-default">
+            <span className="fi-tag">오늘의 핵심 처방</span>
+            <span className="fi-default-text">
+              <WithDomains text={actionLine} />
+            </span>
+            <span className="fi-default-hint">노드를 클릭하면 자세히 열립니다</span>
+          </div>
         )}
-        {active?.kind === 'root' && (
-          <>
-            <span className="flow-detail-main">
-              <b>{snap.name_ko}</b> · 측정 주 {snap.week_start} · 질문 {qCount != null ? `${fmtInt(qCount)}개` : '—'}
-            </span>
-            <span>
-              AI끼리 의견 일치 <b>{Math.round(matrix.consensus)}/100</b> ({consensus.text}) · AI {nModels}곳이 함께 보는 카테고리입니다.
-            </span>
-          </>
-        )}
-        {activeAi && (
-          <>
-            <span className="flow-detail-main">
-              <b>{activeAi.name}</b> — 1위 {activeAi.leaderName} ({fmtPct(activeAi.rate, 1)})
-            </span>
-            <span>
-              인용 <b>{fmtInt(activeAi.citationsCount)}건</b>
-              {activeAi.answered != null ? ` · 답변 ${activeAi.citedAnswers}/${activeAi.answered}곳 인용` : ''}
-              {activeAi.topDomains.length ? ` · 주요 출처 ${activeAi.topDomains.join(', ')}` : ''}
-            </span>
-            <a className="flow-detail-link" href={categoryHash({ key: snap.key, tab: 'duel' })}>
-              이 카테고리 AI 원문 대질 보기 →
-            </a>
-          </>
-        )}
-        {activeSource && (
-          <>
-            <span className="flow-detail-main">
-              <b className="dom">{activeSource.domain}</b> · 점유 {fmtPct(activeSource.share, 1)} · AI {activeSource.citeModels}/{nModels}곳 인용
-            </span>
-            <span>
-              유형 <b>{activeSource.typeText}</b>
-              {activeSource.aiLinks.length
-                ? ` · 인용한 AI: ${activeSource.aiLinks.map((l) => aiNodes[l.index]?.name).filter(Boolean).join(', ')}`
-                : ' · 인용한 AI 없음'}
-            </span>
-            {activeSource.topUrl && (
-              <a className="flow-detail-link" href={activeSource.topUrl.url || externalUrl(activeSource.domain)} target="_blank" rel="noopener noreferrer">
-                대표 인용 글 보기 ↗
+
+        {pinned?.kind === 'root' && (
+          <div className="fi-card fi-card-root">
+            <div className="fi-head">
+              <span className="fi-badge" style={{ background: '#eef2ff', color: '#4338ca' }}>
+                질문
+              </span>
+              <b className="fi-title">{snap.name_ko}</b>
+              <span className="fi-kpi">
+                측정 주 <b>{snap.week_start}</b>
+              </span>
+              <span className="fi-kpi">
+                질문 <b>{qCount != null ? `${fmtInt(qCount)}개` : '—'}</b>
+              </span>
+              <span className="fi-kpi">
+                합의도 <b>{Math.round(matrix.consensus)}/100</b> <em>{consensus.text}</em>
+              </span>
+              <a className="fi-cta" href={duelHref}>
+                질문 원문 보기 →
               </a>
-            )}
-          </>
+            </div>
+            <div className="fi-body">
+              <span className="fi-line">
+                AI {nModels}곳이 함께 보는 카테고리입니다. 질문 {qCount != null ? fmtInt(qCount) : '—'}개의 원문 답변에서 브랜드 언급과 인용 출처를 뽑았습니다.
+              </span>
+            </div>
+            <button type="button" className="fi-close" aria-label="인스펙터 닫기" onClick={closeInspector}>
+              ✕
+            </button>
+          </div>
         )}
-        {active?.kind === 'action' && (
-          <>
-            <span className="flow-detail-main">
-              <b>오늘의 공략</b> — 최우선 공략 도메인 <b className="dom">{actionDomain}</b>
-            </span>
-            <p>
-              <WithDomains text={insights.prescription} />
-            </p>
-          </>
+
+        {pinnedAi && (
+          <div className="fi-card fi-card-ai">
+            <div className="fi-head">
+              <span className="fi-badge" style={{ background: AI_SOFT[pinnedAi.index % AI_SOFT.length], color: AI_COLORS[pinnedAi.index % AI_COLORS.length] }}>
+                AI {pinnedAi.index + 1}
+              </span>
+              <b className="fi-title">{pinnedAi.name}</b>
+              <span className="fi-kpi">
+                1위 <b>{pinnedAi.leaderName}</b> <em>{fmtPct(pinnedAi.rate, 1)}</em>
+              </span>
+              <span className="fi-kpi">
+                인용 <b>{fmtInt(pinnedAi.citationsCount)}건</b>
+                {pinnedAi.answered != null ? ` · 답변 ${pinnedAi.citedAnswers}/${pinnedAi.answered}곳 인용` : ''}
+              </span>
+              <a className="fi-cta" href={duelHref}>
+                원문 답변 보기 →
+              </a>
+            </div>
+            <div className="fi-body">
+              {pinnedAi.topDomains.length > 0 ? (
+                <>
+                  <span className="fi-label">가장 많이 인용한 도메인</span>
+                  <a className="fi-strong fi-url dom" href={externalUrl(pinnedAi.topDomains[0])} target="_blank" rel="noopener noreferrer">
+                    {pinnedAi.topDomains[0]}
+                  </a>
+                  {pinnedAi.topList[0] ? <span className="fi-muted">응답 {fmtInt(pinnedAi.topList[0].responses)}건</span> : null}
+                  {pinnedAi.topDomains[1] ? (
+                    <span className="fi-muted">
+                      · 다음 <span className="dom">{pinnedAi.topDomains[1]}</span>
+                    </span>
+                  ) : null}
+                  {pinnedAi.repUrl && safeHttpUrl(pinnedAi.repUrl.url) ? (
+                    <>
+                      <span className="fi-sep" />
+                      <span className="fi-label">대표 글</span>
+                      <a className="fi-url" href={safeHttpUrl(pinnedAi.repUrl.url)} target="_blank" rel="noopener noreferrer" title={pinnedAi.repUrl.title || pinnedAi.repUrl.url}>
+                        {pinnedAi.repUrl.title || pinnedAi.repUrl.url} ↗
+                      </a>
+                    </>
+                  ) : null}
+                </>
+              ) : (
+                <span className="fi-muted">이번 주 인용 출처 데이터가 없습니다.</span>
+              )}
+            </div>
+            <button type="button" className="fi-close" aria-label="인스펙터 닫기" onClick={closeInspector}>
+              ✕
+            </button>
+          </div>
+        )}
+
+        {pinnedSource && (
+          <div className="fi-card fi-card-source">
+            <div className="fi-head">
+              <span className="fi-badge" style={{ background: '#f1f5f9', color: SOURCE_COLORS[pinnedSource.index % SOURCE_COLORS.length] }}>
+                출처 TOP {pinnedSource.index + 1}
+              </span>
+              <b className="fi-title dom">{pinnedSource.domain}</b>
+              <span className="fi-kpi">
+                점유 <b>{fmtPct(pinnedSource.share, 1)}</b>
+              </span>
+              <span className="fi-kpi">
+                AI <b>{pinnedSource.citeModels}/{nModels}곳</b> 인용
+              </span>
+              <span className="fi-kpi fi-kpi-extra">
+                응답 <b>{fmtInt(pinnedSource.responses)}건</b>
+              </span>
+              <span className="fi-kpi fi-type">{pinnedSource.typeText}</span>
+              <a className="fi-cta" href={externalUrl(pinnedSource.domain)} target="_blank" rel="noopener noreferrer">
+                사이트 열기 ↗
+              </a>
+            </div>
+            <div className="fi-body fi-body-source">
+              <div className="fi-block">
+                <span className="fi-label">인용한 AI</span>
+                <span className="fi-chips">
+                  {pinnedSource.aiLinks.length ? (
+                    pinnedSource.aiLinks.map((l) => (
+                      <span key={l.index} className="fi-chip">
+                        <i className="ai-dot" style={{ background: AI_COLORS[l.index % AI_COLORS.length] }} />
+                        {aiNodes[l.index]?.name} <em>{fmtInt(l.responses)}건</em>
+                      </span>
+                    ))
+                  ) : (
+                    <span className="fi-muted">인용한 AI 없음</span>
+                  )}
+                </span>
+              </div>
+              <div className="fi-block">
+                <span className="fi-label">대표 인용 글</span>
+                <span className="fi-urls">
+                  {pinnedSource.urls.length ? (
+                    pinnedSource.urls.filter((u) => safeHttpUrl(u.url)).map((u) => (
+                      <a key={u.url} className="fi-url" href={safeHttpUrl(u.url)} target="_blank" rel="noopener noreferrer" title={u.title || u.url}>
+                        {u.title || u.url} <em>{fmtInt(u.responses)}건 ↗</em>
+                      </a>
+                    ))
+                  ) : (
+                    <span className="fi-muted">대표 인용 URL 없음</span>
+                  )}
+                </span>
+              </div>
+              <div className="fi-block fi-tip">
+                <span className="fi-label">공략 팁</span>
+                <span>{pinnedSource.tip}</span>
+              </div>
+            </div>
+            <button type="button" className="fi-close" aria-label="인스펙터 닫기" onClick={closeInspector}>
+              ✕
+            </button>
+          </div>
+        )}
+
+        {pinned?.kind === 'action' && (
+          <div className="fi-card fi-card-action">
+            <div className="fi-head">
+              <span className="fi-badge" style={{ background: '#ecfdf5', color: '#047857' }}>
+                오늘의 공략
+              </span>
+              <b className="fi-title dom">{actionDomain}</b>
+              <span className="fi-kpi">
+                TOP 3 합산 점유 <b>{fmtPct(citations.top3Share, 1)}</b>
+              </span>
+              <button
+                type="button"
+                className="fi-cta"
+                onClick={() => {
+                  if (onOpenBrand && matrix.rows?.[0]?.slug) onOpenBrand(matrix.rows[0].slug);
+                }}
+              >
+                내 브랜드 리포트 보기 →
+              </button>
+            </div>
+            <div className="fi-body">
+              <span className="fi-line">
+                <WithDomains text={insights.prescription} />
+              </span>
+            </div>
+            <button type="button" className="fi-close" aria-label="인스펙터 닫기" onClick={closeInspector}>
+              ✕
+            </button>
+          </div>
         )}
       </div>
     </section>
