@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { fmtPct, fmtPp, fmtInt, externalUrl, safeHttpUrl, classifyDomainAction } from '../lib/format.js';
-import { typeLabel, consensusLabel, summaryInsights } from '../lib/metrics.js';
+import { typeLabel, consensusLabel } from '../lib/metrics.js';
+import { buildCategoryDecision } from '../lib/decision.js';
 import { categoryHash } from '../lib/hooks.js';
 import { HeatCell, RankBadge, DeltaChip, WithDomains } from './common.jsx';
+import ConclusionCard from './ConclusionCard.jsx';
 import GlobalGap from './GlobalGap.jsx';
 import HistoryChart from './HistoryChart.jsx';
 import CoMentionGraph from './CoMentionGraph.jsx';
@@ -62,15 +64,79 @@ function SignalCards({ matrix, citations }) {
   );
 }
 
+function Evidence3({ decision }) {
+  const ev = decision.evidence || [];
+  return (
+    <section className="v9-evidence" aria-label="핵심 근거 3개" data-evidence-grid="1">
+      {ev.map((e) => {
+        const maxBar = e.bars?.length ? Math.max(0.0001, ...e.bars.map((b) => b.rate || 0)) : 0.0001;
+        return (
+          <article key={e.kind} className={`v9-ev is-${e.kind}`} data-evidence={e.kind}>
+            <span className="v9-ev-tag">{e.tag}</span>
+            <h3 className="v9-ev-title">{e.title}</h3>
+
+            <div className="v9-ev-value">
+              <b className={e.kind === 'source' ? 'dom' : ''} data-evidence-value={e.kind}>
+                {e.value}
+              </b>
+              {e.unit ? <small>{e.unit}</small> : null}
+              {e.valueNote ? <span>{e.valueNote}</span> : null}
+            </div>
+
+            {e.kind === 'gap' && e.bars?.length > 0 && (
+              <div className="v9-ev-bars" aria-hidden="true">
+                {e.bars.map((b) => (
+                  <div key={b.label} className={`v9-ev-bar is-${b.kind}`}>
+                    <span className="v9-ev-bar-label">{b.label}</span>
+                    <span className="v9-ev-bar-track">
+                      <i style={{ width: `${Math.max(2, Math.min(100, (b.rate / maxBar) * 100))}%` }} />
+                    </span>
+                    <span className="v9-ev-bar-val">{fmtPct(b.rate)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {e.kind === 'field' && e.segments?.length > 0 && (
+              <div className="v9-ev-stack" role="img" aria-label={`상위 3개 출처 점유율 ${fmtPct(e.top3Share, 1)}`}>
+                {e.segments.map((s, k) => (
+                  <i key={s.domain} style={{ width: `${Math.max(2, Math.min(100, s.share * 100))}%` }} data-seg={k} title={`${s.domain} ${fmtPct(s.share, 1)}`} />
+                ))}
+              </div>
+            )}
+
+            {e.kind === 'source' && e.actionTag && (
+              <span className="v9-ev-action" data-domain-action={e.actionTag}>
+                {e.actionTag}
+              </span>
+            )}
+
+            {e.kind === 'source' && e.topUrl && safeHttpUrl(e.topUrl.url) && (
+              <a className="v9-ev-link" href={safeHttpUrl(e.topUrl.url)} target="_blank" rel="noopener noreferrer" title={e.topUrl.title || e.topUrl.url}>
+                대표 인용 글 — <b>{e.topUrl.title || e.topUrl.url}</b> ↗
+              </a>
+            )}
+
+            <p className="v9-ev-body">
+              <WithDomains text={e.body} />
+            </p>
+          </article>
+        );
+      })}
+    </section>
+  );
+}
+
 function MediaTop3({ citations }) {
   const media3 = citations.domains.slice(0, 3);
   const surfaceCount = citations.surfaces.length || 6;
   // TOP 3 안에서 1위 점유율을 100%로 두고 각 행의 막대 폭을 비례 배분 — 20.6/19.6/18.6처럼 근소해도 차이가 읽히게.
   const topShare = Math.max(0.0001, ...media3.map((d) => d.share || 0));
   return (
-    <section className="panel block mediablk" aria-label="지금 먼저 공략할 출처 TOP 3">
+    <section className="panel block mediablk" data-section="top-sources" aria-label="지금 먼저 공략할 출처 TOP 3">
       <div className="block-head">
         <h2 className="block-title">지금 먼저 공략할 출처 TOP 3</h2>
+        <p className="block-sub">이번 주 AI 답변이 가장 많이 인용한 곳 — 1번 카드가 위 결론의 무대입니다.</p>
       </div>
       {media3.length === 0 ? (
         <div className="state-box">
@@ -150,7 +216,7 @@ function HeatPanel({ matrix, onOpenBrand }) {
       <div className="panel-head">
         <div>
           <h2 className="panel-title">AI 6곳 언급률 비교</h2>
-          <p className="panel-sub">셀 = 언급률 · 차이 = 가장 높은 AI − 가장 낮은 AI(%p) · 행 클릭 시 브랜드 리포트</p>
+          <p className="panel-sub">셀 = 언급률 · 차이 = 가장 높은 AI − 가장 낮은 AI(%p) · 브랜드 이름을 누르면 브랜드 리포트</p>
         </div>
         {matrix.rows.length > 10 && (
           <button type="button" className="btn small-btn" data-action="toggle-rows" onClick={() => setShowAll((v) => !v)}>
@@ -174,19 +240,20 @@ function HeatPanel({ matrix, onOpenBrand }) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr
-                key={row.id || row.slug}
-                className="clickable"
-                data-brand={row.name}
-                data-rank={row.rank}
-                onClick={() => onOpenBrand(row.slug)}
-                title={`${row.name} — 클릭하면 내 브랜드 리포트가 열립니다`}
-              >
+              <tr key={row.id || row.slug} className="clickable" data-brand={row.name} data-rank={row.rank} onClick={() => onOpenBrand(row.slug)}>
                 <td className="brand-col">
-                  <div className="brand-cell">
+                  <button
+                    type="button"
+                    className="brand-cell brand-cell-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenBrand(row.slug);
+                    }}
+                    title={`${row.name} — 브랜드 리포트 열기`}
+                  >
                     <RankBadge rank={row.rank} />
                     <span className="brand-cell-name">{row.name}</span>
-                  </div>
+                  </button>
                 </td>
                 {row.cells.map((c, i) => (
                   <HeatCell key={`${row.id}-${i}`} rate={c.rate} mentions={c.mentions} maxRate={maxRate} />
@@ -362,10 +429,10 @@ function WeeklyCard({ snap, history, momentum, graph, selectedBrand, onSelectBra
   );
 }
 
-function AllSourcesFold({ citations }) {
+function AllSourcesFold({ citations, open = false }) {
   const surfaceCount = citations.surfaces.length || 6;
   return (
-    <details className="fold v6-all-sources" id="all-sources">
+    <details className="fold v6-all-sources" id="all-sources" open={open}>
       <summary>
         <span className="fold-title">전체 출처 데이터 펼치기 ({citations.domains.length}개)</span>
         <span className="fold-hint">
@@ -448,6 +515,94 @@ function AllSourcesFold({ citations }) {
   );
 }
 
+const DETAIL_TABS = [
+  { id: 'heat', label: 'AI 6곳 언급률', sub: '브랜드 20곳 × AI 6곳' },
+  { id: 'flow', label: '노드 플로우', sub: '질문 → AI 6곳 → 출처 → 공략' },
+  { id: 'global', label: '글로벌 AI 갭', sub: '한국어 vs 영어 인덱스' },
+  { id: 'weekly', label: '주간 추이 · 경쟁', sub: '급등락 · 4주 흐름' },
+  { id: 'sources', label: '전체 출처', sub: '도메인 20곳 · 인용 글' },
+];
+
+function DiagDetails({ snap, matrix, citations, momentum, history, graph, qdoc, globalGap, globalIndex, liveMode, selectedBrand, questionCount, onSelectBrand, onOpenBrand }) {
+  const [sub, setSub] = useState('heat');
+  const tabRefs = useRef({});
+
+  const onKeyDown = (e, idx) => {
+    let next = null;
+    if (e.key === 'ArrowRight') next = (idx + 1) % DETAIL_TABS.length;
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + DETAIL_TABS.length) % DETAIL_TABS.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = DETAIL_TABS.length - 1;
+    if (next != null) {
+      e.preventDefault();
+      const id = DETAIL_TABS[next].id;
+      setSub(id);
+      tabRefs.current[id]?.focus();
+    }
+  };
+
+  return (
+    <section className="v9-details" aria-label="상세 진단" data-section="diag-details">
+      <div className="v9-details-head">
+        <div>
+          <span className="v9-details-kicker">상세 진단</span>
+          <h2 className="v9-details-title">결론을 뒷받침하는 숫자와 원문</h2>
+        </div>
+        <p className="v9-details-sub">필요한 것만 펼쳐 보세요. 위 결론과 근거 3개는 이 안의 수치를 요약한 것입니다.</p>
+      </div>
+
+      <div className="v9-subtabs" role="tablist" aria-label="상세 진단 보기">
+        {DETAIL_TABS.map((t, i) => (
+          <button
+            key={t.id}
+            ref={(el) => {
+              tabRefs.current[t.id] = el;
+            }}
+            type="button"
+            role="tab"
+            id={`detail-tab-${t.id}`}
+            aria-selected={sub === t.id}
+            aria-controls={`detail-panel-${t.id}`}
+            tabIndex={sub === t.id ? 0 : -1}
+            className={`v9-subtab ${sub === t.id ? 'active' : ''}`}
+            data-detail-tab={t.id}
+            onClick={() => setSub(t.id)}
+            onKeyDown={(e) => onKeyDown(e, i)}
+          >
+            <span className="v9-subtab-label">{t.label}</span>
+            <span className="v9-subtab-sub">{t.sub}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="v9-detail-panel" role="tabpanel" id={`detail-panel-${sub}`} aria-labelledby={`detail-tab-${sub}`} data-detail-panel={sub}>
+        {sub === 'heat' && (
+          <>
+            <SignalCards matrix={matrix} citations={citations} />
+            <HeatPanel matrix={matrix} onOpenBrand={onOpenBrand} />
+          </>
+        )}
+        {sub === 'flow' && (
+          <FlowPipeline snap={snap} matrix={matrix} citations={citations} qdoc={qdoc} questionCount={questionCount} onOpenBrand={onOpenBrand} />
+        )}
+        {sub === 'global' && <GlobalGap gap={globalGap} globalIndex={globalIndex} categoryKey={snap.key} liveMode={liveMode} />}
+        {sub === 'weekly' && (
+          <WeeklyCard
+            snap={snap}
+            history={history}
+            momentum={momentum}
+            graph={graph}
+            selectedBrand={selectedBrand}
+            onSelectBrand={onSelectBrand}
+            onOpenBrand={onOpenBrand}
+          />
+        )}
+        {sub === 'sources' && <AllSourcesFold citations={citations} open />}
+      </div>
+    </section>
+  );
+}
+
 export default function DiagTab({
   snap,
   matrix,
@@ -464,58 +619,56 @@ export default function DiagTab({
   onSelectBrand,
   onOpenBrand,
 }) {
-  const insights = summaryInsights({ matrix, citations });
+  const decision = useMemo(() => buildCategoryDecision({ snap, matrix, citations, momentum }), [snap, matrix, citations, momentum]);
+  const categoryUrl = safeHttpUrl(snap.source?.category_url) || `https://www.genrank.com/ko-kr/c/${encodeURIComponent(snap.key)}`;
+  const firstQ = qdoc?.questions?.[0]?.slug || null;
+  const duelHref = categoryHash({ key: snap.key, tab: 'duel', question: firstQ });
+  const brandHref = categoryHash({ key: snap.key, tab: 'brand', brand: selectedBrand?.slug || null });
+  const statusWhy =
+    decision.status === 'gap' ? 'AI 6곳의 1순위가 아직 갈림' : decision.status === 'edge' ? '1위는 있지만 판이 열려 있음' : '1위·출처 모두 강함';
 
   return (
-    <div className="tab-panel v6-diag" data-tab-panel="diag">
-      <section className="diag-top" aria-label="핵심 결론">
-        <SignalCards matrix={matrix} citations={citations} />
-        <section className="insight-box v6-insight-slim" aria-label="결론">
-          <div className="insight-row" data-insight="diagnosis">
-            <span className="insight-tag">결론</span>
-            <p>
-              <WithDomains text={insights.diagnosis} />
-            </p>
-          </div>
-          {qdoc?.questions?.length > 0 && (
-            <div className="insight-qlinks">
-              <span className="iq-label">원문 답변으로 확인</span>
-              {qdoc.questions.map((q, i) => (
-                <a key={q.slug} className="iq-link" href={categoryHash({ key: snap.key, tab: 'duel', question: q.slug })} data-qdrill={q.slug}>
-                  Q{i + 1} {q.text} →
-                </a>
-              ))}
-            </div>
-          )}
-        </section>
-      </section>
+    <div className="tab-panel v6-diag v9-diag" data-tab-panel="diag">
+      <ConclusionCard
+        kicker="이번 주 결론"
+        status={{ label: decision.statusLabel, tone: decision.status }}
+        context={statusWhy}
+        sentence={decision.sentence}
+        facts={decision.facts}
+        meta={
+          <>
+            측정 주 <b>{snap.week_start}</b> · 방법론 v{snap.methodology_version} · 출처:{' '}
+            <a href={categoryUrl} target="_blank" rel="noopener noreferrer">
+              GenRank.com
+            </a>
+          </>
+        }
+        actions={[
+          { label: 'AI 원문으로 확인 →', href: duelHref, primary: true, id: 'open-duel' },
+          { label: '내 브랜드 리포트 →', href: brandHref, id: 'open-brand' },
+        ]}
+      />
 
-      <FlowPipeline
+      <Evidence3 decision={decision} />
+
+      <MediaTop3 citations={citations} />
+
+      <DiagDetails
         snap={snap}
         matrix={matrix}
         citations={citations}
+        momentum={momentum}
+        history={history}
+        graph={graph}
         qdoc={qdoc}
+        globalGap={globalGap}
+        globalIndex={globalIndex}
+        liveMode={liveMode}
+        selectedBrand={selectedBrand}
         questionCount={questionCount}
+        onSelectBrand={onSelectBrand}
         onOpenBrand={onOpenBrand}
       />
-
-      <MediaTop3 citations={citations} />
-      <HeatPanel matrix={matrix} onOpenBrand={onOpenBrand} />
-
-      <section className="diag-more" aria-label="글로벌 비교와 주간 추이">
-        <GlobalGap gap={globalGap} globalIndex={globalIndex} categoryKey={snap.key} liveMode={liveMode} />
-        <WeeklyCard
-          snap={snap}
-          history={history}
-          momentum={momentum}
-          graph={graph}
-          selectedBrand={selectedBrand}
-          onSelectBrand={onSelectBrand}
-          onOpenBrand={onOpenBrand}
-        />
-      </section>
-
-      <AllSourcesFold citations={citations} />
     </div>
   );
 }

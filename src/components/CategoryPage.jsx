@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { loadCategory, loadIndex, loadSources, loadQuestionsIndex, loadQuestions, loadGlobal, loadGlobalIndex } from '../lib/data.js';
 import { useAsync, categoryHash } from '../lib/hooks.js';
 import { useLiveSnapshot } from '../lib/live.js';
@@ -75,6 +75,21 @@ export default function CategoryPage({ route, go, meta }) {
   const goTab = (nextTab) => {
     go(categoryHash({ key, tab: nextTab, brand: route.brand || undefined }));
   };
+  const tabRefs = useRef({});
+  const onTabKeyDown = (e, idx) => {
+    let next = null;
+    if (e.key === 'ArrowRight') next = (idx + 1) % TABS.length;
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + TABS.length) % TABS.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = TABS.length - 1;
+    if (next != null) {
+      e.preventDefault();
+      const id = TABS[next].id;
+      goTab(id);
+      // 탭 전환 후 포커스를 이동해 키보드로 계속 탐색할 수 있게 한다.
+      setTimeout(() => tabRefs.current[id]?.focus(), 0);
+    }
+  };
   const selectStay = (slug) => {
     go(categoryHash({ key, tab, brand: slug }));
   };
@@ -92,12 +107,34 @@ export default function CategoryPage({ route, go, meta }) {
   // ---- loading ----
   if (snapState.status === 'loading' && !snap) {
     return (
-      <main>
+      <main id="main">
         <div className="container">
           <div className="crumb">
             <a href="#/">← 카테고리 목록</a>
           </div>
-          <LoadingPanel lines={4} />
+          <div className="v9-conclusion v9c-skeleton" aria-busy="true" aria-label="이번 주 결론 불러오는 중">
+            <div className="skeleton skeleton-line" style={{ width: '20%', height: 12 }} />
+            <div className="skeleton skeleton-line" style={{ width: '86%', height: 26, marginTop: 14 }} />
+            <div className="skeleton skeleton-line" style={{ width: '60%', height: 26, marginTop: 8 }} />
+            <div className="v9c-sk-facts">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i}>
+                  <div className="skeleton skeleton-line" style={{ width: '40%', height: 10 }} />
+                  <div className="skeleton skeleton-line" style={{ width: '85%', height: 14, marginTop: 8 }} />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="v9-evidence" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="v9-ev v9-ev-skeleton">
+                <div className="skeleton skeleton-line" style={{ width: '30%', height: 11 }} />
+                <div className="skeleton skeleton-line" style={{ width: '75%', height: 18, marginTop: 12 }} />
+                <div className="skeleton skeleton-line" style={{ width: '92%' }} />
+                <div className="skeleton skeleton-line" style={{ width: '60%' }} />
+              </div>
+            ))}
+          </div>
         </div>
       </main>
     );
@@ -107,7 +144,7 @@ export default function CategoryPage({ route, go, meta }) {
   if (snapState.status === 'error' && snapState.error?.status === 404) {
     if (indexState.status === 'loading') {
       return (
-        <main>
+        <main id="main">
           <div className="container">
             <LoadingPanel lines={3} />
           </div>
@@ -116,7 +153,7 @@ export default function CategoryPage({ route, go, meta }) {
     }
     if (indexState.status === 'error') {
       return (
-        <main>
+        <main id="main">
           <div className="container">
             <ErrorBox error={indexState.error} onRetry={indexState.reload} />
           </div>
@@ -133,7 +170,7 @@ export default function CategoryPage({ route, go, meta }) {
         guard += 1;
       }
       return (
-        <main>
+        <main id="main">
           <div className="container">
             <CategoryPreview cat={cat} rootName={root && root.key !== cat.key ? root.name_ko : null} meta={meta} />
           </div>
@@ -141,7 +178,7 @@ export default function CategoryPage({ route, go, meta }) {
       );
     }
     return (
-      <main>
+      <main id="main">
         <div className="container">
           <div className="state-box" data-notfound="1">
             <h2>카테고리를 찾을 수 없습니다</h2>
@@ -159,7 +196,7 @@ export default function CategoryPage({ route, go, meta }) {
 
   if (snapState.status === 'error') {
     return (
-      <main>
+      <main id="main">
         <div className="container">
           <div className="crumb">
             <a href="#/">← 카테고리 목록</a>
@@ -172,7 +209,7 @@ export default function CategoryPage({ route, go, meta }) {
 
   if (!snap || !analytics) {
     return (
-      <main>
+      <main id="main">
         <div className="container">
           <LoadingPanel lines={4} />
         </div>
@@ -189,9 +226,9 @@ export default function CategoryPage({ route, go, meta }) {
     .join(' · ');
 
   return (
-    <main>
+    <main id="main">
       <div className="container">
-        <section className="cat-head">
+        <section className="cat-head v9-cat-head">
           <div className="crumb">
             <a href="#/">← 카테고리 목록</a>
             <span>/</span>
@@ -222,16 +259,23 @@ export default function CategoryPage({ route, go, meta }) {
           </p>
         </section>
 
-        <nav className="tab-bar v6-tab-bar" role="tablist" aria-label="분석 탭">
-          {TABS.map((t) => (
+        <nav className="tab-bar v6-tab-bar v9-tab-bar" role="tablist" aria-label="분석 탭">
+          {TABS.map((t, i) => (
             <button
               key={t.id}
+              ref={(el) => {
+                tabRefs.current[t.id] = el;
+              }}
               type="button"
               role="tab"
+              id={`tab-${t.id}`}
               aria-selected={tab === t.id}
+              aria-controls="tab-panel-active"
+              tabIndex={tab === t.id ? 0 : -1}
               data-tab={t.id}
               className={`tab-btn ${tab === t.id ? 'active' : ''}`}
               onClick={() => goTab(t.id)}
+              onKeyDown={(e) => onTabKeyDown(e, i)}
             >
               <span className="tab-num">{t.num}</span>
               <span className="tab-text">

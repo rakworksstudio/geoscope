@@ -1,0 +1,2475 @@
+{
+  "generated_at": "2026-12-21T23:22:38.738Z",
+  "week_start": "2026-12-20",
+  "methodology_version": "7.2",
+  "source": {
+    "name": "GenRank.com",
+    "api": "https://www.genrank.com/api/v2/docs.md",
+    "site": "https://www.genrank.com/ko-kr",
+    "category_url": "https://www.genrank.com/ko-kr/c/{key}"
+  },
+  "note": "week_start·methodology_version·원시 수치는 GenRank.com API v2 스냅샷 원문이며, status·sentence·summary는 GeoScope가 원시 카운트에 규칙(src/lib/decision.js)을 적용해 계산한 값입니다.",
+  "summary": {
+    "total": 42,
+    "gap": 20,
+    "edge": 18,
+    "hold": 4,
+    "topSources": [
+      {
+        "domain": "blog.naver.com",
+        "count": 39,
+        "actionKey": "publish",
+        "actionTag": "직접 발행 가능"
+      },
+      {
+        "domain": "nosearch.com",
+        "count": 2,
+        "actionKey": "partner",
+        "actionTag": "입점·리뷰 제휴"
+      },
+      {
+        "domain": "rentre.kr",
+        "count": 1,
+        "actionKey": "partner",
+        "actionTag": "입점·리뷰 제휴"
+      }
+    ],
+    "line": "42개 카테고리 중 20곳이 빈틈 — 39/42곳의 1순위 공략처는 blog.naver.com(직접 발행 가능)입니다."
+  },
+  "lead": {
+    "type": "split",
+    "type_label": "의견 갈림 (기회)",
+    "kicker": "아직 누구도 굳히지 못한 질문",
+    "key": "products-health-vitamins",
+    "category_name": "비타민 및 영양제",
+    "group": "뷰티·건강",
+    "question_slug": "health-vitamins-best-omega3",
+    "question_text": "오메가3 추천해 줘",
+    "headline": "같은 질문에 1순위 브랜드가 6종으로 갈렸습니다",
+    "metric": "6",
+    "metric_unit": "종",
+    "metric_label": "AI 6곳이 1순위로 꼽은 브랜드 수",
+    "detail": "1순위 지목: KD-Pharma 1곳 / 스포츠 리서치 트리플 스트렝스 오메가3 피쉬오일 1곳 / 종근당건강 프로메가 알티지 오메가3 (듀얼 / 트리플) 1곳. AI 6곳 중 한 브랜드에 동의한 곳은 최대 1곳입니다.",
+    "decision": {
+      "sentence": "‘오메가3 추천해 줘’ — AI 6곳이 1순위로 꼽은 브랜드가 6종으로 갈렸습니다. 오늘 youtube.com에 비교·순위 영상 1건(직접 발행) — 이번 주 12-26(토)까지.",
+      "cardAction": "youtube.com에 비교·순위 영상 1건 · 직접 발행 가능",
+      "actionLine": "오늘 youtube.com에 비교·순위 영상 1건(직접 발행) — 이번 주 12-26(토)까지.",
+      "domain": "youtube.com",
+      "content": "비교·순위 영상 1건",
+      "actionTag": "직접 발행 가능",
+      "actionKey": "publish",
+      "deadline": {
+        "date": "12-26",
+        "dow": "토",
+        "label": "12-26(토)",
+        "iso": "2026-12-26"
+      },
+      "facts": {
+        "who": {
+          "label": "누가",
+          "value": "아직 없음 · 1순위 6종",
+          "sub": "AI 6곳이 서로 다른 6개 브랜드를 1순위로"
+        },
+        "what": {
+          "label": "무엇을",
+          "value": "youtube.com에 비교·순위 영상 1건",
+          "sub": "이 질문 인용 7건 · AI 2/6곳"
+        },
+        "cost": {
+          "label": "얼마로",
+          "value": "무료 — 직접 발행",
+          "sub": "직접 발행 가능"
+        },
+        "deadline": {
+          "label": "언제까지",
+          "value": "12-26(토)",
+          "sub": "다음 주간 순위 발표 전"
+        }
+      },
+      "metrics": {
+        "nModels": 6,
+        "distinct": 6,
+        "agreement": 1,
+        "plurality": "KD-Pharma",
+        "citations": 47,
+        "domains": 26
+      },
+      "tone": "warn",
+      "label": "모델별 분열"
+    }
+  },
+  "highlights": [
+    {
+      "type": "split",
+      "type_label": "의견 갈림 (기회)",
+      "kicker": "아직 누구도 굳히지 못한 질문",
+      "key": "products-health-vitamins",
+      "category_name": "비타민 및 영양제",
+      "group": "뷰티·건강",
+      "question_slug": "health-vitamins-best-omega3",
+      "question_text": "오메가3 추천해 줘",
+      "headline": "같은 질문에 1순위 브랜드가 6종으로 갈렸습니다",
+      "metric": "6",
+      "metric_unit": "종",
+      "metric_label": "AI 6곳이 1순위로 꼽은 브랜드 수",
+      "detail": "1순위 지목: KD-Pharma 1곳 / 스포츠 리서치 트리플 스트렝스 오메가3 피쉬오일 1곳 / 종근당건강 프로메가 알티지 오메가3 (듀얼 / 트리플) 1곳. AI 6곳 중 한 브랜드에 동의한 곳은 최대 1곳입니다.",
+      "decision": {
+        "sentence": "‘오메가3 추천해 줘’ — AI 6곳이 1순위로 꼽은 브랜드가 6종으로 갈렸습니다. 오늘 youtube.com에 비교·순위 영상 1건(직접 발행) — 이번 주 12-26(토)까지.",
+        "cardAction": "youtube.com에 비교·순위 영상 1건 · 직접 발행 가능",
+        "actionLine": "오늘 youtube.com에 비교·순위 영상 1건(직접 발행) — 이번 주 12-26(토)까지.",
+        "domain": "youtube.com",
+        "content": "비교·순위 영상 1건",
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "deadline": {
+          "date": "12-26",
+          "dow": "토",
+          "label": "12-26(토)",
+          "iso": "2026-12-26"
+        },
+        "facts": {
+          "who": {
+            "label": "누가",
+            "value": "아직 없음 · 1순위 6종",
+            "sub": "AI 6곳이 서로 다른 6개 브랜드를 1순위로"
+          },
+          "what": {
+            "label": "무엇을",
+            "value": "youtube.com에 비교·순위 영상 1건",
+            "sub": "이 질문 인용 7건 · AI 2/6곳"
+          },
+          "cost": {
+            "label": "얼마로",
+            "value": "무료 — 직접 발행",
+            "sub": "직접 발행 가능"
+          },
+          "deadline": {
+            "label": "언제까지",
+            "value": "12-26(토)",
+            "sub": "다음 주간 순위 발표 전"
+          }
+        },
+        "metrics": {
+          "nModels": 6,
+          "distinct": 6,
+          "agreement": 1,
+          "plurality": "KD-Pharma",
+          "citations": 47,
+          "domains": 26
+        },
+        "tone": "warn",
+        "label": "모델별 분열"
+      }
+    },
+    {
+      "type": "concentration",
+      "type_label": "핵심 출처",
+      "kicker": "AI 6곳이 가장 많이 의지한 출처가 있는 질문",
+      "key": "content-gaming-mobile",
+      "category_name": "모바일 게임",
+      "group": "콘텐츠·게임",
+      "question_slug": "mobile-games-popular-worldwide-ko",
+      "question_text": "전 세계에서 가장 인기 있는 모바일 게임은?",
+      "headline": "singular.net, AI 6곳 중 4곳이 인용하는 핵심 출처",
+      "metric": "4",
+      "metric_unit": "/6곳",
+      "metric_label": "singular.net을 인용한 AI 수",
+      "detail": "이 질문의 인용 24건 중 4건(17%)이 singular.net에서 나왔습니다.",
+      "decision": {
+        "sentence": "‘전 세계에서 가장 인기 있는 모바일 게임은?’ — AI 6곳 중 4곳이 singular.net을 인용하는 핵심 출처가 있습니다. 오늘 singular.net에 기고·제휴 문의 1건(기고·제휴) — 이번 주 12-26(토)까지.",
+        "cardAction": "singular.net에 기고·제휴 문의 1건 · 기고·제휴 문의",
+        "actionLine": "오늘 singular.net에 기고·제휴 문의 1건(기고·제휴) — 이번 주 12-26(토)까지.",
+        "domain": "singular.net",
+        "content": "기고·제휴 문의 1건",
+        "actionTag": "기고·제휴 문의",
+        "actionKey": "outreach",
+        "deadline": {
+          "date": "12-26",
+          "dow": "토",
+          "label": "12-26(토)",
+          "iso": "2026-12-26"
+        },
+        "facts": {
+          "who": {
+            "label": "누가",
+            "value": "Block Blast!",
+            "sub": "AI 2/6곳 1순위"
+          },
+          "what": {
+            "label": "무엇을",
+            "value": "singular.net에 기고·제휴 문의 1건",
+            "sub": "이 질문 인용 4건 · AI 4/6곳"
+          },
+          "cost": {
+            "label": "얼마로",
+            "value": "협의 — 기고·제휴 문의",
+            "sub": "기고·제휴 문의"
+          },
+          "deadline": {
+            "label": "언제까지",
+            "value": "12-26(토)",
+            "sub": "다음 주간 순위 발표 전"
+          }
+        },
+        "metrics": {
+          "nModels": 6,
+          "distinct": 12,
+          "agreement": 2,
+          "plurality": "Block Blast!",
+          "citations": 24,
+          "domains": 16
+        },
+        "tone": "bad",
+        "label": "핵심 출처 집중"
+      }
+    },
+    {
+      "type": "upset",
+      "type_label": "답변 이변",
+      "kicker": "주간 1위와 원문 답변이 어긋난 질문",
+      "key": "services-food",
+      "category_name": "음식 배달 및 밀키트",
+      "group": "외식·식음",
+      "question_slug": "food-delivery-services-ko",
+      "question_text": "가장 좋은 음식 배달 서비스는?",
+      "headline": "주간 1위 컬리 (Kurly), 이 질문 답변에서는 6곳 중 0곳이 언급",
+      "metric": "0",
+      "metric_unit": "/6곳",
+      "metric_label": "주간 1위 컬리 (Kurly) 언급 AI 수",
+      "detail": "이 질문 원문 답변 6곳 중 '컬리 (Kurly)'를 언급한 AI는 없습니다. AI 6곳 중 6곳이 같은 브랜드를 1순위로 꼽았습니다. 1순위 브랜드: '배달의민족'.",
+      "decision": {
+        "sentence": "주간 1위 컬리 (Kurly), 이 질문 답변에서는 6곳 중 0곳이 언급. 오늘 ajunews.com에 기고·보도자료 1건(PR 협의) — 이번 주 12-26(토)까지.",
+        "cardAction": "ajunews.com에 기고·보도자료 1건 · PR·기사 기고",
+        "actionLine": "오늘 ajunews.com에 기고·보도자료 1건(PR 협의) — 이번 주 12-26(토)까지.",
+        "domain": "ajunews.com",
+        "content": "기고·보도자료 1건",
+        "actionTag": "PR·기사 기고",
+        "actionKey": "pr",
+        "deadline": {
+          "date": "12-26",
+          "dow": "토",
+          "label": "12-26(토)",
+          "iso": "2026-12-26"
+        },
+        "facts": {
+          "who": {
+            "label": "누가",
+            "value": "배달의민족",
+            "sub": "AI 6/6곳 1순위"
+          },
+          "what": {
+            "label": "무엇을",
+            "value": "ajunews.com에 기고·보도자료 1건",
+            "sub": "이 질문 인용 2건 · AI 2/6곳"
+          },
+          "cost": {
+            "label": "얼마로",
+            "value": "협의 — PR·기사 기고",
+            "sub": "PR·기사 기고"
+          },
+          "deadline": {
+            "label": "언제까지",
+            "value": "12-26(토)",
+            "sub": "다음 주간 순위 발표 전"
+          }
+        },
+        "metrics": {
+          "nModels": 6,
+          "distinct": 1,
+          "agreement": 6,
+          "plurality": "배달의민족",
+          "citations": 30,
+          "domains": 24
+        },
+        "tone": "good",
+        "label": "합의됨"
+      }
+    }
+  ],
+  "categories": [
+    {
+      "key": "services-restaurant-brands",
+      "group": "외식·식음",
+      "name_ko": "외식 프랜차이즈",
+      "name_en": "Restaurant Chains",
+      "brands": 236,
+      "questions": 8,
+      "leaders": [
+        "맘스터치",
+        "샐러디",
+        "버거킹"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 91,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "맘스터치",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 2,
+      "divergent": {
+        "name": "피자스쿨",
+        "range": 0.15625,
+        "best": {
+          "short": "Claude",
+          "rate": 0.15625
+        },
+        "worst": {
+          "short": "네이버 AI탭",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.2112676056338028,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 863,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.39436619718309857,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 맘스터치지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "places-cafes",
+      "group": "외식·식음",
+      "name_ko": "카페 및 베이커리",
+      "name_en": "Cafes & Bakeries",
+      "brands": 361,
+      "questions": 8,
+      "leaders": [
+        "컴포즈커피",
+        "투썸",
+        "메가커피"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 81,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "컴포즈커피",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 2,
+      "divergent": {
+        "name": "스타벅스",
+        "range": 0.3125,
+        "best": {
+          "short": "Claude",
+          "rate": 0.3125
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.20588235294117646,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 817,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.36764705882352944,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 컴포즈커피지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-food",
+      "group": "외식·식음",
+      "name_ko": "음식 배달 및 밀키트",
+      "name_en": "Food Delivery & Meal Kits",
+      "brands": 199,
+      "questions": 6,
+      "leaders": [
+        "컬리 (Kurly)",
+        "쿠팡",
+        "배달의민족"
+      ],
+      "status": "hold",
+      "statusLabel": "굳어진 판",
+      "consensus": 84,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "컬리 (Kurly)",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 1,
+      "divergent": {
+        "name": "쿠팡",
+        "range": 0.25,
+        "best": {
+          "short": "Claude",
+          "rate": 0.375
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0.125
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.26666666666666666,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 1022,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.37777777777777777,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 컬리 (Kurly)가 AI 6곳 모두에서 1위인데도, blog.naver.com을 인용한 AI는 3곳뿐입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-food-coffee",
+      "group": "외식·식음",
+      "name_ko": "커피",
+      "name_en": "Coffee",
+      "brands": 518,
+      "questions": 8,
+      "leaders": [
+        "스타벅스",
+        "모모스커피",
+        "프릳츠"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 84,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "스타벅스",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 3,
+      "divergent": {
+        "name": "illy",
+        "range": 0.3125,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.3125
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.1643835616438356,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 737,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.3561643835616438,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 스타벅스지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-food-beer",
+      "group": "외식·식음",
+      "name_ko": "맥주",
+      "name_en": "Beer",
+      "brands": 369,
+      "questions": 8,
+      "leaders": [
+        "Guinness Draught",
+        "아사히 슈퍼 드라이",
+        "하이네켄"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 73,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "Guinness Draught",
+        "mentionedModels": 5,
+        "rank": 1
+      },
+      "distinctLeaders": 4,
+      "divergent": {
+        "name": "Guinness Draught",
+        "range": 0.34375,
+        "best": {
+          "short": "GPT-6",
+          "rate": 0.34375
+        },
+        "worst": {
+          "short": "네이버 AI탭",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.14864864864864866,
+        "citeModels": 2,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 690,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.32432432432432434,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 2/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 4종 — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-food-wine",
+      "group": "외식·식음",
+      "name_ko": "와인",
+      "name_en": "Wine",
+      "brands": 505,
+      "questions": 8,
+      "leaders": [
+        "몬테스 알파 카베르네 소비뇽",
+        "까시에로 디아블로 카베르네 소비뇽",
+        "몬테스 클래식 카베르네 소비뇽"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 86,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "몬테스 알파 카베르네 소비뇽",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 4,
+      "divergent": {
+        "name": "롱반 샤르도네",
+        "range": 0.21875,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.21875
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.23469387755102042,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 1014,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.4489795918367347,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 4종 — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-financial-creditcards",
+      "group": "금융",
+      "name_ko": "신용카드",
+      "name_en": "Credit Cards",
+      "brands": 179,
+      "questions": 8,
+      "leaders": [
+        "신한카드 Mr.Life",
+        "신한카드 Deep Oil",
+        "삼성카드 & MILEAGE PLATINUM (스카이패스)"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 86,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "신한카드 Mr.Life",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 3,
+      "divergent": {
+        "name": "삼성 iD SIMPLE",
+        "range": 0.3125,
+        "best": {
+          "short": "Claude",
+          "rate": 0.3125
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.20618556701030927,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 1330,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.5876288659793815,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 신한카드 Mr.Life지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-financial-banks",
+      "group": "금융",
+      "name_ko": "은행 및 뱅킹",
+      "name_en": "Banks & Banking",
+      "brands": 89,
+      "questions": 7,
+      "leaders": [
+        "카카오뱅크",
+        "토스뱅크",
+        "KB국민은행"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 63,
+      "consensusText": "제각각입니다",
+      "leader": {
+        "name": "카카오뱅크",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 4,
+      "divergent": {
+        "name": "KB국민은행",
+        "range": 0.5,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.7142857142857143
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0.21428571428571427
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.24285714285714285,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 918,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.35714285714285715,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 4종 — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-financial-insurance",
+      "group": "금융",
+      "name_ko": "보험",
+      "name_en": "Insurance",
+      "brands": 80,
+      "questions": 7,
+      "leaders": [
+        "현대해상",
+        "삼성화재",
+        "KB손보"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 69,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "현대해상",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 2,
+      "divergent": {
+        "name": "메리츠화재",
+        "range": 0.4642857142857143,
+        "best": {
+          "short": "Claude",
+          "rate": 0.5
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0.03571428571428571
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.21621621621621623,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 877,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.3918918918918919,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳의 추천이 대체로 같습니다(69/100) — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-financial-investing",
+      "group": "금융",
+      "name_ko": "투자 및 증권",
+      "name_en": "Investment & Brokerage",
+      "brands": 71,
+      "questions": 7,
+      "leaders": [
+        "미래에셋증권",
+        "토스증권",
+        "삼성증권"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 69,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "미래에셋증권",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 1,
+      "divergent": {
+        "name": "삼성증권",
+        "range": 0.5357142857142856,
+        "best": {
+          "short": "Claude",
+          "rate": 0.8571428571428571
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0.32142857142857145
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.2835820895522388,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 1098,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.40298507462686567,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳의 추천이 대체로 같습니다(69/100) — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-financial-loans",
+      "group": "금융",
+      "name_ko": "대출 서비스",
+      "name_en": "Loans & Lending",
+      "brands": 99,
+      "questions": 7,
+      "leaders": [
+        "우리은행",
+        "KB국민은행",
+        "토스"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 62,
+      "consensusText": "제각각입니다",
+      "leader": {
+        "name": "우리은행",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 3,
+      "divergent": {
+        "name": "토스",
+        "range": 0.5714285714285715,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.6785714285714286
+        },
+        "worst": {
+          "short": "네이버 AI탭",
+          "rate": 0.10714285714285714
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.23943661971830985,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 918,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.38028169014084506,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳의 추천이 제각각입니다(62/100) — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "software-ecommerce-shopping",
+      "group": "이커머스",
+      "name_ko": "쇼핑 앱 및 오픈마켓",
+      "name_en": "Shopping Apps & Marketplaces",
+      "brands": 198,
+      "questions": 7,
+      "leaders": [
+        "쿠팡",
+        "무신사",
+        "알리익스프레스"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 76,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "쿠팡",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 2,
+      "divergent": {
+        "name": "네이버 쇼핑",
+        "range": 0.39285714285714285,
+        "best": {
+          "short": "네이버 브리핑",
+          "rate": 0.42857142857142855
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0.03571428571428571
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.17105263157894737,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 734,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.3421052631578947,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 쿠팡이지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "software-ecommerce-platforms",
+      "group": "이커머스",
+      "name_ko": "이커머스 플랫폼",
+      "name_en": "E-commerce Platforms",
+      "brands": 102,
+      "questions": 6,
+      "leaders": [
+        "스마트스토어",
+        "Cafe24",
+        "Shopify"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 80,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "스마트스토어",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 3,
+      "divergent": {
+        "name": "WooCommerce",
+        "range": 0.375,
+        "best": {
+          "short": "Claude",
+          "rate": 0.375
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.16901408450704225,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 736,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.352112676056338,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 스마트스토어지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "software-ecommerce-secondhand",
+      "group": "이커머스",
+      "name_ko": "중고거래 앱",
+      "name_en": "Secondhand Marketplaces",
+      "brands": 58,
+      "questions": 4,
+      "leaders": [
+        "번개장터",
+        "당근",
+        "KREAM"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 71,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "번개장터",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 1,
+      "divergent": {
+        "name": "솔드아웃",
+        "range": 0.5625,
+        "best": {
+          "short": "Claude",
+          "rate": 0.5625
+        },
+        "worst": {
+          "short": "구글 AI 개요",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.16363636363636364,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 790,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.4,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 번개장터지만 상위 3곳 출처가 40%에 그칩니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-beauty",
+      "group": "뷰티·건강",
+      "name_ko": "뷰티 및 퍼스널케어",
+      "name_en": "Beauty & Personal Care",
+      "brands": 7425,
+      "questions": 146,
+      "leaders": [
+        "Aestura",
+        "Aestura Atobarrier 365 Cream",
+        "올리브영"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 97,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "Aestura",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 5,
+      "divergent": {
+        "name": "올리브영",
+        "range": 0.05650684931506849,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.05650684931506849
+        },
+        "worst": {
+          "short": "네이버 AI탭",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.17503692762186115,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 1035,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.46454948301329396,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 5종 — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-beauty",
+      "group": "뷰티·건강",
+      "name_ko": "뷰티 및 미용 서비스",
+      "name_en": "Beauty & Personal Care Services",
+      "brands": 2465,
+      "questions": 59,
+      "leaders": [
+        "리안헤어",
+        "블루클럽",
+        "준오헤어"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 93,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "리안헤어",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 3,
+      "divergent": {
+        "name": "네이버 예약",
+        "range": 0.1228813559322034,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.1228813559322034
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.34576271186440677,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 1616,
+        "text": "한쪽 집중",
+        "tone": "warn"
+      },
+      "top3Share": 0.5898305084745763,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 리안헤어지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-beauty-mens",
+      "group": "뷰티·건강",
+      "name_ko": "남성 화장품",
+      "name_en": "Men's Skincare",
+      "brands": 322,
+      "questions": 5,
+      "leaders": [
+        "우르오스",
+        "닥터지 레드 블레미쉬 올인원 플루이드",
+        "아이디얼포맨"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 79,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "우르오스",
+        "mentionedModels": 5,
+        "rank": 1
+      },
+      "distinctLeaders": 4,
+      "divergent": {
+        "name": "토리든 다이브인 포맨 저분자 히알루론산 올인원",
+        "range": 0.3,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.3
+        },
+        "worst": {
+          "short": "Claude",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.15254237288135594,
+        "citeModels": 2,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 801,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.3559322033898305,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 2/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 4종 — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-health-vitamins",
+      "group": "뷰티·건강",
+      "name_ko": "비타민 및 영양제",
+      "name_en": "Vitamins & Supplements",
+      "brands": 299,
+      "questions": 7,
+      "leaders": [
+        "정관장 (KGC인삼공사 브랜드)",
+        "센트룸",
+        "고려은단"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 83,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "정관장 (KGC인삼공사 브랜드)",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 4,
+      "divergent": {
+        "name": "종근당건강",
+        "range": 0.32142857142857145,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.32142857142857145
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.17567567567567569,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 774,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.3648648648648649,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 4종 — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-home-appliances-major",
+      "group": "가전·전자",
+      "name_ko": "대형 가전",
+      "name_en": "Major Home Appliances",
+      "brands": 459,
+      "questions": 8,
+      "leaders": [
+        "LG전자",
+        "LG 스타일러",
+        "Samsung Electronics"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 88,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "LG전자",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 1,
+      "divergent": {
+        "name": "Samsung Electronics",
+        "range": 0.21875,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.21875
+        },
+        "worst": {
+          "short": "Claude",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "nosearch.com",
+        "share": 0.14423076923076922,
+        "citeModels": 3,
+        "actionTag": "입점·리뷰 제휴",
+        "actionKey": "partner",
+        "content": "입점·리뷰 등록 1건",
+        "typeLabel": "기타(전문 사이트·블로그)"
+      },
+      "hhi": {
+        "value": 766,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.375,
+      "short": "nosearch.com에 입점·리뷰 등록 1건 — AI 3/6곳 인용",
+      "sentence": "1위 LG전자지만 상위 3곳 출처가 38%에 그칩니다 — 틈이 있습니다. 오늘 nosearch.com에 입점·리뷰 등록 1건(제휴 협의) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-home-appliances-small",
+      "group": "가전·전자",
+      "name_ko": "소형 주방가전",
+      "name_en": "Small Kitchen Appliances",
+      "brands": 467,
+      "questions": 8,
+      "leaders": [
+        "미닉스 더 플렌더 PRO",
+        "쿠쿠",
+        "휴롬 H400"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 90,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "미닉스 더 플렌더 PRO",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 4,
+      "divergent": {
+        "name": "린클 이지",
+        "range": 0.21875,
+        "best": {
+          "short": "네이버 AI탭",
+          "rate": 0.21875
+        },
+        "worst": {
+          "short": "Claude",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.15625,
+        "citeModels": 2,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 924,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.44791666666666663,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 2/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 4종 — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-home-vacuums",
+      "group": "가전·전자",
+      "name_ko": "청소기 및 로봇청소기",
+      "name_en": "Vacuums & Floor Care",
+      "brands": 427,
+      "questions": 8,
+      "leaders": [
+        "로보락 S10 MaxV Ultra",
+        "LG전자",
+        "Dyson"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 88,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "로보락 S10 MaxV Ultra",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 5,
+      "divergent": {
+        "name": "LG전자 코드제로 A5",
+        "range": 0.28125,
+        "best": {
+          "short": "Claude",
+          "rate": 0.28125
+        },
+        "worst": {
+          "short": "네이버 브리핑",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "nosearch.com",
+        "share": 0.15853658536585366,
+        "citeModels": 4,
+        "actionTag": "입점·리뷰 제휴",
+        "actionKey": "partner",
+        "content": "입점·리뷰 등록 1건",
+        "typeLabel": "기타(전문 사이트·블로그)"
+      },
+      "hhi": {
+        "value": 848,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.41463414634146345,
+      "short": "nosearch.com에 입점·리뷰 등록 1건 — AI 4/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 5종 — 아직 빈틈입니다. 오늘 nosearch.com에 입점·리뷰 등록 1건(제휴 협의) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-home-water-purifiers",
+      "group": "가전·전자",
+      "name_ko": "정수기",
+      "name_en": "Water Purifiers",
+      "brands": 281,
+      "questions": 6,
+      "leaders": [
+        "코웨이",
+        "코웨이 아이콘 정수기 3",
+        "SK매직"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 79,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "코웨이",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 5,
+      "divergent": {
+        "name": "퓨어발란스 무전원 직수 정수기",
+        "range": 0.5416666666666666,
+        "best": {
+          "short": "Claude",
+          "rate": 0.5416666666666666
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "rentre.kr",
+        "share": 0.1411764705882353,
+        "citeModels": 3,
+        "actionTag": "입점·리뷰 제휴",
+        "actionKey": "partner",
+        "content": "입점·리뷰 등록 1건",
+        "typeLabel": "기타(전문 사이트·블로그)"
+      },
+      "hhi": {
+        "value": 704,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.32941176470588235,
+      "short": "rentre.kr에 입점·리뷰 등록 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 5종 — 아직 빈틈입니다. 오늘 rentre.kr에 입점·리뷰 등록 1건(제휴 협의) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-electronics-phones",
+      "group": "가전·전자",
+      "name_ko": "스마트폰 및 태블릿",
+      "name_en": "Smartphones & Tablets",
+      "brands": 306,
+      "questions": 7,
+      "leaders": [
+        "삼성 갤럭시 S26 울트라",
+        "애플 아이폰 18 프로 맥스",
+        "갤럭시탭 S10 FE"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 84,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "삼성 갤럭시 S26 울트라",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 2,
+      "divergent": {
+        "name": "Google Pixel 10a",
+        "range": 0.42857142857142855,
+        "best": {
+          "short": "Claude",
+          "rate": 0.42857142857142855
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.13414634146341464,
+        "citeModels": 2,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 729,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.35365853658536583,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 2/6곳 인용",
+      "sentence": "1위 삼성 갤럭시 S26 울트라지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-electronics-computers",
+      "group": "가전·전자",
+      "name_ko": "컴퓨터 및 노트북",
+      "name_en": "Computers & Laptops",
+      "brands": 478,
+      "questions": 7,
+      "leaders": [
+        "LG 그램",
+        "레노버 아이디어패드 슬림3",
+        "Lenovo ThinkPad X1 Carbon"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 79,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "LG 그램",
+        "mentionedModels": 3,
+        "rank": 1
+      },
+      "distinctLeaders": 4,
+      "divergent": {
+        "name": "레노버 아이디어패드 슬림3",
+        "range": 0.32142857142857145,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.32142857142857145
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.18309859154929578,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 891,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.43661971830985913,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 4종 — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "software-ai",
+      "group": "AI·SW",
+      "name_ko": "AI 및 자동화",
+      "name_en": "AI & Automation",
+      "brands": 933,
+      "questions": 37,
+      "leaders": [
+        "ChatGPT",
+        "Claude",
+        "Google Gemini"
+      ],
+      "status": "hold",
+      "statusLabel": "굳어진 판",
+      "consensus": 93,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "ChatGPT",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 1,
+      "divergent": {
+        "name": "Claude",
+        "range": 0.14864864864864866,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.30405405405405406
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0.1554054054054054
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.3220338983050847,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 1316,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.461864406779661,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 ChatGPT이 AI 6곳 모두에서 1위인데도, blog.naver.com을 인용한 AI는 3곳뿐입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "software-ai-assistants",
+      "group": "AI·SW",
+      "name_ko": "AI 어시스턴트 및 챗봇",
+      "name_en": "AI Assistants & Chatbots",
+      "brands": 200,
+      "questions": 7,
+      "leaders": [
+        "ChatGPT",
+        "Google Gemini",
+        "Claude"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 83,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "ChatGPT",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 2,
+      "divergent": {
+        "name": "Perplexity AI",
+        "range": 0.32142857142857145,
+        "best": {
+          "short": "네이버 브리핑",
+          "rate": 0.6785714285714286
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0.35714285714285715
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.2459016393442623,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 922,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.36065573770491804,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 ChatGPT이지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "software-development",
+      "group": "AI·SW",
+      "name_ko": "개발 및 기술",
+      "name_en": "Development & Technical",
+      "brands": 491,
+      "questions": 21,
+      "leaders": [
+        "VS Code",
+        "PostgreSQL",
+        "Bubble"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 90,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "VS Code",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 4,
+      "divergent": {
+        "name": "Grafana",
+        "range": 0.17857142857142855,
+        "best": {
+          "short": "Claude",
+          "rate": 0.21428571428571427
+        },
+        "worst": {
+          "short": "네이버 브리핑",
+          "rate": 0.03571428571428571
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.2318840579710145,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 938,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.42028985507246375,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 4종 — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-vehicles",
+      "group": "자동차",
+      "name_ko": "차량 및 교통",
+      "name_en": "Vehicles & Transportation",
+      "brands": 1505,
+      "questions": 44,
+      "leaders": [
+        "기아 EV3",
+        "현대 캐스퍼 일렉트릭",
+        "혼다 PCX 125"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 95,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "기아 EV3",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 3,
+      "divergent": {
+        "name": "기아 니로 하이브리드",
+        "range": 0.10404624277456648,
+        "best": {
+          "short": "Claude",
+          "rate": 0.11560693641618497
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0.011560693641618497
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.22458628841607564,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 971,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.4515366430260047,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 기아 EV3이지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-auto",
+      "group": "자동차",
+      "name_ko": "자동차 서비스",
+      "name_en": "Automotive Services",
+      "brands": 1268,
+      "questions": 44,
+      "leaders": [
+        "블루핸즈",
+        "K Car",
+        "공임나라"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 90,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "블루핸즈",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 3,
+      "divergent": {
+        "name": "공임나라",
+        "range": 0.17613636363636365,
+        "best": {
+          "short": "구글 AI 개요",
+          "rate": 0.2215909090909091
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0.045454545454545456
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.29856115107913667,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 1284,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.5107913669064748,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 블루핸즈지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-auto-dealers",
+      "group": "자동차",
+      "name_ko": "자동차 딜러 및 매매상사",
+      "name_en": "Car Dealerships",
+      "brands": 192,
+      "questions": 8,
+      "leaders": [
+        "K Car",
+        "엔카",
+        "KB차차차"
+      ],
+      "status": "hold",
+      "statusLabel": "굳어진 판",
+      "consensus": 80,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "K Car",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 1,
+      "divergent": {
+        "name": "헤이딜러",
+        "range": 0.34375,
+        "best": {
+          "short": "Claude",
+          "rate": 0.46875
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0.125
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.1839080459770115,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 873,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.4252873563218391,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 K Car이 AI 6곳 모두에서 1위인데도, blog.naver.com을 인용한 AI는 3곳뿐입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-auto-repair",
+      "group": "자동차",
+      "name_ko": "자동차 정비소",
+      "name_en": "Auto Repair Shops",
+      "brands": 225,
+      "questions": 8,
+      "leaders": [
+        "블루핸즈",
+        "공임나라",
+        "오토큐"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 64,
+      "consensusText": "제각각입니다",
+      "leader": {
+        "name": "블루핸즈",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 3,
+      "divergent": {
+        "name": "공임나라",
+        "range": 0.59375,
+        "best": {
+          "short": "구글 AI 개요",
+          "rate": 0.71875
+        },
+        "worst": {
+          "short": "네이버 AI탭",
+          "rate": 0.125
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.2,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 826,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.38461538461538464,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳의 추천이 제각각입니다(64/100) — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "content-gaming",
+      "group": "콘텐츠·게임",
+      "name_ko": "게임",
+      "name_en": "Gaming",
+      "brands": 1085,
+      "questions": 32,
+      "leaders": [
+        "Stardew Valley",
+        "T1",
+        "Beat Saber"
+      ],
+      "status": "hold",
+      "statusLabel": "굳어진 판",
+      "consensus": 93,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "Stardew Valley",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 1,
+      "divergent": {
+        "name": "Genshin Impact",
+        "range": 0.1328125,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.140625
+        },
+        "worst": {
+          "short": "네이버 AI탭",
+          "rate": 0.0078125
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.23170731707317074,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 993,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.43495934959349597,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 Stardew Valley가 AI 6곳 모두에서 1위인데도, blog.naver.com을 인용한 AI는 3곳뿐입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "content-gaming-mobile",
+      "group": "콘텐츠·게임",
+      "name_ko": "모바일 게임",
+      "name_en": "Mobile Games",
+      "brands": 250,
+      "questions": 7,
+      "leaders": [
+        "Genshin Impact",
+        "Roblox",
+        "Honkai: Star Rail"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 67,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "Genshin Impact",
+        "mentionedModels": 5,
+        "rank": 1
+      },
+      "distinctLeaders": 6,
+      "divergent": {
+        "name": "Genshin Impact",
+        "range": 0.6428571428571429,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.6428571428571429
+        },
+        "worst": {
+          "short": "네이버 AI탭",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.1728395061728395,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 751,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.3333333333333333,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 6종 — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "content-tv",
+      "group": "콘텐츠·게임",
+      "name_ko": "TV 및 스트리밍",
+      "name_en": "Television & Streaming",
+      "brands": 1976,
+      "questions": 51,
+      "leaders": [
+        "넷플릭스",
+        "런닝맨",
+        "Breaking Bad"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 94,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "넷플릭스",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 2,
+      "divergent": {
+        "name": "TVING",
+        "range": 0.12254901960784312,
+        "best": {
+          "short": "구글 AI 개요",
+          "rate": 0.16666666666666666
+        },
+        "worst": {
+          "short": "네이버 브리핑",
+          "rate": 0.04411764705882353
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.2986666666666667,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 1252,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.45866666666666667,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 넷플릭스지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "software-entertainment-videostreaming",
+      "group": "콘텐츠·게임",
+      "name_ko": "영상 스트리밍 앱",
+      "name_en": "Video Streaming Apps",
+      "brands": 95,
+      "questions": 7,
+      "leaders": [
+        "넷플릭스",
+        "TVING",
+        "쿠팡플레이"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 76,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "넷플릭스",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 3,
+      "divergent": {
+        "name": "Wavve",
+        "range": 0.5,
+        "best": {
+          "short": "Claude",
+          "rate": 0.75
+        },
+        "worst": {
+          "short": "네이버 브리핑",
+          "rate": 0.25
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.2647058823529412,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 1029,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.411764705882353,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 넷플릭스지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-telecom-mobile",
+      "group": "생활·서비스",
+      "name_ko": "이동통신",
+      "name_en": "Mobile Carriers",
+      "brands": 61,
+      "questions": 5,
+      "leaders": [
+        "SK텔레콤",
+        "KT",
+        "LG유플러스"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 84,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "SK텔레콤",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 1,
+      "divergent": {
+        "name": "Airalo",
+        "range": 0.2,
+        "best": {
+          "short": "GPT-6",
+          "rate": 0.2
+        },
+        "worst": {
+          "short": "네이버 브리핑",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.2037037037037037,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 768,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.33333333333333337,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 SK텔레콤이지만 상위 3곳 출처가 33%에 그칩니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-pets",
+      "group": "생활·서비스",
+      "name_ko": "반려동물 용품",
+      "name_en": "Pet Products",
+      "brands": 4064,
+      "questions": 71,
+      "leaders": [
+        "로얄캐닌",
+        "KONG",
+        "Royal Canin Indoor"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 98,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "로얄캐닌",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 4,
+      "divergent": {
+        "name": "딩동펫",
+        "range": 0.05633802816901408,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.05985915492957746
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0.0035211267605633804
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.2009966777408638,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 989,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.4352159468438539,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 4종 — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-fitness-gyms",
+      "group": "생활·서비스",
+      "name_ko": "헬스장",
+      "name_en": "Gyms & Fitness Centers",
+      "brands": 272,
+      "questions": 8,
+      "leaders": [
+        "스포애니",
+        "짐박스",
+        "애니타임 피트니스"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 73,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "스포애니",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 2,
+      "divergent": {
+        "name": "스포애니",
+        "range": 0.6875,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.75
+        },
+        "worst": {
+          "short": "네이버 AI탭",
+          "rate": 0.0625
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.1728395061728395,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 758,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.37037037037037035,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "1위 스포애니지만 AI 6곳의 1순위가 2종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "places-accommodations",
+      "group": "생활·서비스",
+      "name_ko": "호텔 및 숙박",
+      "name_en": "Hotels & Accommodations",
+      "brands": 679,
+      "questions": 8,
+      "leaders": [
+        "파라다이스시티",
+        "서울 신라호텔",
+        "Signiel Seoul"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 84,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "파라다이스시티",
+        "mentionedModels": 5,
+        "rank": 1
+      },
+      "distinctLeaders": 5,
+      "divergent": {
+        "name": "파라다이스시티",
+        "range": 0.28125,
+        "best": {
+          "short": "Claude",
+          "rate": 0.28125
+        },
+        "worst": {
+          "short": "네이버 AI탭",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.136986301369863,
+        "citeModels": 2,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 696,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.3013698630136986,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 2/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 5종 — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-travel-airlines",
+      "group": "생활·서비스",
+      "name_ko": "항공사",
+      "name_en": "Airlines",
+      "brands": 79,
+      "questions": 6,
+      "leaders": [
+        "Singapore Airlines",
+        "Qatar Airways",
+        "Korean Air"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 69,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "Singapore Airlines",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 2,
+      "divergent": {
+        "name": "ANA All Nippon Airways",
+        "range": 0.5,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.5
+        },
+        "worst": {
+          "short": "네이버 브리핑",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.1791044776119403,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 773,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.3731343283582089,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳의 추천이 대체로 같습니다(69/100) — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "services-travel-booking",
+      "group": "생활·서비스",
+      "name_ko": "여행사 및 예약 플랫폼",
+      "name_en": "Travel Agencies & Booking Platforms",
+      "brands": 128,
+      "questions": 7,
+      "leaders": [
+        "여기어때",
+        "스카이스캐너",
+        "아고다"
+      ],
+      "status": "gap",
+      "statusLabel": "빈틈",
+      "consensus": 77,
+      "consensusText": "대체로 같습니다",
+      "leader": {
+        "name": "여기어때",
+        "mentionedModels": 6,
+        "rank": 1
+      },
+      "distinctLeaders": 4,
+      "divergent": {
+        "name": "trip.com",
+        "range": 0.3928571428571428,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.5714285714285714
+        },
+        "worst": {
+          "short": "GPT-6",
+          "rate": 0.17857142857142858
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.23943661971830985,
+        "citeModels": 3,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 918,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.38028169014084506,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 3/6곳 인용",
+      "sentence": "AI 6곳이 1순위로 꼽은 브랜드가 4종 — 아직 빈틈입니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    },
+    {
+      "key": "products-fashion-shoes",
+      "group": "생활·서비스",
+      "name_ko": "신발 및 스니커즈",
+      "name_en": "Shoes & Sneakers",
+      "brands": 623,
+      "questions": 8,
+      "leaders": [
+        "락포트 (Rockport)",
+        "호카 본디 9",
+        "뉴발란스 530"
+      ],
+      "status": "edge",
+      "statusLabel": "틈",
+      "consensus": 85,
+      "consensusText": "거의 같습니다",
+      "leader": {
+        "name": "락포트 (Rockport)",
+        "mentionedModels": 5,
+        "rank": 1
+      },
+      "distinctLeaders": 3,
+      "divergent": {
+        "name": "뉴발란스 530",
+        "range": 0.28125,
+        "best": {
+          "short": "Gemini",
+          "rate": 0.28125
+        },
+        "worst": {
+          "short": "네이버 AI탭",
+          "rate": 0
+        }
+      },
+      "source": {
+        "domain": "blog.naver.com",
+        "share": 0.16883116883116883,
+        "citeModels": 2,
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
+        "content": "비교·순위 글 1건",
+        "typeLabel": "포털·플랫폼"
+      },
+      "hhi": {
+        "value": 771,
+        "text": "여러 곳 분산",
+        "tone": "good"
+      },
+      "top3Share": 0.36363636363636365,
+      "short": "blog.naver.com에 비교·순위 글 1건 — AI 2/6곳 인용",
+      "sentence": "1위 락포트 (Rockport)지만 AI 6곳의 1순위가 3종으로 갈립니다 — 틈이 있습니다. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지."
+    }
+  ]
+}

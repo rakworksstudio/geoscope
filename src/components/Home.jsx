@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { loadBrands, loadIndex } from '../lib/data.js';
+import { loadBrands, loadBriefing, loadIndex } from '../lib/data.js';
 import { useAsync, categoryHash } from '../lib/hooks.js';
 import { useLiveSnapshot } from '../lib/live.js';
 import { fmtInt } from '../lib/format.js';
-import { IconSearch, IconArrow, SourceBadge, GENRANK_SITE } from './common.jsx';
+import { IconSearch, IconArrow, SourceBadge, WithDomains, GENRANK_SITE } from './common.jsx';
 import WeeklyHighlights from './WeeklyHighlights.jsx';
+import WeeklyBriefing from './WeeklyBriefing.jsx';
 
 const GROUPS_ORDER = ['외식·식음', '금융', '이커머스', '뷰티·건강', '가전·전자', 'AI·SW', '자동차', '콘텐츠·게임', '생활·서비스'];
 
@@ -17,6 +18,8 @@ export default function Home({ meta, go }) {
   const liveMode = live.mode === 'live';
   const indexState = useAsync(() => loadIndex(), []);
   const indexDoc = indexState.status === 'success' ? indexState.data : null;
+  const briefState = useAsync(() => loadBriefing(), []);
+  const brief = briefState.status === 'success' ? briefState.data : null;
   const [group, setGroup] = useState('전체');
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -53,6 +56,7 @@ export default function Home({ meta, go }) {
   const curated = meta?.curated || [];
   const syncedKeys = useMemo(() => new Set(curated.map((c) => c.key)), [curated]);
   const catByKey = useMemo(() => new Map((indexDoc?.categories || []).map((c) => [c.key, c])), [indexDoc]);
+  const briefByKey = useMemo(() => new Map((brief?.categories || []).map((c) => [c.key, c])), [brief]);
 
   const results = useMemo(() => {
     const q = norm(query);
@@ -102,18 +106,21 @@ export default function Home({ meta, go }) {
 
   return (
     <>
-      <section className="home-hero">
+      <section className="home-hero v9-hero">
         <div className="container">
-          <span className="hero-badge">GenRank.com 개발·영상 공모전 2027 · 개발 트랙 참가번호 0049</span>
+          <div className="v9-hero-top">
+            <span className="hero-badge">GenRank.com 개발·영상 공모전 2027 · 개발 트랙 참가번호 0049</span>
+            <span className="v9-hero-meta">
+              측정 주 <b>{meta?.latest_week_start || '—'}</b> · 방법론 v{meta?.methodology_version || '—'} · 출처:{' '}
+              <a href={GENRANK_SITE} target="_blank" rel="noopener noreferrer">
+                GenRank.com
+              </a>
+            </span>
+          </div>
           <h1>
-            검색광고·SEO 경쟁이 치열할수록,
-            <br />
-            소비자의 첫 질문은 이미 <em>6개 AI</em>로 옮겨갔습니다.
+            이번 주 AI 6곳이 아직 누구 편도 들지 않은 <em>빈틈</em>과,
+            <br className="v9-br" /> 오늘 가장 적은 비용으로 1위를 노릴 <em>실제 출처</em>를 3초 만에.
           </h1>
-          <p className="hero-lead">
-            GenRank.com의 6개 AI 데이터를 엮어 보면, AI가 아직 누구 편도 들지 않은 빈틈과 오늘 가장 적은 비용으로 1위를 노릴 수 있는 실제 출처가 보입니다.
-            어느 출처가 내 카테고리의 답을 만들고 있는지, 오늘 어디에 무엇을 올려야 하는지 바로 보여드립니다.
-          </p>
 
           <div className="hero-search" ref={searchRef}>
             <div className="search-box">
@@ -201,46 +208,30 @@ export default function Home({ meta, go }) {
               </div>
             )}
           </div>
-
-          <div className="hero-stats">
-            <div>
-              <b>622</b>
-              <span>한국어 카테고리</span>
-            </div>
-            <div>
-              <b>{meta?.synced_category_count ?? 42}</b>
-              <span>이번 주 정밀 진단</span>
-            </div>
-            <div>
-              <b>6</b>
-              <span>AI 6곳 비교</span>
-            </div>
-            <div>
-              <b>{meta ? fmtInt(meta.brand_count) : '—'}</b>
-              <span>검색 가능 브랜드</span>
-            </div>
-          </div>
-          <p className="hero-source">
-            측정 주 <b>{meta?.latest_week_start || '—'}</b> · 방법론 v{meta?.methodology_version || '—'} · 데이터 출처:{' '}
-            <a href={GENRANK_SITE} target="_blank" rel="noopener noreferrer">
-              GenRank.com
-            </a>
-          </p>
         </div>
       </section>
 
-      <main>
+      <main id="main">
         <div className="container">
+          <WeeklyBriefing meta={meta} />
+
           <WeeklyHighlights />
 
-          <section className="section">
+          <section className="section v9-cats">
             <div className="section-head">
               <div>
                 <h2 className="section-title">이번 주 42개 카테고리</h2>
-                <p className="section-desc">카드를 누르면 3초 요약과 오늘 먼저 공략할 출처 3곳이 바로 나옵니다.</p>
+                <p className="section-desc">
+                  카드를 누르면 이번 주 결론과 오늘 공략할 출처가 바로 나옵니다. 상태가 <b>빈틈</b>인 카테고리부터 보세요.
+                </p>
               </div>
               <SourceBadge week={meta?.latest_week_start} />
             </div>
+
+            <p className="v9-dir-stats" data-dir-stats="1">
+              한국어 카테고리 <b>622</b>개 · 이번 주 정밀 진단 <b>{meta?.synced_category_count ?? 42}</b>개 · AI <b>6</b>곳 비교 · 검색 가능 브랜드{' '}
+              <b>{meta ? fmtInt(meta.brand_count) : '—'}</b>
+            </p>
 
             <div className="chip-row" role="tablist" aria-label="카테고리 그룹 필터">
               {['전체', ...GROUPS_ORDER.filter((g) => groupCounts[g])].map((g) => (
@@ -258,23 +249,36 @@ export default function Home({ meta, go }) {
               ))}
             </div>
 
-            <div className="card-grid">
+            <div className="card-grid v9-cat-grid">
               {filtered.map((c) => {
                 const idx = catByKey.get(c.key);
+                const bd = briefByKey.get(c.key);
                 const leaders = idx?.leaders || [];
                 return (
-                  <a key={c.key} className="cat-card" href={categoryHash({ key: c.key })}>
+                  <a key={c.key} className="cat-card v9-cat" data-status={bd?.status || ''} data-cat-key={c.key} href={categoryHash({ key: c.key })}>
                     <div className="cat-card-top">
                       <span className="badge">{c.group}</span>
-                      <span className="meta">
-                        브랜드 {fmtInt(idx?.brands ?? c.brands)} · 질문 {idx?.questions ?? c.questions}
-                      </span>
+                      {bd && (
+                        <span className={`v9-status-chip is-${bd.status}`} data-cat-status={bd.status}>
+                          {bd.statusLabel}
+                        </span>
+                      )}
                     </div>
                     <h3>{c.name_ko}</h3>
-                    {leaders.length > 0 ? (
+                    {bd ? (
+                      <>
+                        <p className="v9-cat-short">
+                          <WithDomains text={bd.short} />
+                        </p>
+                        <p className="v9-cat-meta">
+                          {bd.status === 'gap' && bd.distinctLeaders >= 4 ? `AI 6곳 1순위 ${bd.distinctLeaders}종` : `1위 ${bd.leader?.name || '—'}`}
+                          <span> · 의견 일치 {bd.consensus}</span>
+                        </p>
+                      </>
+                    ) : leaders.length > 0 ? (
                       <ul className="leader-list">
                         {leaders.slice(0, 3).map((l, i) => (
-                          <li key={l.id || l.slug}>
+                          <li key={l.id || l.slug || l.name}>
                             <span className="rk">{i + 1}</span>
                             <span className="nm">{l.name}</span>
                           </li>
@@ -287,7 +291,7 @@ export default function Home({ meta, go }) {
                       </div>
                     )}
                     <div className="go">
-                      오늘 공략할 출처 보기 <IconArrow />
+                      이번 주 결론 보기 <IconArrow />
                     </div>
                   </a>
                 );

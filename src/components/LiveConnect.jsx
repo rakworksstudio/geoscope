@@ -28,6 +28,13 @@ export default function LiveConnect() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  // 다른 화면의 "실시간 API 연결" 버튼이 드로어를 열 수 있게 하는 이벤트.
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener('geoscope:open-live', onOpen);
+    return () => window.removeEventListener('geoscope:open-live', onOpen);
+  }, []);
+
   const submit = async (e) => {
     e.preventDefault();
     if (busy) return;

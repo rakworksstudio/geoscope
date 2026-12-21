@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { modelLabel, modelShort } from '../lib/metrics.js';
 import { fmtInt, fmtPct, safeHttpUrl } from '../lib/format.js';
 import { cleanAnswer, excerptOf, verdictMeta, categoryEvidence, questionUrl } from '../lib/questions.js';
+import { buildQuestionDecision } from '../lib/decision.js';
+import ConclusionCard from './ConclusionCard.jsx';
 import { IconOut } from './common.jsx';
 
 // GenRank.com answers often name two or more brands at the same rank, so '1순위' is the
@@ -45,6 +47,10 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
       })),
     [active?.slug],
   );
+  const qd = useMemo(
+    () => (active ? buildQuestionDecision({ question: active, weekStart: active.week_start || qdoc?.week_start }) : null),
+    [active, qdoc],
+  );
 
   if (!active) return null;
 
@@ -55,54 +61,8 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
   const domains = stats.domains || [];
 
   return (
-    <div className="tab-panel v6-duel" data-tab-panel="duel">
-      {/* 0) Header + counts */}
-      <section className="panel bd-summary" data-backdata-summary="1">
-        <div className="bd-summary-left">
-          <span className="bd-kicker">AI 원문 대질 · 원문 백데이터</span>
-          <h2 className="bd-title">AI 6곳이 이 질문에 실제로 답한 원문</h2>
-          <p className="bd-lead">GenRank.com이 수집한 AI 6곳의 질문별 원문 답변입니다.</p>
-        </div>
-        <div className="bd-summary-right">
-          <div className="bd-summary-stats">
-            <div>
-              <b>{fmtInt(ev.questionCount)}</b>
-              <span>질문</span>
-            </div>
-            <div>
-              <b>{fmtInt(ev.responses)}</b>
-              <span>원문 응답</span>
-            </div>
-            <div>
-              <b>{fmtInt(ev.citations)}</b>
-              <span>인용</span>
-            </div>
-            <div>
-              <b>{fmtInt(ev.uniqueDomains)}</b>
-              <span>인용 도메인</span>
-            </div>
-          </div>
-          <div className="bd-verdict-counts" aria-label="질문별 판결 분포">
-            {ev.counts.agreed > 0 && (
-              <span className="bd-vchip tone-good">
-                합의됨 <b>{ev.counts.agreed}</b>
-              </span>
-            )}
-            {ev.counts.split > 0 && (
-              <span className="bd-vchip tone-warn">
-                모델별 분열 <b>{ev.counts.split}</b>
-              </span>
-            )}
-            {ev.counts.concentrated > 0 && (
-              <span className="bd-vchip tone-bad">
-                핵심 출처 집중 <b>{ev.counts.concentrated}</b>
-              </span>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* 1) Question selector */}
+    <div className="tab-panel v6-duel v9-duel" data-tab-panel="duel">
+      {/* 0) Question selector — 질문을 고르면 그 질문의 결론이 바로 아래에 먼저 온다 */}
       <div className="bd-q-tabs" role="tablist" aria-label="질문 선택">
         {questions.map((q, i) => {
           const v = verdictMeta(q.verdict);
@@ -128,11 +88,35 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
         })}
       </div>
 
+      {/* 1) 이 질문의 결론 — 누가·무엇을·얼마로·언제까지 */}
+      {qd && (
+        <ConclusionCard
+          className="v9-duel-conclusion"
+          kicker="이 질문의 결론"
+          status={{ label: verdict.label, tone: verdict.tone }}
+          context={`Q. ${active.text}`}
+          sentence={qd.sentence}
+          facts={qd.facts}
+          meta={
+            <>
+              측정 주 <b>{active.week_start || qdoc.week_start}</b> · 원문 응답 <b>{stats.models_answered}/{nModels}</b>곳 · 인용 <b>{fmtInt(stats.total_citations)}</b>건 · 출처:{' '}
+              <a href={categoryUrl || qdoc.source?.category_url || 'https://www.genrank.com/ko-kr'} target="_blank" rel="noopener noreferrer">
+                GenRank.com
+              </a>
+            </>
+          }
+          actions={[
+            { label: 'GenRank.com 질문 원문 ↗', href: questionUrl(active.slug), id: 'open-question' },
+            { label: 'AI 6곳 원문 답변으로 →', href: '#duel-answers', id: 'jump-answers' },
+          ]}
+        />
+      )}
+
       {/* 2) Verdict + six-AI answer cards */}
       <article className="bd-question" data-question-panel={active.slug}>
         <header className={`panel bd-verdict tone-${verdict.tone}`} data-verdict={verdict.code}>
           <div className="bd-verdict-stamp">
-            <span className="bd-stamp-label">판결</span>
+            <span className="bd-stamp-label">판결 근거</span>
             <strong>{verdict.label}</strong>
           </div>
           <div className="bd-verdict-body">
@@ -186,7 +170,7 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
         </section>
 
         {/* 3) Six AI answer cards */}
-        <section className="bd-block" aria-label="AI 6곳 원문 답변">
+        <section className="bd-block" id="duel-answers" aria-label="AI 6곳 원문 답변">
           <div className="block-head">
             <h3 className="block-title">AI 6곳 원문 답변 대질 카드</h3>
             <span className="block-sub">기본 3줄 발췌 · 전문 보기로 전체 원문 · 인용한 실제 출처 링크</span>
@@ -350,6 +334,50 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
             )}
           </section>
         </div>
+
+        <section className="panel bd-summary v9-bd-summary" data-backdata-summary="1">
+          <div className="bd-summary-left">
+            <span className="bd-kicker">이 카테고리 원문 백데이터 요약</span>
+            <p className="bd-lead">GenRank.com이 수집한 질문 {fmtInt(ev.questionCount)}개의 AI 6곳 원문 답변입니다.</p>
+          </div>
+          <div className="bd-summary-right">
+            <div className="bd-summary-stats">
+              <div>
+                <b>{fmtInt(ev.questionCount)}</b>
+                <span>질문</span>
+              </div>
+              <div>
+                <b>{fmtInt(ev.responses)}</b>
+                <span>원문 응답</span>
+              </div>
+              <div>
+                <b>{fmtInt(ev.citations)}</b>
+                <span>인용</span>
+              </div>
+              <div>
+                <b>{fmtInt(ev.uniqueDomains)}</b>
+                <span>인용 도메인</span>
+              </div>
+            </div>
+            <div className="bd-verdict-counts" aria-label="질문별 판결 분포">
+              {ev.counts.agreed > 0 && (
+                <span className="bd-vchip tone-good">
+                  합의됨 <b>{ev.counts.agreed}</b>
+                </span>
+              )}
+              {ev.counts.split > 0 && (
+                <span className="bd-vchip tone-warn">
+                  모델별 분열 <b>{ev.counts.split}</b>
+                </span>
+              )}
+              {ev.counts.concentrated > 0 && (
+                <span className="bd-vchip tone-bad">
+                  핵심 출처 집중 <b>{ev.counts.concentrated}</b>
+                </span>
+              )}
+            </div>
+          </div>
+        </section>
 
         <details className="fold page-notes" id="backdata-notes">
           <summary>

@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { loadBrands } from '../lib/data.js';
 import { useAsync, categoryHash } from '../lib/hooks.js';
-import { fmtPct, fmtInt, fmtScore, externalUrl } from '../lib/format.js';
+import { fmtPct, fmtInt, fmtScore, externalUrl, safeHttpUrl } from '../lib/format.js';
 import { brandInsights, typeLabel } from '../lib/metrics.js';
+import { buildBrandDecision } from '../lib/decision.js';
 import { buildActionPack } from '../lib/actionPack.js';
 import { buildScorecard, drawScorecard, scorecardSummaryText, buildShareLink } from '../lib/scorecard.js';
 import { copyText, downloadTextFile, downloadCanvasPng } from '../lib/browser.js';
 import { DeltaChip, IconSearch, WithDomains } from './common.jsx';
+import ConclusionCard from './ConclusionCard.jsx';
 import ScorecardPanel from './ScorecardPanel.jsx';
 import ActionPack from './ActionPack.jsx';
 
@@ -126,6 +128,10 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
   };
 
   const insights = brand ? brandInsights({ matrix, graph, brand }) : null;
+  const brandDecision = useMemo(
+    () => (brand && insights?.row ? buildBrandDecision({ snap, brand, insights, citations }) : null),
+    [snap, brand, insights, citations],
+  );
   const catBrand = !brand && selectedSlug ? catBrands.find((b) => b.slug === selectedSlug || b.id === selectedSlug) : null;
   const catEntry = catBrand?.cats?.find((c) => c.key === snap.key) || null;
 
@@ -387,7 +393,29 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
 
       {row && (
         <>
-          <section className="panel brand-summary" data-brand={brand.name} data-rank={brand.rank}>
+          {brandDecision && (
+            <ConclusionCard
+              className="v9-brand-conclusion"
+              kicker="이 브랜드의 이번 주 결론"
+              status={{ label: `${brand.rank ?? row.rank}위`, tone: 'edge' }}
+              context={`${snap.name_ko} · AI ${matrix.n}곳 비교`}
+              sentence={brandDecision.sentence}
+              facts={brandDecision.facts}
+              meta={
+                <>
+                  측정 주 <b>{snap.week_start}</b> · 출처:{' '}
+                  <a href={safeHttpUrl(snap.source?.category_url) || 'https://www.genrank.com/ko-kr'} target="_blank" rel="noopener noreferrer">
+                    GenRank.com
+                  </a>
+                </>
+              }
+              actions={[
+                { label: 'AI 원문 대질로 확인 →', href: categoryHash({ key: snap.key, tab: 'duel' }), id: 'open-duel' },
+                { label: '전체 출처 TOP 3 보기', href: '#brand-summary', id: 'jump-summary' },
+              ]}
+            />
+          )}
+          <section className="panel brand-summary" id="brand-summary" data-brand={brand.name} data-rank={brand.rank}>
             <div className="bs-head">
               <div className="bs-title">
                 <span className="bs-rank">{brand.rank ?? row.rank}위</span>

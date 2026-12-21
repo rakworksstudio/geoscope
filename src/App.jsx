@@ -25,6 +25,9 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main">
+        본문으로 건너뛰기
+      </a>
       <header className="site-header">
         <div className="container">
           <a className="brand-link" href="#/">

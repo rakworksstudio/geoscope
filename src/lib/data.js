@@ -158,6 +158,17 @@ export const loadSources = () =>
 
 export const loadBrands = () => fetchStaticJson('brands.json');
 
+// v9 — 홈 "이번 주 결론"·카테고리 카드 요약(스냅샷에서 미리 계산된 briefing.json).
+// 없으면 홈은 조용히 하이라이트·카드 기본 정보로 폴백합니다.
+export const loadBriefing = () =>
+  loadCached('briefing', async () => {
+    try {
+      return await fetchStaticJson('briefing.json');
+    } catch {
+      return null;
+    }
+  });
+
 // ---- category dashboard ----
 
 export const loadCategory = (key) =>

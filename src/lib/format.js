@@ -95,6 +95,7 @@ export const DOMAIN_ACTION_TAGS = {
   publish: '직접 발행 가능',
   partner: '입점·리뷰 제휴',
   pr: 'PR·기사 기고',
+  outreach: '기고·제휴 문의',
   official: '공식 스펙·FAQ',
 };
 
@@ -125,6 +126,8 @@ const PARTNER_HOSTS = [
   'card-gorilla.com',
   'banksalad.com',
   'danawa.com',
+  'nosearch.com',
+  'rentre.kr',
   'enuri.com',
   'oliveyoung.co.kr',
   'glowpick.com',
@@ -144,6 +147,9 @@ const PARTNER_HOSTS = [
   'apps.apple.com',
   'play.google.com',
 ];
+
+// 순위·비교 데이터를 직접 발표하는 공식 플랫폼 — 공식 문서로 취급합니다.
+const OFFICIAL_HOSTS = ['genrank.com'];
 
 const PR_HOSTS = [
   'news.jkn.co.kr',
@@ -203,10 +209,14 @@ export function classifyDomainAction(domain, type) {
     return DOMAIN_ACTION_TAGS.partner;
   }
 
+  if (hostMatches(host, OFFICIAL_HOSTS)) return DOMAIN_ACTION_TAGS.official;
+
   // 2) GenRank.com 유형 폴백
   if (t === 'community' || t === 'social') return DOMAIN_ACTION_TAGS.publish;
   if (t === 'shopping' || t === 'directory') return DOMAIN_ACTION_TAGS.partner;
   if (t === 'media') return DOMAIN_ACTION_TAGS.pr;
+  // 전문 사이트·블로그(other)는 직접 발행할 수 없으니 기고·제휴를 문의할 대상입니다.
+  if (t === 'other') return DOMAIN_ACTION_TAGS.outreach;
 
   // 3) 브랜드 자사·공식 기관·공식 문서
   return DOMAIN_ACTION_TAGS.official;

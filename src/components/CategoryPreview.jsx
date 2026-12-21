@@ -1,13 +1,20 @@
 import React from 'react';
 import { SourceBadge, GENRANK_SITE } from './common.jsx';
+import ConclusionCard from './ConclusionCard.jsx';
 import { fmtInt, fmtScore } from '../lib/format.js';
 
 export default function CategoryPreview({ cat, rootName, meta }) {
   const week = meta?.latest_week_start;
   const genrankUrl = `https://www.genrank.com/ko-kr/c/${encodeURIComponent(cat.key)}`;
+  const leaders = cat.leaders || [];
+  const leaderName = leaders[0]?.name || null;
+  const openLive = () => window.dispatchEvent(new CustomEvent('geoscope:open-live'));
+  const sentence = leaderName
+    ? `이 카테고리는 이번 주 정밀 진단 42곳 밖입니다 — 상위 1위는 ${leaderName}이고, AI 6곳 언급률·인용 출처는 실시간 API를 연결하면 바로 보입니다.`
+    : `이 카테고리는 이번 주 정밀 진단 42곳 밖입니다 — AI 6곳 언급률·인용 출처는 실시간 API를 연결하면 622개 전 카테고리에서 바로 보입니다.`;
   return (
     <>
-      <section className="cat-head preview-hero">
+      <section className="cat-head preview-hero v9-cat-head">
         <div className="crumb">
           <a href="#/">← 카테고리 목록</a>
           <span>/</span>
@@ -49,6 +56,32 @@ export default function CategoryPreview({ cat, rootName, meta }) {
           )}
         </div>
       </section>
+
+      <ConclusionCard
+        className="v9-preview-conclusion"
+        kicker="이번 주 결론"
+        status={{ label: '미리보기', tone: 'hold' }}
+        context={`${cat.name_ko} · 정밀 진단 42곳 밖`}
+        sentence={sentence}
+        facts={{
+          who: { label: '누가', value: leaderName || '—', sub: leaderName ? '이번 주 1위 (상위 3개 미리보기)' : '리더 데이터 없음' },
+          what: { label: '무엇을', value: '실시간 API 연결 → AI 6곳 언급률·인용 출처', sub: '622개 전 카테고리 열기' },
+          cost: { label: '얼마로', value: '무료 — 이미 연결된 프록시', sub: '상단 상태 칩 = 실시간 API' },
+          deadline: { label: '언제까지', value: '지금 바로', sub: '연결 즉시 이 카테고리 대시보드가 열립니다' },
+        }}
+        meta={
+          <>
+            측정 주 <b>{week || '—'}</b> · 출처:{' '}
+            <a href={genrankUrl} target="_blank" rel="noopener noreferrer">
+              GenRank.com
+            </a>
+          </>
+        }
+        actions={[
+          { label: '실시간 API 연결하기 →', onClick: openLive, primary: true, id: 'open-live' },
+          { label: 'GenRank.com에서 이 카테고리 보기 ↗', href: genrankUrl, id: 'open-genrank' },
+        ]}
+      />
 
       <div className="panel preview-card">
         <div className="panel-head">
