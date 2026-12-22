@@ -188,7 +188,19 @@ npx wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml
 - `node scripts/e2e_v10.mjs` (로컬 dist) — **69/69 통과**, 콘솔 에러 0 · 페이지 에러 0 · CORS 0 · HTTP 4xx/5xx 0(의도한 SSRF 400 제외), 홈·카테고리·질문 데스크톱/모바일 가로 넘침 0, 그라데이션 0, 굵은 색 띠 0, 이모지 0, WCAG AA 미달 0.
 - 스크린샷: `raw/v10-shots/` (`home-desktop.png`, `home-mobile.png`, `category-desktop.png`, `category-mobile.png`, `question-desktop.png`, `question-mobile.png` 등).
 
-라이브 배포 후 `curl`·`V10_URL=... npm run e2e:v10` 검증 결과는 배포 직후 별도 기록합니다.
+### 라이브 배포 검증 (2026-12-22 · Cloudflare Pages `geoscope-21z.pages.dev` · Worker `1c36badb-0984-42e7-903f-83abc68023f6`)
+
+- **Pages 자동배포 확인**: `curl https://geoscope-21z.pages.dev/` → HTTP 200 `text/html; charset=utf-8`. 첫 HTML의 `<title>`이 `인용 유통기한 — AI 6곳이 추천 근거로 댄 출처, 지금 살아 있고 최신 글인가요?`, `#root` 안에 실제 콘텐츠 **36,028자**(헤드라인·실측 4,513·오래됨 예시·카테고리 목록).
+- **카테고리 SSG**: `curl /c/products-health-vitamins/` → HTTP 200, 고유 title `비타민 및 영양제 AI 인용 출처 유통기한 — 오래됨 9 · 죽음·차단 66 | 인용 유통기한`, canonical `/c/products-health-vitamins/`, og:image `/og/c-products-health-vitamins.png`, `#root` **165,852자**, 인용 URL 행 147개.
+- **질문 SSG**: `curl /q/health-vitamins-best-probiotics/` → HTTP 200, 고유 title·canonical, og:image `/og/c-products-health-vitamins.png`, `#root` **64,119자**, AI 6곳 섹션 6개·인용 표·GenRank 원문 링크 포함. 중복 슬러그 `/q/gaming-mobile-best-general-3/`는 `모바일 게임` 기준 1개 페이지로 200.
+- **robots.txt / sitemap.xml**: `Allow: /`, `Sitemap: https://geoscope-21z.pages.dev/sitemap.xml`, sitemap `<loc>` **209개**. `og-default.png` HTTP 200 · 63,426 bytes · PNG 1200×630.
+- **Worker `/api/check-url` 실측**:
+  - `https://example.com/` → `{"ok":true,"status":"alive","httpCode":206,"pageTitle":"Example Domain","freshness":"fresh"}`, 두 번째 요청 `X-Check-Cache: HIT`
+  - `https://example.com/geoscope-no-such-page-404` → `status:"dead", httpCode:404, freshness:"unknown"`
+  - `http://127.0.0.1/` · `http://169.254.169.254/latest/meta-data/` → HTTP 400 `PRIVATE_ADDRESS`
+  - `https://example.com:8443/` → HTTP 400 `URL_PORT_NOT_ALLOWED`, `file:///etc/passwd` → HTTP 400 `URL_SCHEME_NOT_ALLOWED`
+  - `/?health=1` → `configured:true` (기존 `GENRANK_API_KEY` 시크릿 유지 확인)
+- **라이브 E2E**: `V10_URL=https://geoscope-21z.pages.dev/ npm run e2e:v10` — **72/72 통과** (로컬 검증 69 + 라이브 Worker 실제 호출 3). 콘솔 에러 0 · 페이지 에러 0 · CORS 0 · HTTP 4xx/5xx 0(의도한 SSRF 400 제외), 데스크톱·모바일 WCAG AA 미달 0·가로 넘침 0. 스크린샷 `raw/v10-shots/`.
 
 ---
 

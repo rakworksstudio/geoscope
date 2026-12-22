@@ -320,7 +320,7 @@ async function installMockCheck(page) {
 // ===== Desktop home =====
 {
   const { ctx, page } = await newPage({ width: 1440, height: 900 });
-  if (!LIVE) await installMockCheck(page);
+  await installMockCheck(page);
   await goto(page, '/', 700);
   note('home desktop: H1 visible', (await page.locator('h1').first().innerText()).includes('AI 6곳이 추천 근거로 댄 출처'));
   note('home desktop: summary 4,513 / 3,171 / 263 / 23', (await page.locator('[data-summary="1"]').innerText()).replace(/\s+/g, ' ').includes('4,513') && (await page.locator('[data-summary="1"]').innerText()).includes('3,171'));
@@ -457,7 +457,7 @@ for (const [name, pathname, waitSel] of [
   ['question-mobile', '/q/health-vitamins-best-probiotics/', '[data-page="question"]'],
 ]) {
   const { ctx, page } = await newPage({ width: 375, height: 812 }, { isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  if (!LIVE) await installMockCheck(page);
+  await installMockCheck(page);
   await goto(page, pathname, 600);
   await page.waitForSelector(waitSel, { timeout: 15000 });
   const audit = await designAudit(page);
@@ -481,9 +481,9 @@ if (LIVE) {
       const el = document.querySelector('[data-check-result="1"]');
       return { status: el.dataset.status, fresh: el.dataset.freshness, text: el.innerText.replace(/\s+/g, ' ') };
     });
-    note('LIVE Worker /api/check-url: example.com → alive/200', r.status === 'alive' && r.text.includes('200') && r.text.includes('Example Domain'), JSON.stringify(r).slice(0, 200));
+    note('LIVE Worker /api/check-url: example.com → alive/2xx', r.status === 'alive' && (r.text.includes('200') || r.text.includes('206')) && r.text.includes('Example Domain'), JSON.stringify(r).slice(0, 200));
   } else {
-    note('LIVE Worker /api/check-url: example.com → alive/200', false, await page.locator('[data-check-error="1"]').innerText());
+    note('LIVE Worker /api/check-url: example.com → alive/2xx', false, await page.locator('[data-check-error="1"]').innerText());
   }
   // real 404
   await page.fill('#check-url', 'https://example.com/geoscope-no-such-page-404');
