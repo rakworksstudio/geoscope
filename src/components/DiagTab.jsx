@@ -5,6 +5,7 @@ import { buildCategoryDecision } from '../lib/decision.js';
 import { categoryHash } from '../lib/hooks.js';
 import { HeatCell, RankBadge, DeltaChip, WithDomains } from './common.jsx';
 import ConclusionCard from './ConclusionCard.jsx';
+import CriteriaDisclosure from './CriteriaDisclosure.jsx';
 import GlobalGap from './GlobalGap.jsx';
 import HistoryChart from './HistoryChart.jsx';
 import CoMentionGraph from './CoMentionGraph.jsx';
@@ -136,7 +137,10 @@ function MediaTop3({ citations }) {
     <section className="panel block mediablk" data-section="top-sources" aria-label="지금 먼저 공략할 출처 TOP 3">
       <div className="block-head">
         <h2 className="block-title">지금 먼저 공략할 출처 TOP 3</h2>
-        <p className="block-sub">이번 주 AI 답변이 가장 많이 인용한 곳 — 1번이 위 결론의 출처입니다.</p>
+        <p className="block-sub">
+          이번 주 AI 답변이 가장 많이 인용한 곳 — 1번이 위 결론의 출처입니다. ‘무료/협의’는 실제 견적이 아닌 행동 유형 표기(협의는 외부 비용
+          별도)입니다.
+        </p>
       </div>
       {media3.length === 0 ? (
         <div className="state-box">
@@ -620,6 +624,7 @@ export default function DiagTab({
   onOpenBrand,
 }) {
   const decision = useMemo(() => buildCategoryDecision({ snap, matrix, citations, momentum }), [snap, matrix, citations, momentum]);
+  const [criteriaOpen, setCriteriaOpen] = useState(false);
   const categoryUrl = safeHttpUrl(snap.source?.category_url) || `https://www.genrank.com/ko-kr/c/${encodeURIComponent(snap.key)}`;
   const firstQ = qdoc?.questions?.[0]?.slug || null;
   const duelHref = categoryHash({ key: snap.key, tab: 'duel', question: firstQ });
@@ -646,8 +651,17 @@ export default function DiagTab({
         actions={[
           { label: 'AI 원문으로 확인 →', href: duelHref, primary: true, id: 'open-duel' },
           { label: '내 브랜드 리포트 →', href: brandHref, id: 'open-brand' },
+          {
+            label: criteriaOpen ? '판정 기준 닫기' : '판정 기준 보기',
+            id: 'toggle-criteria',
+            onClick: () => setCriteriaOpen((v) => !v),
+            expanded: criteriaOpen,
+            controls: 'diag-criteria-panel',
+          },
         ]}
       />
+
+      <CriteriaDisclosure hideToggle open={criteriaOpen} id="diag-criteria-panel" className="v9-conclusion-criteria" />
 
       <Evidence3 decision={decision} />
 

@@ -4,13 +4,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { questionVerdictCode } from '../src/lib/decision.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 const errors = [];
 const warnings = [];
 const ok = [];
-const CACHE_LABEL = 'Cache-Control public, s-maxage=3600';
+const CACHE_LABEL = 'Cache-Control public, s-maxage=86400, stale-while-revalidate=604800';
 
 const read = (p) => fs.readFileSync(p, 'utf8');
 const exists = (p) => fs.existsSync(p);
@@ -36,7 +37,7 @@ else {
   const css = read(path.join(DIST, 'assets', cssFile));
   ok.push(`bundle: ${jsFile} (${(js.length / 1024).toFixed(1)} kB), ${cssFile} (${(css.length / 1024).toFixed(1)} kB)`);
   if (/sourceMappingURL/.test(js) || /sourceMappingURL/.test(css)) warnings.push('unexpected source map reference');
-  for (const needle of ['GenRank.com', '측정 주', '출처', 'AI끼리 의견 일치', '출처 쏠림', '원문 백데이터', '이번 주 AI 답변에서 드러난 기회', '원문 답변 대질 카드', '실시간 API', '핵심 출처 집중', '의견 갈림 (기회)', 'X-GenRank-Api-Key', '/api/genrank', 'geoscope-genrank-proxy', '실전 액션팩', '한국 vs 글로벌 AI 갭', '성적표 이미지 저장 (PNG)', '요약 링크·텍스트 복사', '언어별 표기 차이'] ) {
+  for (const needle of ['GenRank.com', '측정 주', '출처', 'AI끼리 의견 일치', '출처 쏠림', '원문 백데이터', '이번 주 AI 답변에서 드러난 기회', '원문 답변 대질 카드', '실시간 API', '핵심 출처 집중', '의견 갈림 (기회)', 'X-GenRank-Api-Key', '/api/genrank', 'geoscope-genrank-proxy', '실전 액션팩', '한국 vs 글로벌 AI 갭', '성적표 이미지 저장 (PNG)', '요약 링크·텍스트 복사', '언어별 표기 차이', '판정 기준 보기', '실제 견적 아님', 'GeoScope 규칙 판정' ] ) {
     if (!js.includes(needle)) errors.push(`bundle is missing expected string: ${needle}`);
   }
   for (const needle of ['.heat-cell', '.rx-card', '.live-chip', '.live-drawer']) {
@@ -64,7 +65,7 @@ for (const f of proxyFiles) {
 }
 if (exists(path.join(ROOT, 'shared/genrank-proxy.js'))) {
   const core = read(path.join(ROOT, 'shared/genrank-proxy.js'));
-  for (const needle of ['s-maxage=3600', 'public, s-maxage=3600', 'ALLOWED_ROUTES', 'isAllowedPath', 'GENRANK_API_KEY', 'X-GenRank-Api-Key', 'PATH_NOT_ALLOWED', 'METHOD_NOT_ALLOWED', 'SERVER_NOT_CONFIGURED', 'Cache-Control']) {
+  for (const needle of ['s-maxage=86400', 'stale-while-revalidate=604800', 'ALLOWED_ROUTES', 'isAllowedPath', 'GENRANK_API_KEY', 'X-GenRank-Api-Key', 'PATH_NOT_ALLOWED', 'METHOD_NOT_ALLOWED', 'SERVER_NOT_CONFIGURED', 'Cache-Control', 'inflightUpstream', 'staleResponse', 'RATE_LIMITED']) {
     if (!core.includes(needle)) errors.push(`shared/genrank-proxy.js missing: ${needle}`);
   }
 }
@@ -146,7 +147,7 @@ if (!exists(briefPath)) {
   }
 }
 
-// 2b) Raw-answer backdata snapshot (v3): questions_index.json + 15 category files × 4 questions × 6 AI responses
+// 2b) Raw-answer backdata snapshot (v3): questions_index.json + curated category files × ≤4 questions × 6 AI responses
 const qIndexPath = path.join(dataDir, 'questions_index.json');
 if (!exists(qIndexPath)) {
   errors.push('dist/data/questions_index.json missing');
@@ -154,14 +155,20 @@ if (!exists(qIndexPath)) {
   try {
     const qi = JSON.parse(read(qIndexPath));
     const VERDICTS = new Set(['agreed', 'split', 'concentrated']);
+    const curatedKeys = (meta.curated || []).map((c) => c.key);
+    const expectedCats = curatedKeys.length;
     if (qi.week_start !== meta.latest_week_start) errors.push(`questions_index: week ${qi.week_start} != latest ${meta.latest_week_start}`);
-    if ((qi.categories || []).length !== 15) errors.push(`questions_index: expected 15 categories, got ${(qi.categories || []).length}`);
-    if ((qi.totals?.questions ?? 0) !== 60) errors.push(`questions_index: expected 60 questions, got ${qi.totals?.questions}`);
+    if ((qi.categories || []).length !== expectedCats) errors.push(`questions_index: expected ${expectedCats} curated categories, got ${(qi.categories || []).length}`);
+    const keysInIndex = new Set((qi.categories || []).map((c) => c.key));
+    const missingRaw = curatedKeys.filter((k) => !keysInIndex.has(k));
+    if (missingRaw.length) errors.push(`questions_index: ${missingRaw.length} curated categories without raw answers (${missingRaw.slice(0, 5).join(', ')})`);
     if ((qi.highlights || []).length !== 3) errors.push(`questions_index: expected 3 highlights, got ${(qi.highlights || []).length}`);
     const slugsByKey = new Map();
     let qFilesOk = 0;
+    let qQuestions = 0;
     let qResponses = 0;
     let qCitations = 0;
+    let qVerdictMismatch = 0;
     for (const c of qi.categories || []) {
       const p = path.join(dataDir, 'questions', `${c.key}.json`);
       if (!exists(p)) {
@@ -171,12 +178,21 @@ if (!exists(qIndexPath)) {
       const doc = JSON.parse(read(p));
       if (doc.key !== c.key) errors.push(`${c.key}: key mismatch in questions snapshot`);
       if (doc.week_start !== meta.latest_week_start) errors.push(`${c.key}: questions week ${doc.week_start} != ${meta.latest_week_start}`);
-      if ((doc.questions || []).length !== 4) errors.push(`${c.key}: expected 4 questions, got ${(doc.questions || []).length}`);
+      if (!((doc.questions || []).length >= 1 && (doc.questions || []).length <= 4)) errors.push(`${c.key}: expected 1~4 questions, got ${(doc.questions || []).length}`);
       slugsByKey.set(c.key, new Set());
       for (const q of doc.questions || []) {
+        qQuestions += 1;
         slugsByKey.get(c.key).add(q.slug);
         if (!q.slug || !q.text) errors.push(`${c.key}: question missing slug/text`);
         if (!q.stats || !q.verdict || !VERDICTS.has(q.verdict.code)) errors.push(`${c.key}/${q.slug}: missing stats or invalid verdict`);
+        else {
+          // 정적 verdict(Python sync_questions.py 계산)가 웹 판정 규칙(DECISION_RULES)과 같은지 대조.
+          const expectedCode = questionVerdictCode(q.stats);
+          if (expectedCode !== q.verdict.code) {
+            qVerdictMismatch += 1;
+            errors.push(`${c.key}/${q.slug}: stored verdict ${q.verdict.code} != DECISION_RULES ${expectedCode}`);
+          }
+        }
         const responses = q.responses || [];
         if (responses.length !== 6) errors.push(`${c.key}/${q.slug}: expected 6 AI responses, got ${responses.length}`);
         const modelIds = new Set(responses.map((r) => r.model_id));
@@ -200,16 +216,32 @@ if (!exists(qIndexPath)) {
       }
       qFilesOk += 1;
     }
+    if ((qi.totals?.questions ?? 0) !== qQuestions) errors.push(`questions_index: totals.questions ${qi.totals?.questions} != ${qQuestions}`);
+    if ((qi.totals?.categories ?? 0) !== (qi.categories || []).length) errors.push(`questions_index: totals.categories ${qi.totals?.categories} != ${(qi.categories || []).length}`);
     for (const h of qi.highlights || []) {
       for (const f of ['type', 'type_label', 'key', 'category_name', 'question_slug', 'question_text', 'headline', 'metric', 'detail']) {
         if (!h[f]) errors.push(`highlight(${h.type || '?'}): missing ${f}`);
       }
       if (!slugsByKey.get(h.key)?.has(h.question_slug)) errors.push(`highlight(${h.type}): ${h.key}/${h.question_slug} not in question snapshot`);
     }
-    if (qFilesOk === 15 && (qi.highlights || []).length === 3) {
+    if (qFilesOk === expectedCats && (qi.highlights || []).length === 3) {
       ok.push(
-        `questions snapshot: ${qFilesOk}/15 categories, 60 questions, ${qResponses} verbatim AI responses, ${qCitations} citations, 3 highlights (${(qi.highlights || []).map((h) => h.type_label).join('·')})`,
+        `questions snapshot: ${qFilesOk}/${expectedCats} curated categories, ${qQuestions} questions, ${qResponses} verbatim AI responses, ${qCitations} citations, 3 highlights (${(qi.highlights || []).map((h) => h.type_label).join('·')}) · verdict rule ${qVerdictMismatch} mismatch`,
       );
+    }
+
+    // 2b-1) light manifest used by category pages (must mirror questions_index)
+    const qmPath = path.join(dataDir, 'questions_manifest.json');
+    if (!exists(qmPath)) {
+      errors.push('dist/data/questions_manifest.json missing — run npm run briefing/build');
+    } else {
+      const qm = JSON.parse(read(qmPath));
+      if (qm.week_start !== qi.week_start) errors.push('questions_manifest: week mismatch with questions_index');
+      if ((qm.categories || []).length !== (qi.categories || []).length) errors.push('questions_manifest: category count mismatch');
+      if (JSON.stringify(qm.totals) !== JSON.stringify(qi.totals)) errors.push('questions_manifest: totals mismatch');
+      if (errors.every((e) => !e.startsWith('questions_manifest'))) {
+        ok.push(`questions_manifest.json: ${qm.categories.length} categories · ${(qm.categories.reduce((a, c) => a + (c.question_count || 0), 0))} questions (${(fs.statSync(qmPath).size / 1024).toFixed(1)} kB)`);
+      }
     }
   } catch (e) {
     errors.push(`questions_index.json invalid: ${e.message}`);

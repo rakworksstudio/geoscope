@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """GenRank.com API v2 -> question-level raw responses snapshot (GeoScope v3 backdata).
 
-Collects, for 15 core categories, the top 4 active questions from
-`/categories/{key}/questions` and the six AI surfaces' verbatim answers,
+Collects, for every curated weekly category (meta.json curated: 42 categories), the top 4
+active questions from `/categories/{key}/questions` and the six AI surfaces' verbatim answers,
 mentioned entities and cited URLs from `/questions/{slug}/results`.
 
 Reads the API key ONLY from the environment variable GENRANK_API_KEY (never
@@ -47,7 +47,8 @@ SOURCE = {
     "category_url": "https://www.genrank.com/ko-kr/c/{key}",
 }
 
-# 15 core categories chosen for raw-answer deep dives (all are part of the 42 weekly snapshots).
+# Fallback list used only when meta.json is unavailable. The live list comes from meta.json's
+# curated categories (42), so the static raw-answer snapshot covers every weekly category.
 CATEGORIES: list[tuple[str, str]] = [
     ("외식·식음", "services-restaurant-brands"),
     ("외식·식음", "places-cafes"),
@@ -65,6 +66,13 @@ CATEGORIES: list[tuple[str, str]] = [
     ("콘텐츠·게임", "content-gaming-mobile"),
     ("외식·식음", "services-food"),
 ]
+
+
+def curated_categories() -> list[tuple[str, str]]:
+    """(group, key) for every curated weekly category, in meta.json order (42)."""
+    meta = load_category_meta()
+    out = [(c.get("group") or "전체", c.get("key")) for c in (meta.get("curated") or []) if c.get("key")]
+    return out or CATEGORIES
 
 # Canonical order of the six AI surfaces (matches meta.json / matrix surfaces).
 MODEL_ORDER = [
@@ -632,9 +640,9 @@ def sync(args) -> None:
         sys.exit(2)
     meta = load_category_meta()
     latest_week = meta.get("latest_week_start")
-    wanted = CATEGORIES
+    wanted = curated_categories()
     if args.only:
-        wanted = [(g, k) for g, k in CATEGORIES if k == args.only]
+        wanted = [(g, k) for g, k in wanted if k == args.only]
         if not wanted:
             print(f"unknown curated question key: {args.only}", file=sys.stderr)
             sys.exit(2)
@@ -761,10 +769,11 @@ def meta_name_en(meta: dict, key: str):
 def rebuild_index() -> None:
     """Re-derive questions_index.json from public/data/questions/*.json (no API calls)."""
     meta = load_category_meta()
-    order = [k for _, k in CATEGORIES]
+    order = [k for _, k in curated_categories()]
     files = {p.stem: p for p in Q_DIR.glob("*.json")} if Q_DIR.exists() else {}
+    seen_order = set(order)
     payloads = []
-    for key in order:
+    for key in order + sorted(k for k in files if k not in seen_order):
         if key not in files:
             continue
         doc = read_json(files[key])
@@ -795,7 +804,7 @@ def rebuild_index() -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Sync GenRank question-level raw responses for GeoScope.")
     ap.add_argument("--force", action="store_true", help="ignore existing snapshots and refetch")
-    ap.add_argument("--only", help="one category key (among the 15 curated question categories)")
+    ap.add_argument("--only", help="one curated category key")
     ap.add_argument("--rebuild-index", action="store_true", help="no API calls: rebuild questions_index.json")
     args = ap.parse_args()
     if args.rebuild_index:

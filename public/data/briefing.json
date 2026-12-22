@@ -35,7 +35,7 @@
       }
     ],
     "line": "42개 카테고리 중 20곳이 빈틈 — 39/42곳의 1순위 공략처는 blog.naver.com, 직접 발행(무료)입니다.",
-    "questions": 60,
+    "questions": 168,
     "highlightCount": 3
   },
   "lead": {
@@ -80,7 +80,7 @@
         "cost": {
           "label": "얼마로",
           "value": "무료 — 직접 발행",
-          "sub": "직접 발행 가능"
+          "sub": "실제 견적 아님"
         },
         "deadline": {
           "label": "언제까지",
@@ -143,7 +143,7 @@
           "cost": {
             "label": "얼마로",
             "value": "무료 — 직접 발행",
-            "sub": "직접 발행 가능"
+            "sub": "실제 견적 아님"
           },
           "deadline": {
             "label": "언제까지",
@@ -167,24 +167,24 @@
       "type": "concentration",
       "type_label": "핵심 출처",
       "kicker": "AI 6곳이 가장 많이 의지한 출처가 있는 질문",
-      "key": "content-gaming-mobile",
-      "category_name": "모바일 게임",
-      "group": "콘텐츠·게임",
-      "question_slug": "mobile-games-popular-worldwide-ko",
-      "question_text": "전 세계에서 가장 인기 있는 모바일 게임은?",
-      "headline": "singular.net, AI 6곳 중 4곳이 인용하는 핵심 출처",
+      "key": "software-ecommerce-secondhand",
+      "category_name": "중고거래 앱",
+      "group": "이커머스",
+      "question_slug": "ecommerce-secondhand-best-general",
+      "question_text": "중고 명품 사고팔기 좋은 앱 추천해 줘",
+      "headline": "play.google.com, AI 6곳 중 4곳이 인용하는 핵심 출처",
       "metric": "4",
       "metric_unit": "/6곳",
-      "metric_label": "singular.net을 인용한 AI 수",
-      "detail": "이 질문의 인용 24건 중 4건(17%)이 singular.net에서 나왔습니다.",
+      "metric_label": "play.google.com을 인용한 AI 수",
+      "detail": "이 질문의 인용 36건 중 7건(19%)이 play.google.com에서 나왔습니다.",
       "decision": {
-        "sentence": "‘전 세계에서 가장 인기 있는 모바일 게임은?’ — AI 6곳 중 4곳이 singular.net을 인용하는 핵심 출처가 있습니다. 오늘 singular.net에 기고·제휴 문의 1건(기고·제휴) — 이번 주 12-26(토)까지.",
-        "cardAction": "singular.net에 기고·제휴 문의 1건 · 기고·제휴 문의",
-        "actionLine": "오늘 singular.net에 기고·제휴 문의 1건(기고·제휴) — 이번 주 12-26(토)까지.",
-        "domain": "singular.net",
-        "content": "기고·제휴 문의 1건",
-        "actionTag": "기고·제휴 문의",
-        "actionKey": "outreach",
+        "sentence": "‘중고 명품 사고팔기 좋은 앱 추천해 줘’ — AI 6곳 중 4곳이 play.google.com을 인용하는 핵심 출처가 있습니다. 오늘 play.google.com에 입점·리뷰 등록 1건(제휴 협의) — 이번 주 12-26(토)까지.",
+        "cardAction": "play.google.com에 입점·리뷰 등록 1건 · 입점·리뷰 제휴",
+        "actionLine": "오늘 play.google.com에 입점·리뷰 등록 1건(제휴 협의) — 이번 주 12-26(토)까지.",
+        "domain": "play.google.com",
+        "content": "입점·리뷰 등록 1건",
+        "actionTag": "입점·리뷰 제휴",
+        "actionKey": "partner",
         "deadline": {
           "date": "12-26",
           "dow": "토",
@@ -194,18 +194,18 @@
         "facts": {
           "who": {
             "label": "누가",
-            "value": "Block Blast!",
+            "value": "CHIC",
             "sub": "AI 2/6곳 1순위"
           },
           "what": {
             "label": "무엇을",
-            "value": "singular.net에 기고·제휴 문의 1건",
-            "sub": "이 질문 인용 4건 · AI 4/6곳"
+            "value": "play.google.com에 입점·리뷰 등록 1건",
+            "sub": "이 질문 인용 7건 · AI 4/6곳"
           },
           "cost": {
             "label": "얼마로",
-            "value": "협의 — 기고·제휴 문의",
-            "sub": "기고·제휴 문의"
+            "value": "협의 — 입점·리뷰 제휴",
+            "sub": "실제 견적 아님"
           },
           "deadline": {
             "label": "언제까지",
@@ -215,10 +215,10 @@
         },
         "metrics": {
           "nModels": 6,
-          "distinct": 12,
+          "distinct": 5,
           "agreement": 2,
-          "plurality": "Block Blast!",
-          "citations": 24,
+          "plurality": "CHIC",
+          "citations": 36,
           "domains": 16
         },
         "tone": "bad",
@@ -229,24 +229,24 @@
       "type": "upset",
       "type_label": "답변 이변",
       "kicker": "주간 1위와 원문 답변이 어긋난 질문",
-      "key": "services-food",
-      "category_name": "음식 배달 및 밀키트",
-      "group": "외식·식음",
-      "question_slug": "food-delivery-services-ko",
-      "question_text": "가장 좋은 음식 배달 서비스는?",
-      "headline": "주간 1위 컬리 (Kurly), 이 질문 답변에서는 6곳 중 0곳이 언급",
+      "key": "software-ai",
+      "category_name": "AI 및 자동화",
+      "group": "AI·SW",
+      "question_slug": "ai-voice-generation-tools-ko",
+      "question_text": "가장 좋은 AI 음성 생성 도구는?",
+      "headline": "주간 1위 ChatGPT, 이 질문 답변에서는 6곳 중 0곳이 언급",
       "metric": "0",
       "metric_unit": "/6곳",
-      "metric_label": "주간 1위 컬리 (Kurly) 언급 AI 수",
-      "detail": "이 질문 원문 답변 6곳 중 '컬리 (Kurly)'를 언급한 AI는 없습니다. AI 6곳 중 6곳이 같은 브랜드를 1순위로 꼽았습니다. 1순위 브랜드: '배달의민족'.",
+      "metric_label": "주간 1위 ChatGPT 언급 AI 수",
+      "detail": "이 질문 원문 답변 6곳 중 'ChatGPT'를 언급한 AI는 없습니다. AI 6곳 중 6곳이 같은 브랜드를 1순위로 꼽았습니다. 1순위 브랜드: 'ElevenLabs'.",
       "decision": {
-        "sentence": "주간 1위 컬리 (Kurly), 이 질문 답변에서는 6곳 중 0곳이 언급. 오늘 ajunews.com에 기고·보도자료 1건(PR 협의) — 이번 주 12-26(토)까지.",
-        "cardAction": "ajunews.com에 기고·보도자료 1건 · PR·기사 기고",
-        "actionLine": "오늘 ajunews.com에 기고·보도자료 1건(PR 협의) — 이번 주 12-26(토)까지.",
-        "domain": "ajunews.com",
-        "content": "기고·보도자료 1건",
-        "actionTag": "PR·기사 기고",
-        "actionKey": "pr",
+        "sentence": "주간 1위 ChatGPT, 이 질문 답변에서는 6곳 중 0곳이 언급. 오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지.",
+        "cardAction": "blog.naver.com에 비교·순위 글 1건 · 직접 발행 가능",
+        "actionLine": "오늘 blog.naver.com에 비교·순위 글 1건(직접 발행) — 이번 주 12-26(토)까지.",
+        "domain": "blog.naver.com",
+        "content": "비교·순위 글 1건",
+        "actionTag": "직접 발행 가능",
+        "actionKey": "publish",
         "deadline": {
           "date": "12-26",
           "dow": "토",
@@ -256,18 +256,18 @@
         "facts": {
           "who": {
             "label": "누가",
-            "value": "배달의민족",
+            "value": "ElevenLabs",
             "sub": "AI 6/6곳 1순위"
           },
           "what": {
             "label": "무엇을",
-            "value": "ajunews.com에 기고·보도자료 1건",
-            "sub": "이 질문 인용 2건 · AI 2/6곳"
+            "value": "blog.naver.com에 비교·순위 글 1건",
+            "sub": "이 질문 인용 3건 · AI 3/6곳"
           },
           "cost": {
             "label": "얼마로",
-            "value": "협의 — PR·기사 기고",
-            "sub": "PR·기사 기고"
+            "value": "무료 — 직접 발행",
+            "sub": "실제 견적 아님"
           },
           "deadline": {
             "label": "언제까지",
@@ -279,9 +279,9 @@
           "nModels": 6,
           "distinct": 1,
           "agreement": 6,
-          "plurality": "배달의민족",
-          "citations": 30,
-          "domains": 24
+          "plurality": "ElevenLabs",
+          "citations": 40,
+          "domains": 34
         },
         "tone": "good",
         "label": "합의됨"

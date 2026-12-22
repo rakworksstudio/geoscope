@@ -7,8 +7,9 @@
 // Usage: https://<project>.vercel.app/api/genrank?path=/categories/services-food/rankings&language=ko&limit=20
 // Health: https://<project>.vercel.app/api/genrank?health=1
 //
-// Responses carry `Cache-Control: public, s-maxage=3600` because GenRank.com measurements
-// are weekly, so Vercel's edge cache answers repeat requests without spending API quota.
+// Responses carry `Cache-Control: public, s-maxage=86400, stale-while-revalidate=604800`
+// because GenRank.com measurements are weekly, so the edge cache answers repeat requests
+// without spending API quota. 429s reuse the last good response when available.
 import { handleProxyRequest } from '../shared/genrank-proxy.js';
 
 export const config = { runtime: 'edge' };

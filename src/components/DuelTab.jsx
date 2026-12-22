@@ -4,6 +4,7 @@ import { fmtInt, fmtPct, safeHttpUrl } from '../lib/format.js';
 import { cleanAnswer, excerptOf, verdictMeta, categoryEvidence, questionUrl } from '../lib/questions.js';
 import { buildQuestionDecision } from '../lib/decision.js';
 import ConclusionCard from './ConclusionCard.jsx';
+import CriteriaDisclosure from './CriteriaDisclosure.jsx';
 import { IconOut } from './common.jsx';
 
 // GenRank.com answers often name two or more brands at the same rank, so '1순위' is the
@@ -35,7 +36,7 @@ function CitationLink({ c }) {
  * AI 원문 대질 — pick one of the category's real questions and compare what the six
  * AIs actually answered, side by side, with their citations.
  */
-export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUrl }) {
+export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUrl, coverage = null }) {
   const questions = qdoc?.questions || [];
   const active = questions.find((q) => q.slug === activeSlug) || questions[0];
   const ev = useMemo(() => categoryEvidence(qdoc), [qdoc]);
@@ -137,6 +138,7 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
                 GenRank.com 질문 원문 <IconOut />
               </a>
             </div>
+            <CriteriaDisclosure className="v9-verdict-criteria" id={`duel-criteria-${active.slug}`} />
           </div>
         </header>
 
@@ -399,7 +401,7 @@ export default function DuelTab({ qdoc, activeSlug, onSelectQuestion, categoryUr
                 <b>판결 규칙</b> — 합의됨: AI 6곳 중 4곳 이상이 같은 1순위 브랜드를 꼽고 1순위 브랜드가 2종 이하. 핵심 출처 집중: 한 도메인을 4곳 이상이 인용했거나, 3곳 이상이 인용하면서 전체 인용 중 비중이 40% 이상. 나머지: 모델별 분열.
               </li>
               <li>
-                백데이터 스냅샷은 42개 정밀 진단 카테고리 가운데 15개 카테고리 · 질문 60개를 대상으로 하며, 측정 주 {active.week_start || qdoc.week_start} · 방법론 v
+                백데이터 스냅샷은 이번 주 정밀 진단 {coverage?.categories ?? 42}개 카테고리 · 질문 {coverage?.questions ?? '—'}개를 대상으로 하며, 측정 주 {active.week_start || qdoc.week_start} · 방법론 v
                 {active.methodology_version || qdoc.methodology_version} 기준입니다. 판결과 집계 수치는 GeoScope가 원문 응답으로 계산한 값이며 GenRank.com의 공식 의견이 아닙니다.
               </li>
               <li>

@@ -205,6 +205,22 @@ export const loadCategory = (key) =>
 export const loadQuestionsIndex = () =>
   loadCached('questions_index', () => fetchStaticJson('questions_index.json'));
 
+// 카테고리 페이지가 "이 카테고리에 정적 원문 스냅샷이 있는지"만 확인하는 가벼운 목록(수 KB).
+// 전체 questions_index.json은 질문별 stats까지 담아 커서 페이지마다 받지 않습니다.
+export const loadQuestionsManifest = () =>
+  loadCached('questions_manifest', async () => {
+    try {
+      return await fetchStaticJson('questions_manifest.json');
+    } catch {
+      const idx = await fetchStaticJson('questions_index.json');
+      return {
+        week_start: idx.week_start,
+        totals: idx.totals,
+        categories: (idx.categories || []).map((c) => ({ key: c.key, group: c.group, name_ko: c.name_ko, question_count: c.question_count })),
+      };
+    }
+  });
+
 export const loadQuestions = (key) =>
   loadCached(`questions:${epoch()}:${key}`, async () => {
     if (isLive()) {

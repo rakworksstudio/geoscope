@@ -183,8 +183,9 @@ export default function LiveConnect() {
             )}
 
             <p className="live-foot">
-              주간 측정 데이터 특성상 프록시 응답은 <code>Cache-Control: public, s-maxage=3600</code>(1시간)으로 캐시됩니다.
-              허용된 GET 경로만 프록시가 중계하며, 서버 키는 응답에 포함되지 않습니다.
+              주간 측정 데이터 특성상 프록시 응답은 <code>Cache-Control: public, s-maxage=86400, stale-while-revalidate=604800</code>(24시간 신선 + 7일
+              재검증)으로 캐시됩니다. 같은 요청이 동시에 오면 프록시와 브라우저가 한 번의 호출로 합치고, 업스트림이 429를 돌려주면 직전 성공 응답(있으면)을 대신
+              돌려줍니다. 허용된 GET 경로만 프록시가 중계하며, 서버 키는 응답에 포함되지 않습니다.
             </p>
           </aside>
         </div>

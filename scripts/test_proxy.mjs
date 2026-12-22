@@ -11,7 +11,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handleProxyRequest, CACHE_CONTROL } from '../shared/genrank-proxy.js';
+import { handleProxyRequest, CACHE_CONTROL, parseRetryAfterSeconds, resetProxyStateForTests } from '../shared/genrank-proxy.js';
 import worker from '../worker/index.js';
 import vercelHandler from '../api/genrank.js';
 
@@ -29,6 +29,9 @@ function check(name, cond, detail = '') {
 // ---------- mock GenRank.com API v2 upstream ----------
 const upstreamLog = [];
 let upstreamHits = 0;
+let slowHits = 0;
+let flakyHits = 0;
+let limitedHits = 0;
 const mock = http.createServer((req, res) => {
   upstreamHits += 1;
   const url = new URL(req.url, 'http://127.0.0.1');
@@ -37,6 +40,20 @@ const mock = http.createServer((req, res) => {
     res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...headers });
     res.end(JSON.stringify(obj));
   };
+  if (url.pathname === '/categories/slow-cat/rankings') {
+    slowHits += 1;
+    setTimeout(() => send(200, { week_start: '2026-12-20', rankings: [{ rank: 1, name: '느린 응답' }], slow: true }), 180);
+    return undefined;
+  }
+  if (url.pathname === '/categories/flaky/rankings') {
+    flakyHits += 1;
+    if (flakyHits === 1) return send(200, { week_start: '2026-12-20', rankings: [{ rank: 1, name: '직전 성공' }], flaky: true });
+    return send(429, { error: 'Too many requests', code: 'RATE_LIMITED' }, { 'retry-after': '5' });
+  }
+  if (url.pathname === '/categories/limited/rankings') {
+    limitedHits += 1;
+    return send(429, { error: 'Too many requests', code: 'RATE_LIMITED' }, { 'retry-after': '7' });
+  }
   if (url.pathname === '/categories/services-food/rankings') {
     return send(200, { week_start: '2026-12-20', rankings: [{ rank: 1, name: '컬리 (Kurly)' }], received: Object.fromEntries(url.searchParams) }, { 'x-ratelimit-remaining': '29' });
   }
@@ -51,9 +68,6 @@ const mock = http.createServer((req, res) => {
   }
   if (url.pathname === '/categories/unknown-cat/rankings') {
     return send(404, { error: 'Category not found', code: 'NOT_FOUND' });
-  }
-  if (url.pathname === '/categories/limited/rankings') {
-    return send(429, { error: 'Too many requests', code: 'RATE_LIMITED' }, { 'retry-after': '7' });
   }
   if (url.pathname === '/models') return send(200, { models: [{ model_id: 'openai/gpt-6-luna' }] });
   if (url.pathname === '/sources') return send(200, { types: [] });
@@ -140,7 +154,7 @@ for (const [label, p] of [
   const body = await json(res);
   const up = upstreamLog[before];
   const text = JSON.stringify(body);
-  check('허용 경로: 200 · Cache-Control public, s-maxage=3600', res.status === 200 && res.headers.get('cache-control') === CACHE_CONTROL, `${res.status} ${res.headers.get('cache-control')}`);
+  check('허용 경로: 200 · Cache-Control 장기 캐시(24h·SWR 7일)', res.status === 200 && res.headers.get('cache-control') === CACHE_CONTROL && CACHE_CONTROL.includes('s-maxage=86400') && CACHE_CONTROL.includes('stale-while-revalidate=604800'), `${res.status} ${res.headers.get('cache-control')}`);
   check('업스트림 호출: Authorization Bearer(환경변수 키) · User-Agent', up?.auth === `Bearer ${TEST_KEY}` && up?.ua === 'geoscope-genrank-proxy/1.0', JSON.stringify(up));
   check('허용 쿼리만 전달(path 제외 · language/limit/urls 순서 유지)', up?.path === '/categories/services-food/rankings' && up?.search === '?language=ko&limit=20&urls=3', `${up?.path}${up?.search}`);
   check('업스트림 응답 본문 그대로 통과 · 키 미노출', body?.week_start === '2026-12-20' && !text.includes(TEST_KEY), text.slice(0, 160));
@@ -163,6 +177,60 @@ for (const [label, p] of [
   const res = await call('https://proxy.test/?path=/categories/limited/rankings&language=ko');
   const body = await json(res);
   check('업스트림 429: Retry-After 전달', res.status === 429 && res.headers.get('retry-after') === '7' && body?.code === 'RATE_LIMITED', `${res.status} retry=${res.headers.get('retry-after')}`);
+}
+
+// 6b) 429 protection: in-flight coalescing · stale-if-429 · cooldown
+{
+  resetProxyStateForTests();
+  const before = slowHits;
+  const [r1, r2, r3] = await Promise.all([
+    call('https://proxy.test/?path=/categories/slow-cat/rankings&language=ko'),
+    call('https://proxy.test/?path=/categories/slow-cat/rankings&language=ko'),
+    call('https://proxy.test/?path=/categories/slow-cat/rankings&language=ko'),
+  ]);
+  const bodies = await Promise.all([r1, r2, r3].map((r) => json(r)));
+  const caches = [r1, r2, r3].map((r) => r.headers.get('x-proxy-cache'));
+  check(
+    'in-flight 요청 병합: 동시 3회 → 업스트림 1회 · 모두 200',
+    slowHits - before === 1 && [r1, r2, r3].every((r) => r.status === 200) && bodies.every((b) => b?.slow === true),
+    `upstream=${slowHits - before} caches=${caches.join(',')}`,
+  );
+  check('병합된 응답 표시(X-Proxy-Cache COALESCED/MISS)', caches.includes('COALESCED') && caches.includes('MISS'), caches.join(','));
+}
+{
+  resetProxyStateForTests();
+  const a = await call('https://proxy.test/?path=/categories/flaky/rankings&language=ko');
+  const aBody = await json(a);
+  check('flaky 1차: 200 성공 본문 저장', a.status === 200 && aBody?.flaky === true && flakyHits === 1, `${a.status} hits=${flakyHits}`);
+  const b = await call('https://proxy.test/?path=/categories/flaky/rankings&language=ko');
+  const bBody = await json(b);
+  check(
+    '업스트림 429 → 직전 성공 응답으로 폴백(X-Proxy-Cache STALE · 200)',
+    b.status === 200 && b.headers.get('x-proxy-cache') === 'STALE' && b.headers.get('x-proxy-upstream-status') === '429' && bBody?.flaky === true && flakyHits === 2,
+    `${b.status} cache=${b.headers.get('x-proxy-cache')} up=${b.headers.get('x-proxy-upstream-status')} hits=${flakyHits}`,
+  );
+  const c = await call('https://proxy.test/?path=/categories/flaky/rankings&language=ko');
+  const cBody = await json(c);
+  check(
+    '429 쿨다운 중: 업스트림 재호출 없이 STALE 응답 · Retry-After 안내',
+    c.status === 200 && c.headers.get('x-proxy-cache') === 'STALE' && cBody?.flaky === true && flakyHits === 2 && Number(c.headers.get('retry-after')) >= 1,
+    `${c.status} hits=${flakyHits} retry=${c.headers.get('retry-after')}`,
+  );
+}
+{
+  resetProxyStateForTests();
+  const before = limitedHits;
+  const a = await call('https://proxy.test/?path=/categories/limited/rankings&language=ko');
+  const aBody = await json(a);
+  const b = await call('https://proxy.test/?path=/categories/limited/rankings&language=ko');
+  const bBody = await json(b);
+  check(
+    '스테일 없는 429: 깔끔한 JSON RATE_LIMITED + 쿨다운 동안 업스트림 재호출 0',
+    a.status === 429 && aBody?.code === 'RATE_LIMITED' && b.status === 429 && bBody?.code === 'RATE_LIMITED' && limitedHits - before === 1 && Number(b.headers.get('retry-after')) >= 1,
+    `a=${a.status} b=${b.status} hits=${limitedHits - before} retry=${b.headers.get('retry-after')}`,
+  );
+  check('parseRetryAfterSeconds: 숫자·HTTP 날짜·기본값 처리', parseRetryAfterSeconds('7') === 7 && parseRetryAfterSeconds(new Date(Date.now() + 5000).toUTCString()) >= 1 && parseRetryAfterSeconds(null) === 15, 'parse ok');
+  resetProxyStateForTests();
 }
 
 // 7) Allowed question endpoints
@@ -252,6 +320,26 @@ for (const [label, p] of [
     const res2 = await worker.fetch(req1, wEnv, ctx);
     const body2 = await json(res2);
     check('Worker Cache API: 두 번째 호출 HIT · 업스트림 재호출 없음', res2.status === 200 && res2.headers.get('x-proxy-cache') === 'HIT' && body2?.week_start === '2026-12-20' && inserted.length === hitsBefore, `${res2.headers.get('x-proxy-cache')} hits=${inserted.length - hitsBefore}`);
+    // 429 stale fallback through the Workers Cache API stale copy (flaky route).
+    // 1) fresh response stored + stale copy stored; 2) simulate the fresh entry expiring
+    //    and the in-memory state being on another isolate; 3) upstream now answers 429.
+    resetProxyStateForTests();
+    const reqFlaky = new Request('https://geoscope-proxy.workers.dev/?path=/categories/flaky/rankings&language=ko');
+    flakyHits = 0; // restart the flaky route sequence for the Workers Cache API test
+    const flakyHitsBefore = flakyHits;
+    const rf1 = await worker.fetch(reqFlaky, wEnv, ctx);
+    resetProxyStateForTests();
+    for (const keyUrl of [...store.keys()]) {
+      if (!keyUrl.includes('__geoscope_stale=1')) store.delete(keyUrl);
+    }
+    const rf2 = await worker.fetch(new Request(reqFlaky.url), wEnv, ctx);
+    const rfBody = await json(rf2);
+    check(
+      'Worker Cache API: 업스트림 429 시 저장된 직전 성공 응답을 STALE로 반환',
+      rf1.status === 200 && rf2.status === 200 && rf2.headers.get('x-proxy-cache') === 'STALE' && rfBody?.flaky === true && flakyHits - flakyHitsBefore === 2,
+      `rf1=${rf1.status} rf2=${rf2.status} cache=${rf2.headers.get('x-proxy-cache')} hits=${flakyHits - flakyHitsBefore}`,
+    );
+    resetProxyStateForTests();
     const req3 = new Request('https://geoscope-proxy.workers.dev/api/genrank/categories/services-food/matrix?language=ko');
     const res3 = await worker.fetch(req3, wEnv, ctx);
     check('Worker 어댑터: /api/genrank/{path} 경로 형태도 허용', res3.status === 200, `${res3.status}`);
@@ -285,7 +373,7 @@ for (const [label, p] of [
     check('Vercel 어댑터: 비허용 경로 차단', bad.status === 400 && badBody?.code === 'PATH_NOT_ALLOWED', `${bad.status} ${JSON.stringify(badBody)}`);
     const health = await vercelHandler(new Request('https://geoscope.vercel.app/api/genrank?health=1'));
     const hb = await json(health);
-    check('Vercel 어댑터: health configured=true', health.status === 200 && hb?.configured === true, JSON.stringify(hb));
+    check('Vercel 어댑터: health configured=true · cache 장기 캐시', health.status === 200 && hb?.configured === true && hb?.cache === CACHE_CONTROL, JSON.stringify(hb));
   } finally {
     globalThis.fetch = realFetch;
     if (prev === undefined) delete process.env.GENRANK_API_KEY;

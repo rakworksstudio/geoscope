@@ -1,7 +1,7 @@
 import React from 'react';
 import { loadMeta } from './lib/data.js';
 import { useAsync, useHashRoute } from './lib/hooks.js';
-import { useLiveSnapshot } from './lib/live.js';
+import { useLiveSnapshot, clearRateLimitNotice } from './lib/live.js';
 import { weekRangeShort } from './lib/format.js';
 import Home from './components/Home.jsx';
 import CategoryPage from './components/CategoryPage.jsx';
@@ -46,6 +46,18 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {live.rateLimitNotice && (
+        <div className="v9-live-notice" role="status" data-live-notice="rate-limit">
+          <span>
+            <b>실시간 API 호출 한도(429)</b> — 잠시 요청을 쉬고 있습니다. 스냅샷이 있는 화면은 내장 스냅샷으로 표시하며, 약 {live.rateLimitNotice.retryAfter}초 뒤에 다시
+            시도할 수 있습니다.
+          </span>
+          <button type="button" onClick={clearRateLimitNotice} aria-label="실시간 API 한도 안내 닫기">
+            닫기
+          </button>
+        </div>
+      )}
 
       {route.name === 'home' ? (
         <Home key={`home-${live.epoch}`} meta={meta} go={go} />

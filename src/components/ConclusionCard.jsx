@@ -63,11 +63,27 @@ export default function ConclusionCard({
             const cls = `v9c-btn${a.primary ? ' is-primary' : ''}`;
             const key = a.id || `${a.label}-${i}`;
             return a.href ? (
-              <a key={key} className={cls} href={a.href} data-conclusion-action={a.id || 'action'} onClick={a.onClick}>
+              <a
+                key={key}
+                className={cls}
+                href={a.href}
+                data-conclusion-action={a.id || 'action'}
+                aria-expanded={a.expanded != null ? (a.expanded ? 'true' : 'false') : undefined}
+                aria-controls={a.controls || undefined}
+                onClick={a.onClick}
+              >
                 {a.label}
               </a>
             ) : (
-              <button key={key} type="button" className={cls} data-conclusion-action={a.id || 'action'} onClick={a.onClick}>
+              <button
+                key={key}
+                type="button"
+                className={cls}
+                data-conclusion-action={a.id || 'action'}
+                aria-expanded={a.expanded != null ? (a.expanded ? 'true' : 'false') : undefined}
+                aria-controls={a.controls || undefined}
+                onClick={a.onClick}
+              >
                 {a.label}
               </button>
             );

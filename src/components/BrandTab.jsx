@@ -9,6 +9,7 @@ import { buildScorecard, drawScorecard, scorecardSummaryText, buildShareLink } f
 import { copyText, downloadTextFile, downloadCanvasPng } from '../lib/browser.js';
 import { DeltaChip, IconSearch, WithDomains } from './common.jsx';
 import ConclusionCard from './ConclusionCard.jsx';
+import CriteriaDisclosure from './CriteriaDisclosure.jsx';
 import ScorecardPanel from './ScorecardPanel.jsx';
 import ActionPack from './ActionPack.jsx';
 
@@ -78,6 +79,7 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
   const brandsDoc = brandsState.status === 'success' ? brandsState.data : null;
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const [criteriaOpen, setCriteriaOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
   const finderRef = useRef(null);
   const scCanvasRef = useRef(null);
@@ -412,9 +414,17 @@ export default function BrandTab({ snap, matrix, graph, brand, brandSlug, onSele
               actions={[
                 { label: 'AI 원문 대질로 확인 →', href: categoryHash({ key: snap.key, tab: 'duel' }), id: 'open-duel' },
                 { label: '전체 출처 TOP 3 보기', href: '#brand-summary', id: 'jump-summary' },
+                {
+                  label: criteriaOpen ? '판정 기준 닫기' : '판정 기준 보기',
+                  id: 'toggle-criteria',
+                  onClick: () => setCriteriaOpen((v) => !v),
+                  expanded: criteriaOpen,
+                  controls: 'brand-criteria-panel',
+                },
               ]}
             />
           )}
+          {criteriaOpen && <CriteriaDisclosure hideToggle open id="brand-criteria-panel" className="v9-conclusion-criteria" />}
           <section className="panel brand-summary" id="brand-summary" data-brand={brand.name} data-rank={brand.rank}>
             <div className="bs-head">
               <div className="bs-title">

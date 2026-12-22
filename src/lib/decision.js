@@ -21,6 +21,71 @@ function iGa(word) {
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 
+/* ---------- 판정 기준(단일 출처) ----------
+ * 화면의 "판정 기준 보기"는 이 상수에서 바로 읽어 표시합니다.
+ * 임계치를 바꿀 때는 이 DECISION_RULES만 고치면 판정 로직과 안내 문구가 함께 바뀝니다.
+ * (질문 판결의 static 스냅샷은 scripts/sync_questions.py가 같은 값을 계산하며,
+ *  scripts/validate_site.mjs가 questionVerdictCode()와 대조해 어긋남을 잡습니다.)
+ */
+export const DECISION_RULES = {
+  status: {
+    // 빈틈: 1순위 브랜드 4종 이상 OR 의견 일치 70 미만 OR 1위 커버리지 3/6 이하
+    gap: { distinctLeadersMin: 4, consensusBelow: 70, leaderCoverageMax: 3 },
+    // 틈: 1순위 브랜드 2종 이상 OR 1위 커버리지 5/6 이하 OR 출처 쏠림 800 미만
+    edge: { distinctLeadersMin: 2, leaderCoverageMax: 5, hhiBelow: 800 },
+  },
+  // 빈틈 문장 분기: 의견 일치 65 미만이면 '추천이 제각각', 가장 갈리는 브랜드 격차 40%p 이상이면 그 브랜드를 앞세움
+  narrative: { consensusVeryLowBelow: 65, divergentRangeMinPp: 0.4 },
+  // 질문 판결: AI 6곳 기준 max(4, ceil(6×2/3)) = 4곳
+  verdict: {
+    concentrated: { citeModelsMin: 4, shareMin: 0.4, shareCiteModelsMin: 3, modelsRatio: 2 / 3 },
+    agreed: { agreementModelsMin: 4, distinctTopBrandsMax: 2, modelsRatio: 2 / 3 },
+  },
+  // '얼마로' 비용 축 — 무료(직접 발행·공식 문서) / 협의(제휴·기고·PR, 외부 비용 별도)
+  cost: {
+    freeKeys: ['publish', 'official'],
+    negotiatedKeys: ['partner', 'pr', 'outreach'],
+  },
+};
+
+/** 질문 판결 임계치를 AI 수(n)에 맞춰 계산합니다(6곳 기준 4곳). */
+export function questionVerdictThresholds(nModels = 6) {
+  const r = DECISION_RULES.verdict;
+  const n = nModels || 6;
+  return {
+    n,
+    concentratedModelsMin: Math.max(r.concentrated.citeModelsMin, Math.ceil(n * r.concentrated.modelsRatio)),
+    concentratedShareMin: r.concentrated.shareMin,
+    concentratedShareModelsMin: r.concentrated.shareCiteModelsMin,
+    agreedModelsMin: Math.max(r.agreed.agreementModelsMin, Math.ceil(n * r.agreed.modelsRatio)),
+    agreedDistinctMax: r.agreed.distinctTopBrandsMax,
+  };
+}
+
+/** 원문 통계(stats)로 질문 판결 코드를 계산합니다 — 브라우저(live)와 검증 스크립트가 같은 규칙을 씁니다. */
+export function questionVerdictCode(stats) {
+  const n = stats?.models_total || 6;
+  const t = questionVerdictThresholds(n);
+  const td = stats?.top_domain;
+  if (td && ((td.models ?? 0) >= t.concentratedModelsMin || ((td.share ?? 0) >= t.concentratedShareMin && (td.models ?? 0) >= t.concentratedShareModelsMin))) {
+    return 'concentrated';
+  }
+  if ((stats?.agreement_models ?? 0) >= t.agreedModelsMin && (stats?.distinct_top_brands ?? 99) <= t.agreedDistinctMax) {
+    return 'agreed';
+  }
+  return 'split';
+}
+
+/** 결론 카드·판정 기준 패널에 한 줄로 표시하는 출처/성격 고지. */
+export const RULE_NOTE = '빈틈·틈·굳어진 판과 질문 판결은 GeoScope 규칙 판정이며 GenRank.com 공식 의견이 아닙니다.';
+
+/** '얼마로' 칸 보조 문구 — 실제 견적 금액이 없는 행동 유형 표기임을 드러냅니다. */
+export const COST_SUB = '실제 견적 아님';
+
+/** 비용 축의 뜻(판정 기준 패널·공략 출처 안내에서 사용). */
+export const COST_NOTE =
+  '무료 = 직접 발행·공식 문서 직접 정비 / 협의 = 입점·리뷰 제휴·PR·기사 기고·기고·제휴 문의(외부 비용 별도). 실제 견적 금액은 제공하지 않습니다 — GenRank.com 데이터에 비용 정보가 없습니다.';
+
 /** 측정 주(일요일 시작)의 마지막 날 — 다음 주간 순위가 측정되기 전 마감일(토요일). */
 export function deadlineOf(weekStart) {
   if (!weekStart) return { date: '—', dow: '', label: '이번 주', iso: null };
@@ -102,6 +167,7 @@ export function contentFor(domain, actionKey) {
  *  - 그 외에는 "굳어진 판"
  */
 export function classifyStatus(matrix, citations) {
+  const R = DECISION_RULES.status;
   const distinctLeaders = new Set(
     (matrix.perSurface || [])
       .map((p) => p.leader?.id || p.leader?.slug || p.leader?.name)
@@ -111,8 +177,19 @@ export function classifyStatus(matrix, citations) {
   const leaderMent = leaderRow?.mentionedModels ?? 0;
   const hhi = citations?.hhi ?? 0;
   let status = 'hold';
-  if (distinctLeaders >= 4 || matrix.consensus < 70 || (leaderMent > 0 && leaderMent <= 3)) status = 'gap';
-  else if (distinctLeaders >= 2 || (leaderMent > 0 && leaderMent <= 5) || hhi < 800) status = 'edge';
+  if (
+    distinctLeaders >= R.gap.distinctLeadersMin ||
+    matrix.consensus < R.gap.consensusBelow ||
+    (leaderMent > 0 && leaderMent <= R.gap.leaderCoverageMax)
+  ) {
+    status = 'gap';
+  } else if (
+    distinctLeaders >= R.edge.distinctLeadersMin ||
+    (leaderMent > 0 && leaderMent <= R.edge.leaderCoverageMax) ||
+    hhi < R.edge.hhiBelow
+  ) {
+    status = 'edge';
+  }
   return {
     status,
     label: status === 'gap' ? '빈틈' : status === 'edge' ? '틈' : '굳어진 판',
@@ -149,15 +226,17 @@ export function buildCategoryDecision({ snap, matrix, citations, momentum }) {
   const riser = momentum?.risers?.[0] || null;
 
   // 1) 결론 문장 — 누가·무엇을·얼마로·언제까지.
+  const R = DECISION_RULES.status;
+  const N = DECISION_RULES.narrative;
   let lead = '';
   if (gap.status === 'gap') {
-    if (gap.distinctLeaders >= 4) {
+    if (gap.distinctLeaders >= R.gap.distinctLeadersMin) {
       lead = `AI 6곳이 1순위로 꼽은 브랜드가 ${gap.distinctLeaders}종 — 아직 빈틈입니다.`;
-    } else if (matrix.consensus < 65) {
+    } else if (matrix.consensus < N.consensusVeryLowBelow) {
       lead = `AI 6곳의 추천이 제각각입니다(${Math.round(matrix.consensus)}/100) — 아직 빈틈입니다.`;
-    } else if (div && div.range >= 0.4) {
+    } else if (div && div.range >= N.divergentRangeMinPp) {
       lead = `가장 갈리는 브랜드는 ${div.name} — ${div.best.short} ${fmtPct(div.max)} ↔ ${div.worst.short} ${fmtPct(div.min)}(${fmtPp(div.range, 0)}), 아직 빈틈입니다.`;
-    } else if (gap.distinctLeaders >= 2) {
+    } else if (gap.distinctLeaders >= R.edge.distinctLeadersMin) {
       lead = `AI 6곳의 1순위가 ${gap.distinctLeaders}종으로 갈립니다 — 아직 빈틈입니다.`;
     } else if (div) {
       lead = `가장 갈리는 브랜드 ${div.name}${iGa(div.name)} AI 6곳에서 ${fmtPp(div.range, 0)} 갈립니다 — 아직 빈틈입니다.`;
@@ -165,9 +244,9 @@ export function buildCategoryDecision({ snap, matrix, citations, momentum }) {
       lead = `AI 6곳의 추천이 ${cons.text}(${Math.round(matrix.consensus)}/100) — 아직 빈틈입니다.`;
     }
   } else if (gap.status === 'edge') {
-    if (leaderMent > 0 && leaderMent <= 4) {
+    if (leaderMent > 0 && leaderMent <= R.edge.leaderCoverageMax - 1) {
       lead = `1위는 ${leaderName}. AI 6곳 중 ${leaderMent}곳에서만 1순위입니다 — 틈이 있습니다.`;
-    } else if (gap.distinctLeaders >= 2) {
+    } else if (gap.distinctLeaders >= R.edge.distinctLeadersMin) {
       lead = `1위는 ${leaderName}. AI 6곳의 1순위가 ${gap.distinctLeaders}종으로 갈립니다 — 틈이 있습니다.`;
     } else {
       lead = `1위는 ${leaderName}. 상위 3곳 출처가 ${fmtPct(citations.top3Share, 0)}에 그칩니다 — 틈이 있습니다.`;
@@ -182,11 +261,11 @@ export function buildCategoryDecision({ snap, matrix, citations, momentum }) {
 
   // 2) 네 가지 사실 — 누가 / 무엇을 / 얼마로 / 언제까지.
   const whoValue =
-    gap.status === 'gap' && gap.distinctLeaders >= 4
+    gap.status === 'gap' && gap.distinctLeaders >= R.gap.distinctLeadersMin
       ? `아직 없음 · 1순위 ${gap.distinctLeaders}종`
       : leaderName;
   const whoSub =
-    gap.status === 'gap' && gap.distinctLeaders >= 4
+    gap.status === 'gap' && gap.distinctLeaders >= R.gap.distinctLeadersMin
       ? `1위 브랜드 ${leaderName} · AI ${leaderMent}/${nModels}곳 1순위`
       : `이번 주 1위 · AI ${leaderMent}/${nModels}곳 1순위`;
   const facts = {
@@ -197,7 +276,7 @@ export function buildCategoryDecision({ snap, matrix, citations, momentum }) {
       value: source ? `${domain}에 ${content}` : '출처 데이터 없음',
       sub: source ? `${typeLabel(source.type)} · AI ${source.citeModels}/${nModels}곳 인용 · ${fmtPct(source.share, 1)}` : '',
     },
-    cost: { key: 'cost', label: '얼마로', value: source ? cost : '—', sub: source ? actionTag : '' },
+    cost: { key: 'cost', label: '얼마로', value: source ? cost : '—', sub: source ? COST_SUB : '' },
     deadline: { key: 'deadline', label: '언제까지', value: dl.label, sub: '다음 주간 순위 발표 전' },
   };
 
@@ -368,7 +447,7 @@ export function buildQuestionDecision({ question, weekStart }) {
       value: domain ? `${domain}에 ${content}` : '—',
       sub: td ? `이 질문 인용 ${fmtInt(td.citations ?? 0)}건 · AI ${td.models ?? 0}/${nModels}곳` : '',
     },
-    cost: { label: '얼마로', value: cost, sub: actionTag },
+    cost: { label: '얼마로', value: cost, sub: COST_SUB },
     deadline: { label: '언제까지', value: dl.label, sub: '다음 주간 순위 발표 전' },
   };
 
@@ -443,7 +522,7 @@ export function buildBrandDecision({ snap, brand, insights, citations }) {
         ? `${insights.domainSource === 'competitor' && benchName ? `${benchName} 언급 답변에 인용된 사이트` : '이 카테고리 상위 인용 사이트'}${domains.length > 1 ? ` ${domains.slice(0, 3).join(' · ')}` : ''}`
         : '',
     },
-    cost: { label: '얼마로', value: cost, sub: actionTag },
+    cost: { label: '얼마로', value: cost, sub: COST_SUB },
     deadline: { label: '언제까지', value: dl.label, sub: '다음 주간 순위 발표 전' },
   };
 

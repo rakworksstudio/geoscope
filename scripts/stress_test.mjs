@@ -74,7 +74,7 @@ function startFaultProxy() {
         return res.end('{"ok":true,');
       }
       res.writeHead(200, cors);
-      return res.end(JSON.stringify({ ok: true, service: 'geoscope-genrank-proxy', configured: true, auth_source: 'env', cache: 'public, s-maxage=3600', time: new Date().toISOString() }));
+      return res.end(JSON.stringify({ ok: true, service: 'geoscope-genrank-proxy', configured: true, auth_source: 'env', cache: 'public, s-maxage=86400, stale-while-revalidate=604800', time: new Date().toISOString() }));
     }
     // data endpoints — every live call fails while health says OK
     if (mode === 'data-fail') {

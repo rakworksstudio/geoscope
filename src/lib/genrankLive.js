@@ -9,6 +9,7 @@
 // stats/verdict rules mirror scripts/sync_questions.py line for line.
 
 import { VERDICT_META } from './questions.js';
+import { questionVerdictCode, questionVerdictThresholds } from './decision.js';
 
 export const MODEL_ORDER = [
   'openai/gpt-6-luna',
@@ -394,7 +395,9 @@ export function questionStats(q) {
 export function verdictFor(stats) {
   const n = stats.models_total || 6;
   const td = stats.top_domain;
-  if (td && (td.models >= Math.max(4, Math.ceil((n * 2) / 3)) || (td.share >= 0.4 && td.models >= 3))) {
+  const t = questionVerdictThresholds(n);
+  const code = questionVerdictCode(stats);
+  if (code === 'concentrated' && td) {
     return {
       code: 'concentrated',
       label: VERDICT_META.concentrated.label,
@@ -403,7 +406,7 @@ export function verdictFor(stats) {
       line2: `이 질문의 인용 ${stats.total_citations}건 중 ${td.citations}건(${Math.round(td.share * 100)}%)이 ${td.domain}에서 나왔습니다.`,
     };
   }
-  if (stats.agreement_models >= Math.max(4, Math.ceil((n * 2) / 3)) && stats.distinct_top_brands <= 2) {
+  if (code === 'agreed') {
     return {
       code: 'agreed',
       label: VERDICT_META.agreed.label,

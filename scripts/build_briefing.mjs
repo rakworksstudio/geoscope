@@ -129,6 +129,26 @@ const out = {
 
 const dest = path.join(DATA, 'briefing.json');
 fs.writeFileSync(dest, `${JSON.stringify(out, null, 2)}\n`);
+
+// v9.1 — 카테고리 페이지용 가벼운 원문 백데이터 목록(questions_manifest.json).
+// 전체 questions_index.json은 질문별 stats로 커서, 페이지마다 받지 않도록 목록만 따로 둡니다.
+const qManifest = {
+  generated_at: qIndex.generated_at || null,
+  week_start: qIndex.week_start || meta.latest_week_start,
+  methodology_version: qIndex.methodology_version || meta.methodology_version,
+  source: qIndex.source,
+  totals: qIndex.totals,
+  categories: (qIndex.categories || []).map((c) => ({
+    key: c.key,
+    group: c.group,
+    name_ko: c.name_ko,
+    name_en: c.name_en,
+    question_count: c.question_count,
+    has_backdata: true,
+  })),
+};
+const manifestDest = path.join(DATA, 'questions_manifest.json');
+fs.writeFileSync(manifestDest, `${JSON.stringify(qManifest)}\n`);
 console.log(
-  `briefing.json: ${categories.length} categories · ${summary.line} · lead=${leadHl ? leadHl.type + ' ' + leadHl.key : 'none'} (${(fs.statSync(dest).size / 1024).toFixed(1)} kB)`,
+  `briefing.json: ${categories.length} categories · ${summary.line} · lead=${leadHl ? leadHl.type + ' ' + leadHl.key : 'none'} (${(fs.statSync(dest).size / 1024).toFixed(1)} kB) · questions_manifest.json: ${qManifest.categories.length} categories (${(fs.statSync(manifestDest).size / 1024).toFixed(1)} kB)`,
 );

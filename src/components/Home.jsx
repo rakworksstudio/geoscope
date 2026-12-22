@@ -6,6 +6,7 @@ import { fmtInt } from '../lib/format.js';
 import { IconSearch, IconArrow, SourceBadge, WithDomains, GENRANK_SITE } from './common.jsx';
 import WeeklyHighlights from './WeeklyHighlights.jsx';
 import WeeklyBriefing from './WeeklyBriefing.jsx';
+import CriteriaDisclosure from './CriteriaDisclosure.jsx';
 
 const GROUPS_ORDER = ['외식·식음', '금융', '이커머스', '뷰티·건강', '가전·전자', 'AI·SW', '자동차', '콘텐츠·게임', '생활·서비스'];
 
@@ -283,6 +284,7 @@ export default function Home({ meta, go }) {
                   ))}
                 </div>
                 <p className="v9-status-legend">빈틈 = AI 6곳의 1순위가 갈린 판 · 틈 = 1위는 있지만 출처가 열린 판 · 굳어진 판 = 1위·출처 모두 강함</p>
+                <CriteriaDisclosure className="v9-status-criteria" id="home-criteria-panel" />
               </div>
             )}
 

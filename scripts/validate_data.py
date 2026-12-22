@@ -277,8 +277,10 @@ def check_questions(c: Checker, meta: dict):
     qi = load(qi_path)
     VERDICTS = {"agreed", "split", "concentrated"}
     cats = qi.get("categories") or []
-    if len(cats) != 15:
-        c.err(f"questions_index: expected 15 categories, got {len(cats)}")
+    curated = [c.get("key") for c in (meta.get("curated") or []) if c.get("key")]
+    missing = [k for k in curated if k not in {c.get("key") for c in cats}]
+    if missing:
+        c.warn(f"questions_index: {len(missing)} curated categories without raw answers ({', '.join(missing[:6])})")
     if qi.get("week_start") != latest:
         c.warn(f"questions_index: week {qi.get('week_start')} != latest {latest}")
     slugs_by_key: dict[str, set] = {}
@@ -293,8 +295,8 @@ def check_questions(c: Checker, meta: dict):
             continue
         doc = load(p)
         qs = doc.get("questions") or []
-        if len(qs) != 4:
-            c.err(f"questions/{key}: expected 4 questions, got {len(qs)}")
+        if not (1 <= len(qs) <= 4):
+            c.err(f"questions/{key}: expected 1~4 questions, got {len(qs)}")
         if doc.get("week_start") != latest:
             c.warn(f"questions/{key}: week {doc.get('week_start')} != latest {latest}")
         slugs_by_key[key] = set()

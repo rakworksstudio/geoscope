@@ -46,7 +46,7 @@ jobs:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: python3 scripts/sync_genrank.py
 
-      # v3 raw-answer backdata: 15 core categories × 4 questions (18 calls: 15 lists + 3 bulk results).
+      # v3 raw-answer backdata: 42 curated categories × ≤4 questions (~51 calls: 42 lists + 9 bulk results; same-week snapshots skipped).
       - name: Sync question-level raw answers
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}

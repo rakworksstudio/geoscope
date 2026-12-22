@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { loadCategory, loadIndex, loadSources, loadQuestionsIndex, loadQuestions, loadGlobal, loadGlobalIndex } from '../lib/data.js';
+import { loadCategory, loadIndex, loadSources, loadQuestionsManifest, loadQuestions, loadGlobal, loadGlobalIndex } from '../lib/data.js';
 import { useAsync, categoryHash } from '../lib/hooks.js';
 import { useLiveSnapshot } from '../lib/live.js';
 import { matrixAnalytics, citationsAnalytics, momentumAnalytics, historyAnalytics, graphAnalytics, findBrand } from '../lib/metrics.js';
@@ -26,13 +26,15 @@ export default function CategoryPage({ route, go, meta }) {
   const snapState = useAsync(() => loadCategory(key), [key]);
   const indexState = useAsync(() => loadIndex(), []);
   const sourcesState = useAsync(() => loadSources(), []);
-  // Raw-answer backdata exists for 15 of the 42 curated categories (see questions_index.json).
-  const qIndexState = useAsync(() => loadQuestionsIndex(), []);
-  const qIndex = qIndexState.status === 'success' ? qIndexState.data : null;
+  // Raw-answer backdata: a tiny manifest (key/name/question_count) decides whether this
+  // category has an offline duel snapshot. The full questions_index.json (stats for every
+  // question) is no longer fetched on every category page — only the per-category file.
+  const qManifestState = useAsync(() => loadQuestionsManifest(), []);
+  const qManifest = qManifestState.status === 'success' ? qManifestState.data : null;
   // Live mode builds raw answers for ANY category from /categories/{key}/questions +
-  // /questions/results, so every category has duel material there. Static mode keeps the 15
-  // categories collected in questions_index.json.
-  const hasBackdata = liveMode || !!qIndex?.categories?.some((c) => c.key === key);
+  // /questions/results, so every category has duel material there. Static mode uses the
+  // categories collected in public/data/questions/*.json.
+  const hasBackdata = liveMode || !!qManifest?.categories?.some((c) => c.key === key);
   const qState = useAsync(() => (hasBackdata ? loadQuestions(key) : Promise.resolve(null)), [key, hasBackdata]);
   const qdoc = hasBackdata && qState.status === 'success' ? qState.data : null;
   // Global (language=en) index for the compact "한국 vs 글로벌 AI 갭" panel.
@@ -308,14 +310,20 @@ export default function CategoryPage({ route, go, meta }) {
         {tab === 'duel' && (
           <>
             {hasBackdata && qdoc && qdoc.questions?.length > 0 && (
-              <DuelTab qdoc={qdoc} activeSlug={questionSlug} onSelectQuestion={selectQuestion} categoryUrl={categoryUrl} />
+              <DuelTab
+                qdoc={qdoc}
+                activeSlug={questionSlug}
+                onSelectQuestion={selectQuestion}
+                categoryUrl={categoryUrl}
+                coverage={{ categories: qManifest?.totals?.categories ?? null, questions: qManifest?.totals?.questions ?? null }}
+              />
             )}
             {hasBackdata && qdoc && qdoc.questions?.length === 0 && (
               <div className="state-box" data-empty-backdata="1" data-empty-backdata-live="1">
                 <h2>이 카테고리에는 활성 질문이 없습니다</h2>
                 <p>GenRank.com 질문 목록에 표시된 활성 질문이 없어 AI 6곳 원문 답변을 구성하지 못했습니다. 다른 카테고리를 선택하시거나 핵심 진단 탭에서 나머지 진단을 확인해 주세요.</p>
                 <div className="bd-other-cats">
-                  {qIndex?.categories?.map((c) => (
+                  {qManifest?.categories?.map((c) => (
                     <a key={c.key} className="chip" href={categoryHash({ key: c.key, tab: 'duel' })}>
                       {c.name_ko}
                     </a>
@@ -325,15 +333,15 @@ export default function CategoryPage({ route, go, meta }) {
             )}
             {hasBackdata && !qdoc && qState.status === 'error' && <ErrorBox error={qState.error} onRetry={qState.reload} title="원문 백데이터를 불러오지 못했습니다" />}
             {hasBackdata && !qdoc && qState.status !== 'error' && <LoadingPanel lines={4} />}
-            {!hasBackdata && qIndex && (
+            {!hasBackdata && qManifest && (
               <div className="state-box" data-empty-backdata="1">
                 <h2>이 카테고리는 원문 백데이터를 수집하지 않았습니다</h2>
                 <p>
-                  원문 답변 대질은 42개 정밀 진단 카테고리 가운데 15개 카테고리 · 질문 {qIndex.totals?.questions ?? 60}개를 대상으로 수집했습니다. 아래 카테고리에서 AI 6곳의 실제
-                  답변을 확인하실 수 있습니다.
+                  원문 답변 대질은 이번 주 정밀 진단 {meta?.synced_category_count ?? 42}개 카테고리 가운데 {qManifest.totals?.categories ?? '—'}개 카테고리 · 질문{' '}
+                  {qManifest.totals?.questions ?? '—'}개의 AI 6곳 원문 답변을 수집했습니다. 아래 카테고리에서 실제 답변을 확인하실 수 있습니다.
                 </p>
                 <div className="bd-other-cats">
-                  {qIndex.categories.map((c) => (
+                  {qManifest.categories.map((c) => (
                     <a key={c.key} className="chip" href={categoryHash({ key: c.key, tab: 'duel' })}>
                       {c.name_ko}
                     </a>
@@ -341,10 +349,10 @@ export default function CategoryPage({ route, go, meta }) {
                 </div>
               </div>
             )}
-            {!hasBackdata && !qIndex && qIndexState.status === 'error' && (
-              <ErrorBox error={qIndexState.error} onRetry={qIndexState.reload} title="원문 백데이터 목록을 불러오지 못했습니다" />
+            {!hasBackdata && !qManifest && qManifestState.status === 'error' && (
+              <ErrorBox error={qManifestState.error} onRetry={qManifestState.reload} title="원문 백데이터 목록을 불러오지 못했습니다" />
             )}
-            {!hasBackdata && !qIndex && qIndexState.status !== 'error' && <LoadingPanel lines={3} />}
+            {!hasBackdata && !qManifest && qManifestState.status !== 'error' && <LoadingPanel lines={3} />}
           </>
         )}
 
@@ -404,7 +412,7 @@ export default function CategoryPage({ route, go, meta }) {
               )}
               <li>
                 {snap.live
-                  ? '지금은 실시간 API 모드입니다. 각 카테고리를 열 때 GenRank.com API v2에서 순위·매트릭스·인용·추이·그래프·질문 응답을 직접 호출하며, 응답은 주간 데이터 특성상 최대 1시간(s-maxage=3600) 캐시됩니다. '
+                  ? '지금은 실시간 API 모드입니다. 각 카테고리를 열 때 GenRank.com API v2에서 순위·매트릭스·인용·추이·그래프·질문 응답을 직접 호출하며, 응답은 주간 데이터 특성상 최대 24시간(s-maxage=86400, stale-while-revalidate=7일) 캐시됩니다. '
                   : '실시간 API를 연결하면 스냅샷 없이 GenRank.com API v2에서 바로 호출합니다. '}
                 GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작(참가번호 0049) · GenRank.com과 별도로 운영되는 독립 서비스 · 한국어 카테고리 {meta?.category_count ?? 622}개 중 {snap.live ? '전체 실시간 조회 가능' : `${meta?.synced_category_count ?? 42}개 정밀 진단`} · 데이터 출처:{' '}
                 <a href={categoryUrl} target="_blank" rel="noopener noreferrer">
