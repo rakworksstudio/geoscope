@@ -677,45 +677,46 @@ button {
   justify-content: flex-end;
   align-items: center;
 }
+.years-svg {
+  position: absolute;
+  left: 42px;
+  top: 0;
+  width: calc(100% - 42px);
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.svg-seg.seg-fresh {
+  fill: var(--b-fresh);
+}
+.svg-seg.seg-caution {
+  fill: var(--b-caution);
+}
+.svg-seg.seg-old {
+  fill: var(--b-old);
+}
 .year-bar {
-  position: relative;
-  width: 74%;
-  max-width: 26px;
-  min-height: 2px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
   padding: 0;
   border: 0;
-  display: flex;
-  flex-direction: column-reverse;
-  cursor: pointer;
   background: transparent;
-  transition: opacity 0.15s ease;
-}
-.year-bar::after {
-  content: '';
-  position: absolute;
-  inset: -6px -4px 0 -4px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  z-index: 1;
 }
 .year-col:hover .year-bar,
 .year-col.is-active .year-bar {
-  opacity: 0.82;
+  background: rgba(23, 23, 20, 0.055);
 }
 .year-bar:focus-visible {
   outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-.yseg {
-  display: block;
-  width: 100%;
-  flex-basis: 0;
-  min-height: 1px;
-}
-.year-col.is-active .year-tick {
-  color: var(--ink);
-  font-weight: 700;
+  outline-offset: -2px;
 }
 .year-value {
   position: absolute;
-  top: -4px;
+  top: -2px;
   right: -2px;
   transform: translateY(-100%);
   font-family: var(--mono);
@@ -723,6 +724,7 @@ button {
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
+  z-index: 2;
 }
 .year-tick {
   position: absolute;
@@ -734,7 +736,14 @@ button {
   color: var(--ink-3);
   white-space: nowrap;
 }
+.year-col.is-active .year-tick {
+  color: var(--ink);
+  font-weight: 700;
+}
 .year-empty {
+  position: absolute;
+  left: 0;
+  bottom: 0;
   display: block;
   width: 100%;
   height: 1px;
@@ -2701,6 +2710,10 @@ a.url-display:hover .url-host {
   .years-grid,
   .years-cols {
     left: 38px;
+  }
+  .years-svg {
+    left: 38px;
+    width: calc(100% - 38px);
   }
   .grid-line span {
     left: -38px;

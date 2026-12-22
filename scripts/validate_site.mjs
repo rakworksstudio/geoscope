@@ -64,6 +64,8 @@ else {
     'genrank.com/ko-kr/q/',
     'data-stacked-bar',
     'data-year-chart',
+    'years-svg',
+    'svg-seg',
     'stack-readout',
     'url-host',
     'evidence-list',
@@ -78,7 +80,7 @@ else {
     if (css.includes(banned)) errors.push(`CSS contains banned gradient: ${banned}`);
   }
   if (css.includes('backdrop-filter')) errors.push('CSS contains glassmorphism backdrop-filter');
-  for (const needle of ['.ledger', '.mark-ok', '.filter-tabs', '.citations-table', '.checker-form', '.model-section', '.stack-bar', '.stack-legend', '.year-bar', '.url-host', '.url-rest', '.stamp', '.evidence-list', '.worst-item', '.mini-bar', '.filter-tabs', '.hero-title']) {
+  for (const needle of ['.ledger', '.mark-ok', '.filter-tabs', '.citations-table', '.checker-form', '.model-section', '.stack-bar', '.stack-legend', '.year-bar', '.years-svg', '.svg-seg', '.url-host', '.url-rest', '.stamp', '.evidence-list', '.worst-item', '.mini-bar', '.filter-tabs', '.hero-title']) {
     if (!css.includes(needle)) errors.push(`CSS missing expected class: ${needle}`);
   }
   if (/grk_[A-Za-z0-9_-]{8,}|cfut_[A-Za-z0-9_-]{8,}/.test(js)) errors.push('bundle contains a key-shaped secret');

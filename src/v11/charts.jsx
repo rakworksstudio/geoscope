@@ -171,9 +171,27 @@ export function YearChart({ distribution, checkedAt }) {
             </div>
           ))}
         </div>
+        {/* Hand-written SVG bars (no chart library): one <rect> per freshness segment, scaled 0–1000 × 0–100. */}
+        <svg className="years-svg" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          {columns.map((c, i) => {
+            if (!c.total) return null;
+            const colW = 1000 / columns.length;
+            const barW = colW * 0.74;
+            const x = i * colW + (colW - barW) / 2;
+            let cum = 0;
+            const rects = [];
+            for (const key of ['fresh', 'caution', 'old']) {
+              const v = c[key] || 0;
+              if (v <= 0) continue;
+              const h = (v / max) * 100;
+              rects.push(<rect key={key} className={`svg-seg seg-${key}`} x={x} y={100 - cum - h} width={barW} height={h} />);
+              cum += h;
+            }
+            return <g key={c.year} data-svg-year={c.year}>{rects}</g>;
+          })}
+        </svg>
         <div className="years-cols">
           {columns.map((c) => {
-            const h = c.total > 0 ? Math.max(1.2, (c.total / max) * 100) : 0;
             const isActive = activeYear === c.year;
             return (
               <div className={`year-col ${isActive ? 'is-active' : ''} ${majorYears.has(c.year) ? 'is-major' : ''}`} key={c.year} data-year={c.year} data-total={c.total}>
@@ -182,7 +200,6 @@ export function YearChart({ distribution, checkedAt }) {
                   <button
                     type="button"
                     className="year-bar"
-                    style={{ height: `${h}%` }}
                     aria-label={`${c.year}년 ${fmtNum(c.total)}건 — 최신 ${c.fresh}, 주의 ${c.caution}, 오래됨 ${c.old}`}
                     aria-pressed={isActive}
                     onMouseEnter={() => setActiveYear(c.year)}
@@ -190,11 +207,7 @@ export function YearChart({ distribution, checkedAt }) {
                     onFocus={() => setActiveYear(c.year)}
                     onBlur={() => setActiveYear((cur) => (cur === c.year ? null : cur))}
                     onClick={() => setActiveYear(c.year)}
-                  >
-                    {c.fresh > 0 && <span className="yseg b-fresh" style={{ flexGrow: c.fresh }} />}
-                    {c.caution > 0 && <span className="yseg b-caution" style={{ flexGrow: c.caution }} />}
-                    {c.old > 0 && <span className="yseg b-old" style={{ flexGrow: c.old }} />}
-                  </button>
+                  />
                 ) : (
                   <span className="year-empty" aria-hidden="true" />
                 )}

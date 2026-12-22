@@ -419,6 +419,13 @@ async function installMockCheck(page, opts = {}) {
   // Year chart
   const yearCols = await page.locator('[data-year-chart] .year-col').count();
   note('year chart: 20 year columns (2007–2026)', yearCols === 20, yearCols);
+  const svgInfo = await page.evaluate(() => {
+    const svg = document.querySelector('[data-year-chart] svg.years-svg');
+    const rects = svg ? [...svg.querySelectorAll('rect.svg-seg')] : [];
+    const fills = new Set(rects.map((r) => getComputedStyle(r).fill));
+    return { svg: !!svg, rects: rects.length, groups: svg ? svg.querySelectorAll('g[data-svg-year]').length : 0, fills: fills.size, h: rects.reduce((a, r) => Math.max(a, r.getBoundingClientRect().height), 0) };
+  });
+  note('year chart: hand-written SVG bars (16 dated years · 3 freshness fills · no library)', svgInfo.svg && svgInfo.groups === 16 && svgInfo.rects >= 18 && svgInfo.fills >= 3 && svgInfo.h > 100, JSON.stringify(svgInfo));
   await page.hover('[data-year="2024"] .year-bar');
   await page.waitForTimeout(100);
   const yrRead = await page.locator('[data-year-readout]').innerText();
