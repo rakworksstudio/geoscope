@@ -201,7 +201,7 @@ npx wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml
 - `node scripts/test_url_check.mjs` — **80/80 통과** (SSRF 31종 차단·DNS 사설 IP 리다이렉트 차단·리다이렉트 홉 재검증·타임아웃·HTTP 분류·날짜 추출·캐시 HIT·동시 요청 병합·rate limit 429·Worker 라우팅).
 - `node scripts/test_proxy.mjs` — **45/45 통과** (기존 GenRank 프록시 회귀 없음).
 - `node scripts/validate_site.mjs` — **12개 그룹 전체 통과**: SSG 209페이지 고유 title/desc/canonical/og:image, sitemap/robots, OG PNG 1200×630, 실측 4,513건 상태·신선도 정합성, 예시가 실제 레코드와 일치, `distribution.json` 연도 합계 = 날짜 확인 1,480건·샘플 3개가 실제 레코드, 시크릿 스캔 0건.
-- `node scripts/e2e_v11.mjs` (로컬 dist) — **109/109 통과**: SSG 첫 HTML의 헤드라인·스택드 바(6버킷)·연도 차트(20열)·최악 사례 3건, 헤드라인 타이포(clamp→57.6px·lh 1.08·ls −0.035em·Hahmlet), 스택드 바 호버/전설 리드아웃(875·1,691·23건 + 분모 4,513건), 연도 차트 리드아웃(2024년 48건·2026년 1,130건), URL 검진기(1클릭 샘플 3개·스켈레톤·Enter 제출·스탬프·날짜 근거 4필드·채택 1개·액션), 카테고리 필터·정렬·복사·SPA 이동, `gflix.kr` 퍼센트 인코딩 URL의 화면 디코딩(원본 href 유지), 모바일 1줄 헤더·드로어·스택드 바 탭·카드형 테이블, 콘솔/페이지/CORS/HTTP 오류 0, 그라데이션 0·굵은 테두리 0·이모지 0·WCAG AA 미달 0·깨진 %XX URL 0·가로 넘침 0.
+- `node scripts/e2e_v11.mjs` (로컬 dist) — **110/110 통과**: SSG 첫 HTML의 헤드라인·스택드 바(6버킷)·연도 차트(20열)·최악 사례 3건, 헤드라인 타이포(clamp→57.6px·lh 1.08·ls −0.035em·Hahmlet), 스택드 바 호버/전설 리드아웃(875·1,691·23건 + 분모 4,513건), 연도 차트(자체 구현 SVG 막대 16개 연도·3색 스택)와 리드아웃(2024년 48건·2026년 1,130건), URL 검진기(1클릭 샘플 3개·스켈레톤·Enter 제출·스탬프·날짜 근거 4필드·채택 1개·액션), 카테고리 필터·정렬·복사·SPA 이동, `gflix.kr` 퍼센트 인코딩 URL의 화면 디코딩(원본 href 유지), 모바일 1줄 헤더·드로어·스택드 바 탭·카드형 테이블, 콘솔/페이지/CORS/HTTP 오류 0, 그라데이션 0·굵은 테두리 0·이모지 0·WCAG AA 미달 0·깨진 %XX URL 0·가로 넘침 0.
 - 스크린샷: `raw/v11-shots/` (`home-desktop-viewport.png`, `home-desktop.png`, `home-mobile-viewport.png`, `home-mobile.png`, `category-desktop*.png`, `category-mobile*.png`, `question-desktop*.png`, `question-mobile*.png`, `desktop-result-viewport.png`, `desktop-result-card.png`, `mobile-result-viewport.png`, `mobile-result-card.png`, `live-*.png`).
 
 ### 라이브 배포 검증 (2026-12-22 · Cloudflare Pages `geoscope-21z.pages.dev`)
@@ -213,7 +213,7 @@ npx wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml
   - `https://www.newswire.co.kr/newsRead.php?no=246361` → `status: alive, HTTP 206, freshness: old` · **만료 스탬프** · `2007.05.01` · 19년 8개월 전 · 채택 근거 `JSON-LD 수정일 (jsonld:dateModified)`.
   - `https://example.com/` → `alive · 206 · fresh`, `https://example.com/geoscope-no-such-page-404` → `dead · 404` · **죽음 스탬프**.
   - `http://169.254.169.254/latest/meta-data/` → HTTP 400 `PRIVATE_ADDRESS` 차단 안내.
-- **라이브 E2E**: `V11_URL=https://geoscope-21z.pages.dev/ npm run e2e:v11` — **113/113 통과** (로컬 109 + 라이브 Worker 실제 호출 4). 콘솔/페이지/CORS/HTTP 오류 0, 데스크톱·모바일 WCAG AA 미달 0·가로 넘침 0. 리포트 `raw/e2e-v11-live-report.json`, 스크린샷 `raw/v11-shots/live-*.png`.
+- **라이브 E2E**: `V11_URL=https://geoscope-21z.pages.dev/ npm run e2e:v11` — **114/114 통과** (로컬 110 + 라이브 Worker 실제 호출 4). 콘솔/페이지/CORS/HTTP 오류 0, 데스크톱·모바일 WCAG AA 미달 0·가로 넘침 0. 리포트 `raw/e2e-v11-live-report.json`, 스크린샷 `raw/v11-shots/live-*.png`.
 
 ---
 
