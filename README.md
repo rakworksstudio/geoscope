@@ -265,9 +265,24 @@ node scripts/e2e_v6.mjs                     # (레거시) v6.4 UI 기준 E2E —
 - 사용자(락, RAKWORKS STUDIO)가 제품 방향(“진단 + 처방” 결합, 기회 중심 프레이밍), 참가 등록, 최종 검토·배포 승인을 담당했습니다.
 - 프레임워크/라이브러리(React 18, Vite 5)는 오픈소스이며, 런타임에 별도의 AI 서비스 호출은 없습니다. 실시간 API 모드에서만 GenRank.com API v2를 프록시를 통해 호출합니다.
 
-## 7. 검증 결과 (v9 재설계 — 라이브 https://geoscope-21z.pages.dev · 2026-12-22)
+## 7. 검증 결과 (v9.1 — 라이브 https://geoscope-21z.pages.dev · 2026-12-22)
 
-### 7.0 v9 재설계 검증 (최신)
+### 7.0 v9.1 약점 보강 검증 (최신, 커밋 `deafd4c`)
+
+- **판정 기준 보기**: 홈 상태 필터·범례(`.v9-status-criteria`), 핵심 진단·내 브랜드 리포트 결론 카드의 `판정 기준 보기` 버튼(`data-conclusion-action="toggle-criteria"`), AI 원문 대질 판결 패널(`.v9-verdict-criteria`)에서 1클릭으로 열고 닫힙니다. 내용은 `src/lib/decision.js`의 `DECISION_RULES` 상수에서 직접 렌더한 4섹션(상태 판정 · 질문 판결 · 빈틈 문장 분기 · ‘얼마로’ 표기)이며, “빈틈·틈·굳어진 판과 질문 판결은 GeoScope 규칙 판정이며 GenRank.com 공식 의견이 아닙니다”와 “실제 견적 금액은 제공하지 않습니다 — GenRank.com에 비용 정보가 없습니다”를 함께 표시합니다. e2e는 상수에서 파생한 기대 문자열(4종 이상·70 미만·3곳 이하·800 미만·4곳 이상·40% 이상·2종 이하·40%p 이상 등)과 패널 텍스트를 대조하고, 열림·닫힘·`aria-expanded`·4섹션·가로 넘침 0을 확인합니다.
+- **‘얼마로’ 정밀 표기**: 결론 카드의 ‘얼마로’ 보조 문구를 `실제 견적 아님`(`COST_SUB`)으로 통일했고, 공략 출처 TOP 3 부제와 판정 기준 패널에 무료/협의가 행동 유형 표기이며 협의는 **외부 비용 별도**임을 명시했습니다.
+- **429 방어·요청 병합·장기 캐시**: `shared/genrank-proxy.js` 재배포(Worker 버전 `58420a60-e369-4999-a4e1-6ec1c7fd6b58`) — `Cache-Control: public, s-maxage=86400, stale-while-revalidate=604800`, in-flight 요청 병합(`X-Proxy-Cache: COALESCED`), 업스트림 429 시 7일 보존 stale 사본으로 `200` + `X-Proxy-Cache: STALE` + `X-Proxy-Upstream-Status: 429` 폴백, 15~60초 전역 쿨다운. 클라이언트(`src/lib/live.js`)도 동일 URL 동시 호출을 병합하고 429 시 20~120초 로컬 쿨다운 + 상단 안내 배너(`[data-live-notice="rate-limit"]`) + 스냅샷 폴백을 수행합니다. Worker `/?health=1` 응답의 `cache`가 새 정책 문자열로 확인됐습니다.
+- `node scripts/test_proxy.mjs` — **45/45 통과**(기존 37 + v9.1 8검사): 동시 3회 → 업스트림 1회 병합, 업스트림 429 → STALE 200 폴백, 쿨다운 중 업스트림 재호출 0, stale 없는 429의 `RATE_LIMITED` JSON, Worker Cache API stale 경로, Retry-After 파싱, 장기 캐시 헤더.
+- **정적 원문 커버리지 확장**: `public/data/questions/` 15개 카테고리(질문 60 · 원문 응답 360 · 인용 1,740) → **42개 카테고리(질문 168 · 원문 응답 1,008 · 인용 4,914)**. 누락 27개 카테고리를 `scripts/sync_questions.py`로 2초 간격 순차 호출(질문 목록 27회 + 벌크 결과 6회 = 33회, 누락 보완 0)해 채웠고, 실행 직후 `X-Quota-Remaining`은 759/1,000이었습니다. 홈 하이라이트 3건은 확장 후에도 3건(의견 갈림: 비타민 및 영양제 · 핵심 출처: 중고거래 앱 · 답변 이변: AI 및 자동화)으로 재계산됐습니다.
+- **성능 부작용 방지**: `questions_index.json`은 0.34MB → 0.92MB가 됐지만 카테고리 페이지는 새 경량 `questions_manifest.json`(6.9KB)만 읽어 원문 유무·다른 카테고리 링크를 그립니다(홈은 계속 `questions_index.json` 미요청).
+- `npm run build` · `node scripts/validate_site.mjs` — 통과 (`briefing.json` 42개 결정 · `questions snapshot: 42/42 curated categories, 168 questions, 1008 verbatim AI responses, 4914 citations · verdict rule 0 mismatch` · `questions_manifest.json 6.9 kB` · 시크릿 스캔 160개 파일 0). `python3 scripts/validate_data.py` — OK(기존 `products-food-beer` 동점 경고 3건만).
+- `node scripts/e2e_v9.mjs` — 로컬 dist **73/73 통과**, 라이브 `GEOSCOPE_URL=https://geoscope-21z.pages.dev/` **80/80 통과** (마지막 7검사는 라이브 전용: 실시간 API 모드 3 + 429 폴백 시뮬레이션 4). 콘솔 에러 0 · 페이지 에러 0 · CORS 0 · HTTP 4xx/5xx 0(의도적인 404/400 및 429 시뮬레이션 예외) · 가로 넘침 0 · 판정 기준 패널을 연 5개 화면의 대비 AA 미달 0(총 점검 텍스트 308~430개/화면).
+  - **레이아웃**: 데스크톱 진단 결론 567px · 근거 3개 bottom 844px(≤900) · 대질 결론 657px · 브랜드 722px. 모바일 진단 결론 756px(≤812, 판정 기준 버튼 1개 추가로 카드 +43px) · 대질 결론 카드 810px(≤812) 유지.
+  - **429 시뮬레이션(라이브)**: 브라우저에서 서비스-푸드 프록시 응답을 429로 가로채자 상단에 “실시간 API 호출 한도(429) — 잠시 요청을 쉬고 있습니다. 스냅샷이 있는 화면은 내장 스냅샷으로 표시…” 배너가 뜨고, 결론 카드는 내장 스냅샷(컬리 1위)으로 정상 표시됐으며 `실시간 API` 모드 칩은 유지됐습니다. 닫기 버튼도 동작했습니다.
+  - **실제 429 관찰**: 라이브 e2e 첫 실행은 Worker 캐시가 차가운 상태에서 짧은 시간에 여러 페이지(서비스-푸드·비타민·신용카드·사람)를 연속 호출해 업스트림 분당 한도(30)에 걸려 429가 실제로 발생했습니다(그때도 방어 로직이 동작해 화면은 스냅샷으로 표시). e2e가 여는 URL들을 Worker에 2.6초 간격으로 순차 워밍(39회 중 업스트림 MISS 6)한 뒤 재실행해 80/80을 확인했습니다.
+- **라이브 스크린샷**: `raw/redesign/shots/v9-1/` — `home-desktop-criteria.png`, `diag-desktop-criteria.png`, `live-ratelimit-desktop.png` 외 라이브 전체 화면 스크린샷과 `run.log`.
+
+### 7.0.1 v9 재설계 검증 (이력)
 
 - **라이브**: Cloudflare Pages `geoscope` (GitHub `rakworksstudio/geoscope` main 자동배포 + 프록시 Worker `geoscope-genrank-proxy.henemi-remote.workers.dev`). 실시간 API 모드 확인(헤더 칩 `실시간 API` · `/categories/services-food/rankings` 등 200 · CORS 0).
 - `node scripts/e2e_v9.mjs` (로컬 dist) — **52/52 통과**, `GEOSCOPE_URL=https://geoscope-21z.pages.dev/ node scripts/e2e_v9.mjs` (라이브) — **52/52 통과**, 콘솔 에러 0 · 페이지 에러 0 · CORS 0 · HTTP 4xx/5xx 0(의도적인 없는 카테고리 404/400 제외) · 가로 넘침 0.

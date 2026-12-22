@@ -81,12 +81,15 @@ export function CriteriaPanel({ id, className = '' }) {
         <section className="v9-criteria-sec" data-criteria-sec="cost">
           <h4 className="v9-criteria-h">‘얼마로’ 표기 — 실제 견적 아님</h4>
           <ul className="v9-criteria-list">
-            <li>
-              <b>무료</b> {ACTION_COST.publish} · {ACTION_COST.official}
-            </li>
-            <li>
-              <b>협의</b> {ACTION_COST.partner} · {ACTION_COST.pr} · {ACTION_COST.outreach} — 외부 비용 별도
-            </li>
+            {Object.entries(ACTION_COST).map(([key, label]) => {
+              const negotiated = DECISION_RULES.cost.negotiatedKeys.includes(key);
+              return (
+                <li key={key} data-criteria-cost={key}>
+                  {label}
+                  {negotiated ? ' (외부 비용 별도)' : ''}
+                </li>
+              );
+            })}
           </ul>
           <p className="v9-criteria-cost-note">{COST_NOTE}</p>
         </section>
