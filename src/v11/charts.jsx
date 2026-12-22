@@ -32,6 +32,13 @@ export function StackedBar({ stats, size = 'lg', readoutDefault }) {
           <span className="readout-hint">{defaultText}</span>
         )}
       </p>
+      <div className="stack-labels" aria-hidden="true">
+        {parts.map((p) => (
+          <span key={p.key} className="stack-label" style={{ width: `${p.pct}%` }}>
+            {p.pct >= 5 ? `${p.pct.toFixed(1)}%` : ''}
+          </span>
+        ))}
+      </div>
       <div className="stack-bar" role="group" aria-label={`실측 인용 URL ${fmtNum(total)}건의 상태 구성`}>
         {parts.map((p) => (
           <button
