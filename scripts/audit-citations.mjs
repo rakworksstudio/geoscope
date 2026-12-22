@@ -209,11 +209,12 @@ let lastSave = Date.now();
 const totalRun = limited.length;
 
 function savePartial() {
-  const checkedAt = new Date().toISOString();
+  const generatedAt = new Date().toISOString();
   const records = Object.values(results);
   const summary = summarizeRecords(records);
+  const checkedAt = records.reduce((m, r) => (r.checkedAt && r.checkedAt > m ? r.checkedAt : m), '') || generatedAt;
   writeJson(OUT, {
-    generatedAt: checkedAt,
+    generatedAt,
     checkedAt,
     source: {
       name: 'GenRank.com',
@@ -293,7 +294,8 @@ if (limited.length > 0) {
 // ---------- derive summary, category files, question index ----------
 const records = Object.values(results);
 const summary = summarizeRecords(records);
-const checkedAt = new Date().toISOString();
+const generatedAt = new Date().toISOString();
+const checkedAt = records.reduce((m, r) => (r.checkedAt && r.checkedAt > m ? r.checkedAt : m), '') || generatedAt;
 
 savePartial();
 
@@ -422,7 +424,7 @@ questionIndex.sort((a, b) => a.slug.localeCompare(b.slug));
 const uniqueQuestionCount = questionIndex.length;
 
 const globalSummary = {
-  generatedAt: checkedAt,
+  generatedAt,
   checkedAt,
   week_start: meta.latest_week_start,
   methodology_version: meta.methodology_version,
