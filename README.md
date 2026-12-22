@@ -203,9 +203,9 @@ npx wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml
 - `node scripts/test_proxy.mjs` — **45/45 통과** (기존 GenRank 프록시 회귀 없음).
 - `node scripts/validate_site.mjs` — **13개 그룹 전체 통과**: SSG 209페이지 고유 title/desc/canonical/og:image, sitemap/robots, OG PNG 1200×630, 실측 4,513건 상태·신선도 정합성, 예시가 실제 레코드와 일치, `distribution.json` 연도 합계 = 날짜 확인 1,480건·샘플 3개가 실제 레코드, **URL 표시: SSG HTML 전체 `url-scheme` span 14,098개가 정확히 `http://` 또는 `https://`(중복 슬래시 0)**, newswire(`https://`)·aipick.ai.kr(`http://`) 마크업 정확, 시크릿 스캔 0건.
 - `node scripts/e2e_v11.mjs` (로컬 dist) — **119/119 통과**: SSG 첫 HTML의 헤드라인·스택드 바(6버킷)·연도 차트(20열)·최악 사례 3건, 헤드라인 타이포(clamp→57.6px·lh 1.08·ls −0.035em·Hahmlet), 스택드 바 호버/전설 리드아웃(875·1,691·23건 + 분모 4,513건), 연도 차트(자체 구현 SVG 막대 16개 연도·3색 스택)와 리드아웃(2024년 48건·2026년 1,130건), URL 검진기(1클릭 샘플 3개·스켈레톤·Enter 제출·스탬프·날짜 근거 4필드·채택 1개·액션), **URL 검진 결과 카드 표시 URL `https://www.newswire.co.kr/newsRead.php?no=246361` 정확(슬래시 중복 0)**, 카테고리 필터·정렬·복사·SPA 이동, `gflix.kr` 퍼센트 인코딩 URL의 화면 디코딩(원본 href 유지·`https://` 스킴), SSG 홈 newswire(`https://`)·카테고리 aipick.ai.kr(`http://`) 마크업 검사, 감사 페이지 전체 `url-display` 스킴 정확, 모바일 1줄 헤더·드로어·스택드 바 탭·카드형 테이블, 콘솔/페이지/CORS/HTTP 오류 0, 그라데이션 0·굵은 테두리 0·이모지 0·WCAG AA 미달 0·깨진 %XX URL 0·가로 넘침 0.
-- 스크린샷: `raw/v11-shots/` (`home-desktop-viewport.png`, `home-desktop.png`, `home-mobile-viewport.png`, `home-mobile.png`, `category-desktop*.png`, `category-mobile*.png`, `question-desktop*.png`, `question-mobile*.png`, `desktop-result-viewport.png`, `desktop-result-card.png`, `mobile-result-viewport.png`, `mobile-result-card.png`, `live-*.png`).
+- 스크린샷: `raw/v11-shots/` (`home-desktop-viewport.png`, `home-desktop.png`, `home-mobile-viewport.png`, `home-mobile.png`, `category-desktop*.png`, `category-mobile*.png`, `question-desktop*.png`, `question-mobile*.png`, `desktop-result-viewport.png`, `desktop-result-card.png`, `mobile-result-viewport.png`, `mobile-result-card.png`, `fix-triple-slash-result.png`, `live-*.png`).
 
-### 라이브 배포 검증 (2026-12-22 · Cloudflare Pages `geoscope-21z.pages.dev`)
+### 라이브 배포 검증 (2026-12-22 · 2026-12-23 URL 표시 수정 갱신 · Cloudflare Pages `geoscope-21z.pages.dev`)
 
 - **Pages 자동배포 확인**: `main` 푸시 후 `curl https://geoscope-21z.pages.dev/` → HTTP 200. `<title>`이 `인용 유통기한 — AI가 추천 근거로 댄 인용 3건 중 1건은 지금 열리지 않거나 낡았습니다`, 첫 HTML에 `data-stacked-bar`·`data-year-chart`·`data-worst`·8칸 ledger·3개 샘플 칩이 들어 있고 `#root` 콘텐츠 약 100KB.
 - **정적 자산**: `/data/audit/distribution.json` 200 `application/json`(연도 16개·dated 1,480·샘플 3개), `/sitemap.xml` 200 `<loc>` 209개, `/robots.txt` Allow, `og-default.png` 1200×630.
@@ -214,7 +214,8 @@ npx wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml
   - `https://www.newswire.co.kr/newsRead.php?no=246361` → `status: alive, HTTP 206, freshness: old` · **만료 스탬프** · `2007.05.01` · 19년 8개월 전 · 채택 근거 `JSON-LD 수정일 (jsonld:dateModified)`.
   - `https://example.com/` → `alive · 206 · fresh`, `https://example.com/geoscope-no-such-page-404` → `dead · 404` · **죽음 스탬프**.
   - `http://169.254.169.254/latest/meta-data/` → HTTP 400 `PRIVATE_ADDRESS` 차단 안내.
-- **라이브 E2E**: `V11_URL=https://geoscope-21z.pages.dev/ npm run e2e:v11` — **114/114 통과** (로컬 110 + 라이브 Worker 실제 호출 4). 콘솔/페이지/CORS/HTTP 오류 0, 데스크톱·모바일 WCAG AA 미달 0·가로 넘침 0. 리포트 `raw/e2e-v11-live-report.json`, 스크린샷 `raw/v11-shots/live-*.png`.
+- **URL 표시 슬래시 중복 수정 라이브 확인 (2026-12-23 · 커밋 `8903ca4`)**: `main` 푸시 후 Pages 자동배포(약 48초) 반영. 라이브 홈 HTML의 `url-scheme` span 22개 전부 `https://`, `https:////` 0건. `/c/services-financial-loans/`의 `gflix.kr` URL `https://gflix.kr/대출-비교-앱-어플-추천-top-8/`, `/c/software-ai-assistants/`의 `http://aipick.ai.kr/`. 라이브에서 `newswire.co.kr · 2007년 글` 샘플을 실제 Worker로 돌린 결과 카드의 표시 URL = `https://www.newswire.co.kr/newsRead.php?no=246361`(`url-scheme` `https://` · `url-host` `www.newswire.co.kr` · `url-rest` `/newsRead.php?no=246361`, href 동일, 슬래시 중복 0) — 스크린샷 `raw/v11-shots/fix-triple-slash-result.png`, `desktop-result-card.png`·`mobile-result-card.png`도 수정본으로 갱신.
+- **라이브 E2E**: `V11_URL=https://geoscope-21z.pages.dev/ npm run e2e:v11` — **123/123 통과** (로컬 119 + 라이브 Worker 실제 호출 4). 콘솔/페이지/CORS/HTTP 오류 0, 데스크톱·모바일 WCAG AA 미달 0·가로 넘침 0. 리포트 `raw/e2e-v11-live-report.json`, 스크린샷 `raw/v11-shots/live-*.png`.
 
 ---
 
