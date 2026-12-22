@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { HomePage, CategoryPage, QuestionPage, NotFoundPage } from './v10/pages.jsx';
-import { SiteFooter, SiteHeader } from './v10/ui.jsx';
+import { HomePage, CategoryPage, QuestionPage, NotFoundPage } from './v11/pages.jsx';
+import { SiteFooter, SiteHeader } from './v11/ui.jsx';
 
 /**
  * Render one route to static HTML for scripts/prerender.mjs.
@@ -12,7 +12,7 @@ export function renderStaticPage({ route, data }) {
   const footerSummary = data.summary || data.detail || null;
   let content;
   if (route.name === 'home') {
-    content = <HomePage meta={meta} summary={data.summary} categories={data.categories || []} />;
+    content = <HomePage meta={meta} summary={data.summary} categories={data.categories || []} distribution={data.distribution} />;
   } else if (route.name === 'category') {
     const categoryMeta = (meta?.curated || []).find((c) => c.key === data.detail.key) || null;
     content = <CategoryPage detail={data.detail} meta={meta} categoryMeta={categoryMeta} />;

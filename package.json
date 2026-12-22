@@ -1,22 +1,24 @@
 {
   "name": "geoscope-genrank",
   "private": true,
-  "version": "10.0.0",
-  "description": "인용 유통기한 — AI 6곳이 추천 근거로 댄 인용 URL의 생존 상태와 발행·수정일을 실제 HTTP로 실측하는 검진 서비스. GenRank.com API v2 + SSRF-safe URL checker + 정적 HTML 사전 생성(SSG)",
+  "version": "11.0.0",
+  "description": "인용 유통기한 — AI 6곳이 추천 근거로 댄 인용 URL의 생존 상태와 발행·수정일을 실제 HTTP로 실측하는 검진 서비스 (v11 Editorial Data Desk).",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "audit": "node scripts/audit-citations.mjs",
     "audit:retry": "node scripts/audit-citations.mjs --retry-failed --concurrency=8 --timeout=5000",
     "og": "node scripts/make_og.mjs",
-    "build": "vite build && node scripts/prerender.mjs",
+    "build": "node scripts/build_v11_aggregates.mjs && vite build && node scripts/prerender.mjs",
     "preview": "vite preview --port 4173",
     "validate": "node scripts/validate_site.mjs",
     "validate:data": "python3 scripts/validate_data.py",
     "test:proxy": "node scripts/test_proxy.mjs",
     "test:url": "node scripts/test_url_check.mjs",
-    "e2e": "node scripts/e2e_v10.mjs",
-    "e2e:v10": "node scripts/e2e_v10.mjs"
+    "e2e": "node scripts/e2e_v11.mjs",
+    "agg": "node scripts/build_v11_aggregates.mjs",
+    "test:decode": "node scripts/test_safe_decode.mjs",
+    "e2e:v11": "node scripts/e2e_v11.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

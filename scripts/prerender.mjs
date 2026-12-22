@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// GeoScope v10 — real static site generation after `vite build`.
+// GeoScope v11 — real static site generation after `vite build`.
 //
 // Builds the React SSR bundle once, then writes:
 //   dist/index.html                         home (real content inside #root)
@@ -101,6 +101,7 @@ async function main() {
   // 2) Load every snapshot needed for static pages.
   const meta = readJson(path.join(DATA, 'meta.json'));
   const summary = readJson(path.join(DATA, 'audit/summary.json'));
+  const distribution = readJson(path.join(DATA, 'audit/distribution.json'));
   const categoriesIndex = readJson(path.join(DATA, 'audit/categories-index.json'));
   const questionsIndex = readJson(path.join(DATA, 'audit/questions-index.json'));
   const categories = categoriesIndex.categories || [];
@@ -139,11 +140,16 @@ async function main() {
   }
 
   // Home
-  const homeTitle = '인용 유통기한 — AI 6곳이 추천 근거로 댄 출처, 지금 살아 있고 최신 글인가요?';
-  const homeDesc = `GenRank.com의 이번 주 질문 ${summary.totals.questions}개와 AI 6곳 추천 답변에서 인용된 URL ${summary.totals.uniqueUrls.toLocaleString('ko-KR')}개를 실제 HTTP로 호출해 생존 상태와 발행·수정일을 실측했습니다. 오래됨 ${summary.freshnessOfAlive.old}개 · 죽은 링크 ${summary.totals.status.dead}개 · 접근 차단·오류 ${summary.totals.status.blocked + summary.totals.status.timeout + summary.totals.status.error}개.`;
+  const st = summary.totals.status;
+  const down = st.blocked + st.timeout + st.error + st.invalid;
+  const risk = summary.freshnessOfAlive.old + down + st.dead;
+  const p1 = ((risk / summary.totals.checked) * 100).toFixed(1);
+  const p2 = ((summary.freshnessOfAlive.old / (summary.freshnessOfAlive.fresh + summary.freshnessOfAlive.caution + summary.freshnessOfAlive.old)) * 100).toFixed(1);
+  const homeTitle = '인용 유통기한 — AI가 추천 근거로 댄 인용 3건 중 1건은 지금 열리지 않거나 낡았습니다';
+  const homeDesc = `AI 6곳이 추천 근거로 댄 인용 URL ${summary.totals.uniqueUrls.toLocaleString('ko-KR')}개를 실제 HTTP로 실측했습니다. ${risk.toLocaleString('ko-KR')}개(${p1}%)가 접근 차단·응답 없음·오류·죽은 링크이거나 18개월 넘은 오래된 글. 날짜를 확인한 정상 페이지 중 오래됨 ${p2}%. 내 URL도 1초 만에 검진.`;
   const homeHtml = assemble(
     { name: 'home' },
-    { meta, summary, categories },
+    { meta, summary, categories, distribution },
     {
       title: homeTitle,
       description: homeDesc,

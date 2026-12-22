@@ -1,0 +1,615 @@
+// GeoScope v11 — shared labels, URL decoding, statistics and checklist builders.
+// Every number rendered with these helpers comes from the measured audit snapshot.
+
+export const SITE_URL = 'https://geoscope-21z.pages.dev';
+export const GENRANK_SITE = 'https://www.genrank.com/ko-kr';
+export const GENRANK_CATEGORY_URL = (key) => `https://www.genrank.com/ko-kr/c/${key}`;
+export const GENRANK_QUESTION_URL = (slug) => `https://www.genrank.com/ko-kr/q/${slug}`;
+export const CHECK_API_URL = 'https://geoscope-genrank-proxy.henemi-remote.workers.dev/api/check-url';
+
+export const STATUS_LABELS = {
+  alive: '정상',
+  dead: '죽은 링크',
+  blocked: '접근 차단',
+  timeout: '응답 없음',
+  error: '응답 오류',
+  invalid: '검사 불가',
+};
+
+export const STATUS_TONE = {
+  alive: 'ok',
+  dead: 'bad',
+  blocked: 'warn',
+  timeout: 'warn',
+  error: 'bad',
+  invalid: 'muted',
+};
+
+export const FRESH_LABELS = {
+  fresh: '최신 · 6개월 이내',
+  caution: '주의 · 6~18개월',
+  old: '오래됨 · 18개월+',
+  unknown: '날짜 미상',
+};
+
+export const FRESH_SHORT = {
+  fresh: '최신',
+  caution: '주의',
+  old: '오래됨',
+  unknown: '날짜 미상',
+};
+
+export const FRESH_TONE = {
+  fresh: 'ok',
+  caution: 'warn',
+  old: 'bad',
+  unknown: 'muted',
+};
+
+export const DATE_BASIS_LABELS = {
+  'meta:article:published_time': '페이지 메타 발행일',
+  'meta:article:modified_time': '페이지 메타 수정일',
+  'meta:og:updated_time': 'OG 갱신일',
+  'meta:datePublished': '메타 발행일',
+  'meta:dateModified': '메타 수정일',
+  'meta:pubdate': '메타 발행일',
+  'meta:publishdate': '메타 발행일',
+  'meta:last-modified': '메타 수정일',
+  'jsonld:datePublished': 'JSON-LD 발행일',
+  'jsonld:dateModified': 'JSON-LD 수정일',
+  'jsonld:dateCreated': 'JSON-LD 생성일',
+  'jsonld:uploadDate': 'JSON-LD 업로드일',
+  'time:datetime': '페이지 time 태그',
+  url_path: 'URL 경로 날짜',
+  'header:last-modified': 'HTTP Last-Modified 헤더',
+};
+
+export const ERROR_LABELS = {
+  TIMEOUT: '5초 안에 응답이 없었습니다',
+  TOO_MANY_REDIRECTS: '리다이렉트가 5회를 넘었습니다',
+  REDIRECT_WITHOUT_LOCATION: '리다이렉트 응답에 이동 주소가 없습니다',
+  REDIRECT_BLOCKED: '리다이렉트 대상이 내부·사설 주소라 차단했습니다',
+  DNS_UNRESOLVED: '도메인의 IP 주소를 찾을 수 없습니다',
+  PRIVATE_ADDRESS: '사설·로컬·링크로컬 IP라 검사하지 않았습니다',
+  HOST_NOT_ALLOWED: '내부·로컬 호스트라 검사하지 않았습니다',
+  URL_SCHEME_NOT_ALLOWED: 'http:// 또는 https:// URL만 검사할 수 있습니다',
+  URL_PORT_NOT_ALLOWED: '표준 포트(80/443) 외의 주소라 검사하지 않았습니다',
+  URL_CREDENTIALS_NOT_ALLOWED: '사용자 이름·비밀번호가 포함된 URL은 검사하지 않았습니다',
+  INVALID_URL: 'URL 형식을 해석할 수 없습니다',
+  URL_REQUIRED: '검사할 URL을 입력해 주세요',
+  URL_TOO_LONG: 'URL이 너무 깁니다(최대 2048자)',
+  FETCH_UNAVAILABLE: '검사 요청을 보낼 수 없습니다',
+  RATE_LIMITED: '검진 요청이 잠시 많습니다',
+};
+
+export function statusLabel(status) {
+  return STATUS_LABELS[status] || status || '알 수 없음';
+}
+
+export function freshnessLabel(freshness) {
+  return FRESH_LABELS[freshness] || FRESH_LABELS.unknown;
+}
+
+export function freshnessShort(freshness) {
+  return FRESH_SHORT[freshness] || FRESH_SHORT.unknown;
+}
+
+const BASIS_LOOKUP = Object.fromEntries(Object.entries(DATE_BASIS_LABELS).map(([k, v]) => [k.toLowerCase(), v]));
+
+export function basisLabel(basis) {
+  if (!basis) return '날짜 근거 없음';
+  const hit = BASIS_LOOKUP[String(basis).toLowerCase()];
+  if (hit) return hit;
+  if (String(basis).startsWith('meta:')) return `메타 ${basis.slice(5)}`;
+  if (String(basis).startsWith('jsonld:')) return `JSON-LD ${basis.slice(7)}`;
+  return basis;
+}
+
+export function errorLabel(error) {
+  if (!error) return '';
+  const key = String(error).split(':')[0];
+  if (key === 'NETWORK_ERROR') return '네트워크·인증서 오류로 응답을 받지 못했습니다';
+  if (key === 'REDIRECT_BLOCKED') {
+    const sub = String(error).split(':')[1];
+    return ERROR_LABELS[sub] ? `리다이렉트 차단 — ${ERROR_LABELS[sub]}` : ERROR_LABELS.REDIRECT_BLOCKED;
+  }
+  return ERROR_LABELS[key] || error;
+}
+
+export function fmtNum(n) {
+  if (n === null || n === undefined || Number.isNaN(Number(n))) return '—';
+  return Number(n).toLocaleString('ko-KR');
+}
+
+export function fmtDate(iso, fallback = '—') {
+  if (!iso) return fallback;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return fallback;
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}.${m}.${day}`;
+}
+
+export function fmtDateTime(iso, fallback = '—') {
+  if (!iso) return fallback;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return fallback;
+  // Display in KST (UTC+9) for the weekly measurement context.
+  const k = new Date(d.getTime() + 9 * 3600 * 1000);
+  const y = k.getUTCFullYear();
+  const m = String(k.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(k.getUTCDate()).padStart(2, '0');
+  const hh = String(k.getUTCHours()).padStart(2, '0');
+  const mm = String(k.getUTCMinutes()).padStart(2, '0');
+  return `${y}.${m}.${day} ${hh}:${mm}`;
+}
+
+export function ageLabel(months) {
+  if (months === null || months === undefined) return '';
+  if (months >= 12) {
+    const y = Math.floor((months / 12) * 10) / 10;
+    return `${y}년`;
+  }
+  return `${Math.max(1, Math.round(months))}개월`;
+}
+
+/** "19년 8개월" style age from months (for worst-case headlines). */
+export function ageLong(months) {
+  if (months === null || months === undefined) return '';
+  if (months >= 12) {
+    const y = Math.floor(months / 12);
+    const m = Math.round(months - y * 12);
+    return m > 0 ? `${y}년 ${m}개월` : `${y}년`;
+  }
+  return `${Math.max(1, Math.round(months))}개월`;
+}
+
+/** One-decimal share string, e.g. "35.6%". Returns "—" when the denominator is 0. */
+export function pct(part, whole) {
+  if (!whole) return '—';
+  const v = (Number(part) / Number(whole)) * 100;
+  return `${v.toFixed(1)}%`;
+}
+
+// Source page titles sometimes carry decorative emoji. Keep the editorial UI text-only.
+export function displayText(value) {
+  return String(value || '')
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/gu, '')
+    .replace(/[\u2600-\u27BF]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function hostOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+export function safeHttpUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// URL display: percent-decoding that never throws, never fabricates.
+// ---------------------------------------------------------------------------
+
+const ENCODED_RUN = /(?:%[0-9A-Fa-f]{2})+/g;
+const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F]/g;
+const MAX_DECODE_INPUT = 16384;
+
+/** Decode one run of %XX escapes; on invalid UTF-8 decode the longest valid prefix and keep the rest. */
+function decodeRun(seq) {
+  try {
+    const out = decodeURIComponent(seq);
+    // Reject replacement characters from invalid byte sequences (keep the raw escape instead).
+    return out.includes('\uFFFD') ? seq : out;
+  } catch {
+    // Guard against pathological runs (O(n^2) prefix probing).
+    if (seq.length > 900) return seq;
+    const total = seq.length / 3;
+    for (let bytes = total - 1; bytes > 0; bytes -= 1) {
+      try {
+        const out = decodeURIComponent(seq.slice(0, bytes * 3));
+        if (!out.includes('\uFFFD')) return out + decodeRun(seq.slice(bytes * 3));
+      } catch {
+        // try a shorter prefix
+      }
+    }
+    return seq;
+  }
+}
+
+/**
+ * Decode percent-encoded UTF-8 (e.g. %EB%8C%80%EC%B6%9C → 대출) for display only.
+ * - Malformed sequences (%E0%A4%A, lone %, bad UTF-8) are left untouched, never thrown.
+ * - null / undefined / non-strings → ''.
+ * - Huge inputs are returned as-is (no allocation storm).
+ * - Control characters are stripped so decoded text cannot break the layout.
+ * The original URL is always kept for href / data attributes.
+ */
+export function safeDecodeUrl(input) {
+  if (input === null || input === undefined) return '';
+  let raw;
+  try {
+    raw = typeof input === 'string' ? input : String(input);
+  } catch {
+    return '';
+  }
+  if (!raw || raw.length > MAX_DECODE_INPUT) return raw.replace(CONTROL_CHARS, '');
+  const decoded = raw.replace(ENCODED_RUN, decodeRun);
+  return decoded.replace(CONTROL_CHARS, '');
+}
+
+/** Split a (decoded) URL into scheme, host and the rest — host is emphasized, path dimmed. */
+export function splitDecodedUrl(url) {
+  const text = String(url || '');
+  const m = /^(https?:\/\/)?([^/?#]+)(.*)$/i.exec(text);
+  if (!m) return { scheme: '', host: '', rest: text };
+  return { scheme: m[1] || '', host: m[2] || '', rest: m[3] || '' };
+}
+
+/** Short URL for tight rows: decoded, without the scheme. */
+export function shortUrl(url) {
+  const decoded = safeDecodeUrl(url);
+  return decoded.replace(/^https?:\/\//i, '');
+}
+
+// ---------------------------------------------------------------------------
+// Distribution buckets (the single 100% stacked bar) — all real counts.
+// ---------------------------------------------------------------------------
+
+export const BUCKETS = [
+  { key: 'fresh', label: '정상 · 최신', short: '최신', note: '6개월 이내 (183일)' },
+  { key: 'caution', label: '정상 · 주의', short: '주의', note: '6~18개월 (548일)' },
+  { key: 'old', label: '정상 · 오래됨', short: '오래됨', note: '18개월 초과' },
+  { key: 'unknown', label: '정상 · 날짜 미상', short: '날짜 미상', note: '발행일 표기 없음' },
+  { key: 'down', label: '접근 차단·오류', short: '차단·오류', note: '차단·무응답·오류·검사 불가' },
+  { key: 'dead', label: '죽은 링크', short: '죽은 링크', note: 'HTTP 404 · 410' },
+];
+
+/**
+ * Accepts either the summary totals shape or a list of records.
+ * Returns { total, parts: [{key,label,short,count,pct,note}], alive, datedAlive, risk... }
+ */
+export function deriveBuckets(source) {
+  let status;
+  let freshnessAlive;
+  let total;
+  if (Array.isArray(source)) {
+    const s = summarizeRecords(source);
+    status = s.status;
+    freshnessAlive = s.freshnessOfAlive;
+    total = s.checked;
+  } else {
+    const t = source?.totals || source || {};
+    status = t.status || {};
+    // fresh/caution/old only ever occur on alive records; the rest of alive is 'unknown'.
+    const given = source?.freshnessOfAlive || t.freshnessOfAlive;
+    const fr = t.freshness || {};
+    freshnessAlive = given || {
+      fresh: fr.fresh || 0,
+      caution: fr.caution || 0,
+      old: fr.old || 0,
+      unknown: Math.max(0, (status.alive || 0) - (fr.fresh || 0) - (fr.caution || 0) - (fr.old || 0)),
+    };
+    total = t.checked ?? t.uniqueUrls ?? 0;
+  }
+  const down = (status.blocked || 0) + (status.timeout || 0) + (status.error || 0) + (status.invalid || 0);
+  const counts = {
+    fresh: freshnessAlive.fresh || 0,
+    caution: freshnessAlive.caution || 0,
+    old: freshnessAlive.old || 0,
+    unknown: freshnessAlive.unknown || 0,
+    down,
+    dead: status.dead || 0,
+  };
+  const parts = BUCKETS.map((b) => ({
+    ...b,
+    count: counts[b.key],
+    pct: total ? (counts[b.key] / total) * 100 : 0,
+    note:
+      b.key === 'down'
+        ? `차단 ${fmtNum(status.blocked || 0)} · 무응답 ${fmtNum(status.timeout || 0)} · 오류 ${fmtNum(status.error || 0)} · 검사 불가 ${fmtNum(status.invalid || 0)}`
+        : b.note,
+  }));
+  const alive = status.alive || 0;
+  const datedAlive = counts.fresh + counts.caution + counts.old;
+  const risk = counts.old + down + counts.dead;
+  return {
+    total,
+    parts,
+    status,
+    freshnessAlive,
+    alive,
+    down,
+    datedAlive,
+    risk,
+    pctRisk: pct(risk, total),
+    pctDown: pct(down, total),
+    pctOldOfDated: pct(counts.old, datedAlive),
+    pctUnknownOfAlive: pct(counts.unknown, alive),
+  };
+}
+
+/** Detail-blocked breakdown string: "차단 864 · 무응답 42 · 오류 406 · 검사 불가 7". */
+export function downBreakdown(status) {
+  const s = status || {};
+  return `차단 ${fmtNum(s.blocked || 0)} · 무응답 ${fmtNum(s.timeout || 0)} · 오류 ${fmtNum(s.error || 0)} · 검사 불가 ${fmtNum(s.invalid || 0)}`;
+}
+
+// ---------------------------------------------------------------------------
+// Editorial stamp + risk line + one-line action for a single record.
+// ---------------------------------------------------------------------------
+
+export function stampFor(record) {
+  if (!record) return { word: '대기', tone: 'muted', sub: '' };
+  if (record.status === 'dead') return { word: '죽음', tone: 'dead', sub: record.httpCode ? `HTTP ${record.httpCode}` : '404·410' };
+  if (record.status === 'blocked') return { word: '차단', tone: 'down', sub: record.httpCode ? `HTTP ${record.httpCode}` : '접근 차단' };
+  if (record.status === 'timeout') return { word: '무응답', tone: 'down', sub: '5초 초과' };
+  if (record.status === 'error') return { word: '오류', tone: 'down', sub: record.httpCode ? `HTTP ${record.httpCode}` : '응답 오류' };
+  if (record.status === 'invalid') return { word: '검사 불가', tone: 'muted', sub: 'URL 형식' };
+  if (record.freshness === 'fresh') return { word: '신선', tone: 'ok', sub: '6개월 이내' };
+  if (record.freshness === 'caution') return { word: '주의', tone: 'warn', sub: '6~18개월' };
+  if (record.freshness === 'old') return { word: '만료', tone: 'bad', sub: '18개월 초과' };
+  return { word: '날짜 미상', tone: 'muted', sub: '발행일 없음' };
+}
+
+/** One sentence: what an AI citing this URL right now would pass on to a reader. */
+export function riskLine(record) {
+  if (!record) return '';
+  if (record.status === 'dead') {
+    return 'AI가 이 주소를 근거로 대면, 독자는 죽은 링크를 만나게 됩니다.';
+  }
+  if (record.status === 'blocked') {
+    return '봇 차단으로 확인하지 못했습니다. 페이지가 사라졌다는 뜻은 아닙니다.';
+  }
+  if (record.status === 'timeout') {
+    return '5초 안에 응답이 없었습니다. 일시적인 지연이거나 접근이 막힌 상태일 수 있습니다.';
+  }
+  if (record.status === 'error') {
+    return '응답에 오류가 나왔습니다. 지금 이 주소를 인용하면 독자가 열지 못할 수 있습니다.';
+  }
+  if (record.status === 'invalid') {
+    return 'URL을 해석할 수 없어 검사하지 못했습니다.';
+  }
+  if (record.freshness === 'old') {
+    return `AI가 이 글을 지금 인용하면, ${ageLong(record.ageMonths)} 전 자료를 현재 정보처럼 전하게 됩니다.`;
+  }
+  if (record.freshness === 'caution') {
+    return '6~18개월 된 자료입니다. 수치가 아직 유효한지 확인이 필요합니다.';
+  }
+  if (record.freshness === 'unknown') {
+    return '살아 있지만 발행일이 없어, AI가 인용해도 최신성을 확인할 수 없습니다.';
+  }
+  return '6개월 안에 발행·수정된 살아 있는 자료입니다. 지금 인용해도 좋습니다.';
+}
+
+/** The one line the reader should do next. */
+export function actionLine(record) {
+  if (!record) return '';
+  if (record.status === 'dead') return '이 인용을 빼고, 살아 있는 대체 출처로 바꾸세요.';
+  if (record.status === 'blocked' || record.status === 'timeout' || record.status === 'invalid') {
+    return '브라우저에서 직접 열어 확인하고, 확인 전에는 인용하지 마세요.';
+  }
+  if (record.status === 'error') return '일시 오류일 수 있으니 잠시 뒤 다시 검진하세요.';
+  if (record.freshness === 'old') return '18개월 넘은 글입니다. 최신 수치·공식 자료로 교체하세요.';
+  if (record.freshness === 'caution') return '최신 수치가 있는지 원문을 확인하고, 바뀐 값을 갱신하세요.';
+  if (record.freshness === 'unknown') return '발행일이 표기된 공식 출처로 바꾸는 것이 안전합니다.';
+  return '그대로 인용해도 좋습니다. 6개월 뒤에 다시 검진하세요.';
+}
+
+/** Named date fields found (or absent) on a live check result. */
+export function dateEvidence(result) {
+  const r = result || {};
+  const adopted = String(r.dateBasis || '').toLowerCase();
+  const eq = (iso) => !!iso && !!r.effectiveDate && iso === r.effectiveDate;
+  const row = (label, iso, basisMatch) => {
+    const hit = !!adopted && basisMatch.some((m) => adopted === m || adopted.startsWith(m));
+    const ambiguous = adopted === 'time:datetime';
+    return {
+      label,
+      value: iso || null,
+      adopted: hit && (!ambiguous || eq(iso)),
+    };
+  };
+  return [
+    row('메타 발행일', r.publishedAt, ['meta:article:published', 'meta:datepublished', 'meta:pubdate', 'meta:publishdate', 'time:datetime', 'jsonld:datepublished', 'jsonld:datecreated', 'jsonld:uploaddate']),
+    row('메타·JSON-LD 수정일', r.modifiedAt, ['meta:article:modified', 'meta:datemodified', 'meta:og:updated', 'meta:last-modified', 'time:datetime', 'jsonld:datemodified']),
+    row('URL 경로 날짜', r.pathDate, ['url_path']),
+    row('HTTP Last-Modified', adopted === 'header:last-modified' ? r.effectiveDate : null, ['header:last-modified']),
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Filters / risk weights (same contract as v10).
+// ---------------------------------------------------------------------------
+
+/** Risk = dead/blocked/timeout/error/invalid OR alive-but-old (18 months+). */
+export function isRiskRecord(r) {
+  if (!r) return false;
+  return r.status !== 'alive' || r.freshness === 'old';
+}
+
+/** Needs attention for the worklist: anything not a live, fresh page. */
+export function needsAttention(r) {
+  if (!r) return false;
+  return r.status !== 'alive' || r.freshness !== 'fresh';
+}
+
+export function matchesFilter(r, filter) {
+  if (!r) return false;
+  switch (filter) {
+    case 'risk':
+      return isRiskRecord(r);
+    case 'fresh':
+      return r.status === 'alive' && r.freshness === 'fresh';
+    case 'caution':
+      return r.status === 'alive' && r.freshness === 'caution';
+    case 'old':
+      return r.status === 'alive' && r.freshness === 'old';
+    case 'dead':
+      return r.status === 'dead';
+    case 'down':
+      return ['blocked', 'timeout', 'error', 'invalid'].includes(r.status);
+    case 'unknown':
+      return r.status === 'alive' && r.freshness === 'unknown';
+    default:
+      return true;
+  }
+}
+
+export function buildCitationOccurrences(questionList) {
+  const map = new Map();
+  for (const q of questionList || []) {
+    for (const u of q.urls || []) {
+      if (!map.has(u)) map.set(u, []);
+      map.get(u).push({ questionSlug: q.slug, questionText: q.text, models: [] });
+    }
+    for (const m of q.models || []) {
+      for (const u of m.urls || []) {
+        const entries = map.get(u) || [];
+        const entry = entries.find((e) => e.questionSlug === q.slug);
+        if (entry && !entry.models.includes(m.modelName)) entry.models.push(m.modelName);
+      }
+    }
+  }
+  return map;
+}
+
+export function summarizeRecords(records) {
+  const out = {
+    checked: 0,
+    status: { alive: 0, dead: 0, blocked: 0, timeout: 0, error: 0, invalid: 0 },
+    freshness: { fresh: 0, caution: 0, old: 0, unknown: 0 },
+    freshnessOfAlive: { fresh: 0, caution: 0, old: 0, unknown: 0 },
+    risk: 0,
+    needsAttention: 0,
+  };
+  for (const r of records || []) {
+    if (!r) continue;
+    out.checked += 1;
+    out.status[r.status] = (out.status[r.status] || 0) + 1;
+    out.freshness[r.freshness in out.freshness ? r.freshness : 'unknown'] += 1;
+    if (r.status === 'alive') out.freshnessOfAlive[r.freshness in out.freshnessOfAlive ? r.freshness : 'unknown'] += 1;
+    if (isRiskRecord(r)) out.risk += 1;
+    if (needsAttention(r)) out.needsAttention += 1;
+  }
+  return out;
+}
+
+function csvCell(v) {
+  const s = String(v ?? '').replace(/\s+/g, ' ').trim();
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+export function markdownChecklist(rows, scopeLabel) {
+  const lines = [];
+  lines.push(`# 인용 출처 검진 체크리스트 — ${scopeLabel}`);
+  lines.push('');
+  lines.push('- 실측 기준: GeoScope 인용 유통기한 (GenRank.com API v2 질문 스냅샷 + 실제 HTTP 응답)');
+  lines.push(`- 대상: 갱신·교체·확인 필요 URL ${rows.length}건`);
+  lines.push('');
+  for (const { record: r, questions, models } of rows) {
+    const status = statusLabel(r.status) + (r.httpCode ? ` (HTTP ${r.httpCode})` : '');
+    const fresh = freshnessLabel(r.freshness);
+    const date = r.effectiveDate ? `${fmtDate(r.effectiveDate)} · ${basisLabel(r.dateBasis)}` : '날짜 미상';
+    lines.push(`- [ ] ${safeHttpUrl(r.url) || r.url}`);
+    lines.push(`  - 상태: ${status} / 유통기한: ${fresh} / 날짜: ${date}`);
+    if (r.pageTitle) lines.push(`  - 페이지 제목: ${r.pageTitle}`);
+    if (questions && questions.length) lines.push(`  - 인용 질문: ${questions.map((q) => `${q.questionText} (${q.questionSlug})`).join(' / ')}`);
+    if (models && models.length) lines.push(`  - 인용 AI: ${models.join(', ')}`);
+    lines.push(`  - 할 일: ${actionFor(r)}`);
+  }
+  lines.push('');
+  return lines.join('\n');
+}
+
+export function csvChecklist(rows, scopeLabel) {
+  const header = ['scope', 'url', 'status', 'http_code', 'freshness', 'date', 'date_basis', 'page_title', 'questions', 'ai_models', 'action'];
+  const lines = [header.join(',')];
+  for (const { record: r, questions, models } of rows) {
+    lines.push(
+      [
+        scopeLabel,
+        r.url,
+        r.status,
+        r.httpCode ?? '',
+        r.freshness,
+        r.effectiveDate || '',
+        r.dateBasis || '',
+        r.pageTitle || '',
+        (questions || []).map((q) => `${q.questionText} (${q.questionSlug})`).join(' | '),
+        (models || []).join(' | '),
+        actionFor(r),
+      ]
+        .map(csvCell)
+        .join(','),
+    );
+  }
+  return lines.join('\n') + '\n';
+}
+
+export function actionFor(r) {
+  if (!r) return '';
+  if (r.status === 'dead') return '삭제·404 링크 교체';
+  if (r.status === 'blocked' || r.status === 'timeout' || r.status === 'invalid') return '접근 확인·대체 출처 확보';
+  if (r.status === 'error') return 'URL 재확인·대체 출처 확보';
+  if (r.freshness === 'old') return '최신 자료로 교체·재작성';
+  if (r.freshness === 'caution') return '수치·날짜 갱신 검토';
+  if (r.freshness === 'unknown') return '발행일 표기·원문 확인';
+  return '유지';
+}
+
+export function riskWeight(r) {
+  let w = 0;
+  if (r.status === 'dead') w += 5000;
+  else if (r.status === 'blocked') w += 2500;
+  else if (r.status === 'timeout') w += 2200;
+  else if (r.status === 'error') w += 1900;
+  else if (r.status === 'invalid') w += 1500;
+  else if (r.freshness === 'old') w += 3000 + Math.min(3000, r.ageDays || 0);
+  else if (r.freshness === 'caution') w += 800 + Math.min(800, r.ageDays || 0);
+  else if (r.freshness === 'unknown') w += 300;
+  return w;
+}
+
+export const SORTERS = {
+  risk: { label: '위험순', fn: (a, b) => riskWeight(b.record) - riskWeight(a.record) || a.record.url.localeCompare(b.record.url) },
+  oldest: {
+    label: '오래된 날짜순',
+    fn: (a, b) => {
+      const da = a.record.effectiveDate ? Date.parse(a.record.effectiveDate) : Number.MAX_SAFE_INTEGER;
+      const db = b.record.effectiveDate ? Date.parse(b.record.effectiveDate) : Number.MAX_SAFE_INTEGER;
+      return da - db || riskWeight(b.record) - riskWeight(a.record);
+    },
+  },
+  domain: { label: '도메인 가나다순', fn: (a, b) => hostOf(a.record.finalUrl || a.record.url).localeCompare(hostOf(b.record.finalUrl || b.record.url)) || a.record.url.localeCompare(b.record.url) },
+};
+
+export function buildRowsForRecords(recordMap, occurrences, filter = 'all', minFilter = null, sort = 'risk') {
+  const rows = [];
+  for (const [url, r] of Object.entries(recordMap || {})) {
+    if (!r) continue;
+    if (filter !== 'all' && !matchesFilter(r, filter)) continue;
+    if (minFilter && !minFilter(r)) continue;
+    const occ = occurrences?.get(url) || [];
+    const questions = [];
+    const models = [];
+    for (const o of occ) {
+      if (!questions.some((q) => q.questionSlug === o.questionSlug)) questions.push({ questionSlug: o.questionSlug, questionText: o.questionText });
+      for (const m of o.models || []) if (!models.includes(m)) models.push(m);
+    }
+    rows.push({ record: r, questions, models, occurrences: occ });
+  }
+  rows.sort((SORTERS[sort] || SORTERS.risk).fn);
+  return rows;
+}

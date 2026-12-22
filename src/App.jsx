@@ -1,25 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { usePathRoute } from './v10/router.jsx';
-import { loadAuditCategories, loadAuditSummary, loadCategoryDetail, loadMeta, loadQuestionPage } from './v10/api.js';
-import { CategoryPage, HomePage, NotFoundPage, QuestionPage } from './v10/pages.jsx';
-import { SiteFooter, SiteHeader } from './v10/ui.jsx';
+import { usePathRoute } from './v11/router.jsx';
+import { loadAuditCategories, loadAuditSummary, loadCategoryDetail, loadDistribution, loadMeta, loadQuestionPage } from './v11/api.js';
+import { CategoryPage, HomePage, NotFoundPage, QuestionPage } from './v11/pages.jsx';
+import { SiteFooter, SiteHeader } from './v11/ui.jsx';
 
 function LoadingState({ label }) {
   return (
-    <main id="main" className="wrap state-page" data-loading="1">
-      <p className="kicker">불러오는 중</p>
-      <h1>실측 검진표를 불러오고 있습니다</h1>
-      <p className="dek">{label || '정적 스냅샷에서 질문·인용 URL·실측 결과를 읽는 중입니다.'}</p>
+    <main id="main" className="wrap-wide state-page" data-loading="1">
+      <p className="eyebrow eyebrow-accent">불러오는 중</p>
+      <h1 className="page-title">실측 검진표를 불러오고 있습니다</h1>
+      <p className="page-dek">{label || '정적 스냅샷에서 질문·인용 URL·실측 결과를 읽는 중입니다.'}</p>
     </main>
   );
 }
 
 function ErrorState({ error }) {
   return (
-    <main id="main" className="wrap state-page" data-error="1">
-      <p className="kicker">불러오기 실패</p>
-      <h1>검진표를 불러오지 못했습니다</h1>
-      <p className="dek">{String(error?.message || error || '알 수 없는 오류')}</p>
+    <main id="main" className="wrap-wide state-page" data-error="1">
+      <p className="eyebrow eyebrow-accent">불러오기 실패</p>
+      <h1 className="page-title">검진표를 불러오지 못했습니다</h1>
+      <p className="page-dek">{String(error?.message || error || '알 수 없는 오류')}</p>
       <p>
         <button type="button" className="btn btn-solid" onClick={() => window.location.reload()}>
           다시 시도
@@ -52,10 +52,10 @@ export default function App() {
     async function run() {
       try {
         if (route.name === 'home') {
-          const [summary, cats, m] = await Promise.all([loadAuditSummary(), loadAuditCategories(), loadMeta()]);
+          const [summary, cats, m, distribution] = await Promise.all([loadAuditSummary(), loadAuditCategories(), loadMeta(), loadDistribution()]);
           if (!alive) return;
           setMeta(m);
-          setState({ status: 'ready', route, data: { summary, categories: cats.categories || [] } });
+          setState({ status: 'ready', route, data: { summary, categories: cats.categories || [], distribution } });
         } else if (route.name === 'category') {
           const [detail, m] = await Promise.all([loadCategoryDetail(route.key), loadMeta()]);
           if (!alive) return;
@@ -83,9 +83,7 @@ export default function App() {
   }, [route.name, route.key, route.slug, route.path]);
 
   const data = state.data || {};
-  const metaForCat = data.detail
-    ? (meta?.curated || []).find((c) => c.key === data.detail.key)
-    : null;
+  const metaForCat = data.detail ? (meta?.curated || []).find((c) => c.key === data.detail.key) : null;
   const initialUrl = route.name === 'home' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('url') || '' : '';
   const footerSummary = data.summary || data.detail || null;
 
@@ -95,7 +93,7 @@ export default function App() {
   } else if (state.status === 'error') {
     content = <ErrorState error={state.error} />;
   } else if (route.name === 'home') {
-    content = <HomePage meta={meta} summary={data.summary} categories={data.categories} initialUrl={initialUrl} />;
+    content = <HomePage meta={meta} summary={data.summary} categories={data.categories} distribution={data.distribution} initialUrl={initialUrl} />;
   } else if (route.name === 'category' && data.detail) {
     content = <CategoryPage detail={data.detail} meta={meta} categoryMeta={metaForCat} />;
   } else if (route.name === 'question' && data.question && data.detail) {

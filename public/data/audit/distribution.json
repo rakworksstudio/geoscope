@@ -1,0 +1,145 @@
+{
+  "generatedAt": "2026-12-22T16:11:12.449Z",
+  "checkedAt": "2026-12-22T03:27:52.275Z",
+  "week_start": "2026-12-20",
+  "total": 4513,
+  "dated": 1480,
+  "years": [
+    {
+      "year": 2007,
+      "total": 1,
+      "fresh": 0,
+      "caution": 0,
+      "old": 1
+    },
+    {
+      "year": 2011,
+      "total": 1,
+      "fresh": 0,
+      "caution": 0,
+      "old": 1
+    },
+    {
+      "year": 2012,
+      "total": 1,
+      "fresh": 0,
+      "caution": 0,
+      "old": 1
+    },
+    {
+      "year": 2014,
+      "total": 1,
+      "fresh": 0,
+      "caution": 0,
+      "old": 1
+    },
+    {
+      "year": 2015,
+      "total": 1,
+      "fresh": 0,
+      "caution": 0,
+      "old": 1
+    },
+    {
+      "year": 2016,
+      "total": 4,
+      "fresh": 0,
+      "caution": 0,
+      "old": 4
+    },
+    {
+      "year": 2017,
+      "total": 3,
+      "fresh": 0,
+      "caution": 0,
+      "old": 3
+    },
+    {
+      "year": 2018,
+      "total": 8,
+      "fresh": 0,
+      "caution": 0,
+      "old": 8
+    },
+    {
+      "year": 2019,
+      "total": 9,
+      "fresh": 0,
+      "caution": 0,
+      "old": 9
+    },
+    {
+      "year": 2020,
+      "total": 18,
+      "fresh": 0,
+      "caution": 0,
+      "old": 18
+    },
+    {
+      "year": 2021,
+      "total": 21,
+      "fresh": 0,
+      "caution": 0,
+      "old": 21
+    },
+    {
+      "year": 2022,
+      "total": 27,
+      "fresh": 0,
+      "caution": 0,
+      "old": 27
+    },
+    {
+      "year": 2023,
+      "total": 39,
+      "fresh": 0,
+      "caution": 0,
+      "old": 39
+    },
+    {
+      "year": 2024,
+      "total": 48,
+      "fresh": 0,
+      "caution": 0,
+      "old": 48
+    },
+    {
+      "year": 2025,
+      "total": 168,
+      "fresh": 0,
+      "caution": 87,
+      "old": 81
+    },
+    {
+      "year": 2026,
+      "total": 1130,
+      "fresh": 875,
+      "caution": 255,
+      "old": 0
+    }
+  ],
+  "yearRange": [
+    2007,
+    2026
+  ],
+  "samples": {
+    "old": {
+      "url": "https://www.newswire.co.kr/newsRead.php?no=246361",
+      "domain": "newswire.co.kr",
+      "year": 2007,
+      "label": "newswire.co.kr · 2007년 글"
+    },
+    "dead": {
+      "url": "https://blog.hansungshowcase.kr/92279",
+      "domain": "blog.hansungshowcase.kr",
+      "httpCode": 404,
+      "label": "blog.hansungshowcase.kr · HTTP 404"
+    },
+    "fresh": {
+      "url": "https://www.shopify.com/kr/blog/best-ecommerce-platforms",
+      "domain": "shopify.com",
+      "ageDays": 92,
+      "label": "shopify.com · 최신 정상 글"
+    }
+  }
+}

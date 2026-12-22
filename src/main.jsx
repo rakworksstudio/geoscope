@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
-import './styles-v10.css';
+import './styles-v11.css';
 
 const container = document.getElementById('root');
 // The pre-rendered HTML is already in #root for search engines and first paint.

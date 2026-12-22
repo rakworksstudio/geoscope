@@ -1,0 +1,174 @@
+#!/usr/bin/env node
+// GeoScope v11 — destructive + regression tests for URL display helpers (safeDecodeUrl & friends).
+// Run: node scripts/test_safe_decode.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const mod = await import(pathToFileURL(path.join(ROOT, 'src/v11/format.js')).href);
+const {
+  safeDecodeUrl,
+  splitDecodedUrl,
+  safeHttpUrl,
+  shortUrl,
+  deriveBuckets,
+  dateEvidence,
+  stampFor,
+  basisLabel,
+  pct,
+} = mod;
+
+const require = createRequire(import.meta.url);
+let React = null;
+let renderToStaticMarkup = null;
+try {
+  React = require('react');
+  renderToStaticMarkup = require('react-dom/server').renderToStaticMarkup;
+} catch {
+  React = null;
+}
+
+let pass = 0;
+let fail = 0;
+function ok(name, cond, detail = '') {
+  if (cond) {
+    pass += 1;
+  } else {
+    fail += 1;
+    console.log(`FAIL ${name}${detail ? ` :: ${String(detail).slice(0, 200)}` : ''}`);
+  }
+}
+function noThrow(name, fn) {
+  try {
+    const v = fn();
+    pass += 1;
+    return v;
+  } catch (e) {
+    fail += 1;
+    console.log(`FAIL ${name} threw: ${e?.message}`);
+    return undefined;
+  }
+}
+
+// ---------- 1) null / undefined / non-strings / empty ----------
+ok('null → ""', safeDecodeUrl(null) === '');
+ok('undefined → ""', safeDecodeUrl(undefined) === '');
+ok('empty → ""', safeDecodeUrl('') === '');
+ok('number → string', safeDecodeUrl(123) === '123');
+ok('boolean → string', safeDecodeUrl(false) === 'false');
+ok('object with throwing toString is safe', noThrow('toString throws', () => typeof safeDecodeUrl({ toString() { throw new Error('x'); } })) === 'string');
+
+// ---------- 2) real Korean percent-encoded URLs ----------
+const enc = 'https://www.gflx.kr/%EB%8C%80%EC%B6%9C-%EB%B9%84%EA%B5%90-%EC%95%B1-%EC%96%B4%ED%94%8C-%EC%B6%94%EC%B2%9C-top-8/';
+const dec = safeDecodeUrl(enc);
+ok('korean %EB%8C%80%EC%B6%9C decoded', dec === 'https://www.gflx.kr/대출-비교-앱-어플-추천-top-8/', dec);
+ok('decoded keeps scheme/host intact', dec.startsWith('https://www.gflx.kr/'));
+ok('original string not mutated (pure)', enc.includes('%EB%8C%80'));
+ok('splitDecodedUrl host/path', (() => { const s = splitDecodedUrl(dec); return s.scheme === 'https://' && s.host === 'www.gflx.kr' && s.rest === '/대출-비교-앱-어플-추천-top-8/'; })());
+ok('shortUrl drops scheme', shortUrl(enc) === 'www.gflx.kr/대출-비교-앱-어플-추천-top-8/');
+
+// ---------- 3) malformed sequences never throw and stay untouched ----------
+const bad = [
+  '%E0%A4%A',
+  'https://example.com/%E0%A4%A',
+  'https://example.com/%',
+  'https://example.com/%2',
+  'https://example.com/%ZZ',
+  'https://example.com/%C0%AF',
+  'https://example.com/%ED%95%9C%20%EC%9C%84%ED%82%A4%20%E0%A4%A',
+  '%80%81%82',
+  '%F0%9F%92%A9', // valid 4-byte emoji (should survive)
+  '%00%01%02', // NUL + control chars (must be stripped, not thrown)
+  '\uD800', // lone surrogate
+];
+for (const b of bad) {
+  noThrow(`malformed no-throw ${JSON.stringify(b).slice(0, 40)}`, () => safeDecodeUrl(b));
+}
+ok('invalid %E0%A4%A left as-is', safeDecodeUrl('%E0%A4%A') === '%E0%A4%A', safeDecodeUrl('%E0%A4%A'));
+ok('invalid inside URL left as-is', safeDecodeUrl('https://example.com/%E0%A4%A') === 'https://example.com/%E0%A4%A');
+ok('lone % left as-is', safeDecodeUrl('https://example.com/%') === 'https://example.com/%');
+ok('truncated %2 left as-is', safeDecodeUrl('https://example.com/%2') === 'https://example.com/%2');
+ok('%ZZ left as-is', safeDecodeUrl('https://example.com/%ZZ') === 'https://example.com/%ZZ');
+ok('overlong UTF-8 %C0%AF left as-is', safeDecodeUrl('https://example.com/%C0%AF') === 'https://example.com/%C0%AF');
+ok('mixed valid + invalid: only valid run decoded', safeDecodeUrl('https://x.com/%EB%8C%80%E0%A4%A') === 'https://x.com/대%E0%A4%A', safeDecodeUrl('https://x.com/%EB%8C%80%E0%A4%A'));
+ok('valid emoji %F0%9F%92%A9 decoded', safeDecodeUrl('%F0%9F%92%A9') === '💩');
+ok('control chars stripped', !/[\u0000-\u0008]/.test(safeDecodeUrl('%00%01%02')));
+ok('lone surrogate safe', noThrow('lone surrogate', () => safeDecodeUrl('\uD800')) !== undefined);
+
+// ---------- 4) size guards ----------
+const huge = 'https://example.com/' + '%EB%8C%80'.repeat(300000); // ~3.6MB
+const t0 = Date.now();
+const hugeOut = noThrow('3.6MB URL no-throw', () => safeDecodeUrl(huge));
+const ms = Date.now() - t0;
+ok('3.6MB URL returns quickly without decoding storm (<50ms)', ms < 50, `${ms}ms`);
+ok('3.6MB URL unchanged (above decode cap)', hugeOut === huge);
+const long15k = 'https://example.com/' + 'a'.repeat(15000) + '%EB%8C%80';
+ok('15k URL decodes fine', safeDecodeUrl(long15k).endsWith('대'));
+const manyPercent = '%'.repeat(16384);
+ok('16384 lone % no-throw', noThrow('many %', () => safeDecodeUrl(manyPercent)) === manyPercent);
+const huge2 = 'a'.repeat(5_000_000);
+ok('5MB plain string returned', noThrow('5MB', () => safeDecodeUrl(huge2).length) === 5_000_000);
+
+// ---------- 5) XSS / escaping ----------
+ok('javascript: URL rejected by safeHttpUrl', safeHttpUrl('javascript:alert(1)') === null);
+ok('data: URL rejected by safeHttpUrl', safeHttpUrl('data:text/html,<script>alert(1)</script>') === null);
+ok('vbscript: URL rejected', safeHttpUrl('vbscript:msgbox(1)') === null);
+ok('https URL accepted', safeHttpUrl('https://example.com/a') === 'https://example.com/a');
+const xss = 'https://example.com/<script>alert(1)</script>?q="><img src=x onerror=alert(1)>';
+ok('raw <script> text passes through decode unchanged', safeDecodeUrl(xss) === xss);
+const xssEnc = 'https://example.com/%3Cscript%3Ealert(1)%3C/script%3E';
+ok('percent-encoded <script> decodes to text only (no throw)', safeDecodeUrl(xssEnc) === 'https://example.com/<script>alert(1)</script>');
+if (React && renderToStaticMarkup) {
+  const html = renderToStaticMarkup(
+    React.createElement('a', { href: safeHttpUrl(xssEnc), title: safeDecodeUrl(xssEnc) }, safeDecodeUrl(xssEnc)),
+  );
+  ok('React output has no live <script> element', !/<script/i.test(html), html.slice(0, 160));
+  ok('React output escapes < as &lt;', html.includes('&lt;script&gt;'));
+  ok('React title attribute escaped', /title="[^"]*&lt;script/.test(html), html.slice(0, 240));
+  const html2 = renderToStaticMarkup(React.createElement('span', null, safeDecodeUrl(xss)));
+  ok('raw XSS string escaped in React text', !/<img/i.test(html2) && html2.includes('&lt;img'), html2.slice(0, 160));
+  const html3 = renderToStaticMarkup(React.createElement('a', { href: safeHttpUrl('javascript:alert(1)') }, 'x'));
+  ok('javascript: href never emitted', !/javascript:/i.test(html3));
+} else {
+  console.log('WARN react not available — skipped render escaping checks');
+}
+
+// ---------- 6) percent math & buckets are exact on the real snapshot ----------
+ok('pct(1605, 4513) = 35.6%', pct(1605, 4513) === '35.6%', pct(1605, 4513));
+ok('pct(x, 0) = —', pct(1, 0) === '—');
+const summary = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/audit/summary.json'), 'utf8'));
+const stats = deriveBuckets(summary);
+ok('total 4513', stats.total === 4513);
+ok('risk 1605 (old 263 + down 1319 + dead 23)', stats.risk === 1605, stats.risk);
+ok('down 1319 (29.2%)', stats.down === 1319 && stats.pctDown === '29.2%', `${stats.down} ${stats.pctDown}`);
+ok('buckets sum to total', stats.parts.reduce((a, p) => a + p.count, 0) === 4513);
+ok('bucket pct sums to 100 ±0.1', Math.abs(stats.parts.reduce((a, p) => a + p.pct, 0) - 100) < 0.1, stats.parts.reduce((a, p) => a + p.pct, 0));
+ok('dated alive 1480', stats.datedAlive === 1480);
+ok('old of dated 17.8%', stats.pctOldOfDated === '17.8%', stats.pctOldOfDated);
+ok('unknown of alive 53.3%', stats.pctUnknownOfAlive === '53.3%', stats.pctUnknownOfAlive);
+ok('alive 3171', stats.alive === 3171);
+ok('down note carries exact breakdown', stats.parts.find((p) => p.key === 'down').note === '차단 864 · 무응답 42 · 오류 406 · 검사 불가 7', stats.parts.find((p) => p.key === 'down').note);
+
+// ---------- 7) stamp / evidence / basis labels ----------
+ok('stamp old → 만료', stampFor({ status: 'alive', freshness: 'old', ageMonths: 235.7 }).word === '만료');
+ok('stamp dead → 죽음', stampFor({ status: 'dead', httpCode: 404, freshness: 'unknown' }).word === '죽음');
+ok('stamp fresh → 신선', stampFor({ status: 'alive', freshness: 'fresh' }).word === '신선');
+ok('stamp blocked → 차단', stampFor({ status: 'blocked', httpCode: 403, freshness: 'unknown' }).word === '차단');
+ok('stamp alive+unknown → 날짜 미상', stampFor({ status: 'alive', freshness: 'unknown' }).word === '날짜 미상');
+const ev = dateEvidence({ dateBasis: 'meta:article:published_time', publishedAt: '2020-05-01T00:00:00.000Z', modifiedAt: null, pathDate: null, effectiveDate: '2020-05-01T00:00:00.000Z' });
+ok('dateEvidence adopts meta published row only', ev[0].adopted === true && ev[1].adopted === false && ev[2].adopted === false && ev[3].adopted === false);
+const ev2 = dateEvidence({ dateBasis: 'jsonld:dateModified', publishedAt: '2007-05-01T15:00:00.000Z', modifiedAt: '2007-05-01T15:00:00.000Z', pathDate: null, effectiveDate: '2007-05-01T15:00:00.000Z' });
+ok('dateEvidence (camelCase jsonld:dateModified) adopts modified row', ev2[1].adopted === true && ev2[0].adopted === false, JSON.stringify(ev2));
+const ev3 = dateEvidence({ dateBasis: 'header:last-modified', publishedAt: null, modifiedAt: null, pathDate: null, effectiveDate: '2026-12-21T18:01:55.000Z' });
+ok('dateEvidence header last-modified row adopted', ev3[3].adopted === true && ev3[3].value === '2026-12-21T18:01:55.000Z');
+const ev4 = dateEvidence({ dateBasis: null });
+ok('dateEvidence with no basis → nothing adopted', ev4.every((r) => !r.adopted && !r.value));
+ok('basisLabel lowercase jsonld:datepublished', basisLabel('jsonld:datepublished') === 'JSON-LD 발행일', basisLabel('jsonld:datepublished'));
+ok('basisLabel meta:datemodified', basisLabel('meta:datemodified') === '메타 수정일', basisLabel('meta:datemodified'));
+ok('basisLabel url_path', basisLabel('url_path') === 'URL 경로 날짜');
+ok('basisLabel header:last-modified', basisLabel('header:last-modified') === 'HTTP Last-Modified 헤더');
+
+console.log(`\nsafeDecodeUrl / display helpers: ${pass}/${pass + fail} passed, ${fail} failed.`);
+if (fail > 0) process.exit(1);

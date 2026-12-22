@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// v10 is served from the domain root (Cloudflare Pages), with pre-rendered static routes
+// v11 is served from the domain root (Cloudflare Pages), with pre-rendered static routes
 // at /c/{category}/ and /q/{question}/. Assets therefore use root-absolute paths.
 export default defineConfig({
   base: '/',

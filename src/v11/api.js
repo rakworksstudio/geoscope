@@ -1,4 +1,4 @@
-// GeoScope v10 — static snapshot loaders for the client app.
+// GeoScope v11 — static snapshot loaders for the client app.
 
 const cache = new Map();
 
@@ -43,6 +43,7 @@ export function loadCached(key, loader) {
 export const loadMeta = () => loadCached('meta', () => fetchJson('/data/meta.json'));
 export const loadAuditSummary = () => loadCached('audit-summary', () => fetchJson('/data/audit/summary.json'));
 export const loadAuditCategories = () => loadCached('audit-categories', () => fetchJson('/data/audit/categories-index.json'));
+export const loadDistribution = () => loadCached('audit-distribution', () => fetchJson('/data/audit/distribution.json'));
 export const loadQuestionIndex = () => loadCached('audit-question-index', () => fetchJson('/data/audit/questions-index.json'));
 
 export function loadCategoryDetail(key) {

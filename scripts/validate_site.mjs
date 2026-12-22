@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// GeoScope v10 — post-build validation (no external dependencies).
+// GeoScope v11 — post-build validation (no external dependencies).
 // Checks SSG pages/meta, snapshot & audit integrity, bundle/copy markers, design tokens, and secret leaks.
 
 import fs from 'node:fs';
@@ -48,7 +48,8 @@ else {
   if (/sourceMappingURL/.test(js) || /sourceMappingURL/.test(css)) warnings.push('unexpected source map reference');
   for (const needle of [
     '인용 유통기한',
-    'AI 6곳이 추천 근거로 댄 출처',
+    'AI가 추천 근거로 댄 인용',
+    '3건 중 1건은 지금 열리지 않거나 낡았습니다',
     '유통기한 검진',
     'Markdown 체크리스트 복사',
     'CSV 복사',
@@ -61,6 +62,15 @@ else {
     'geoscope-genrank-proxy.henemi-remote.workers.dev',
     'genrank.com/ko-kr/c/',
     'genrank.com/ko-kr/q/',
+    'data-stacked-bar',
+    'data-year-chart',
+    'stack-readout',
+    'url-host',
+    'evidence-list',
+    'stamp-word',
+    'AI 인용 리스크',
+    '발견된 날짜 근거 필드',
+    '고칠 액션',
   ]) {
     if (!js.includes(needle)) errors.push(`bundle missing expected string: ${needle}`);
   }
@@ -68,7 +78,7 @@ else {
     if (css.includes(banned)) errors.push(`CSS contains banned gradient: ${banned}`);
   }
   if (css.includes('backdrop-filter')) errors.push('CSS contains glassmorphism backdrop-filter');
-  for (const needle of ['.ledger', '.mark-ok', '.filter-tabs', '.citations-table', '.checker-form', '.model-section']) {
+  for (const needle of ['.ledger', '.mark-ok', '.filter-tabs', '.citations-table', '.checker-form', '.model-section', '.stack-bar', '.stack-legend', '.year-bar', '.url-host', '.url-rest', '.stamp', '.evidence-list', '.worst-item', '.mini-bar', '.filter-tabs', '.hero-title']) {
     if (!css.includes(needle)) errors.push(`CSS missing expected class: ${needle}`);
   }
   if (/grk_[A-Za-z0-9_-]{8,}|cfut_[A-Za-z0-9_-]{8,}/.test(js)) errors.push('bundle contains a key-shaped secret');
@@ -94,9 +104,19 @@ const curated = meta.curated || [];
 const homeTitle = titleOf(indexHtml);
 const homeRoot = rootInner(indexHtml);
 if (homeRoot.length < 4000) errors.push(`home #root content too small (${homeRoot.length})`);
-if (!homeRoot.includes('AI 6곳이 추천 근거로 댄 출처') || !homeRoot.includes('4,513') || !homeRoot.includes('data-examples="old"')) {
-  errors.push('home first HTML missing headline / summary / examples');
+if (
+  !homeRoot.includes('AI가 추천 근거로 댄 인용') ||
+  !homeRoot.includes('3건 중 1건은 지금 열리지 않거나 낡았습니다') ||
+  !homeRoot.includes('4,513') ||
+  !homeRoot.includes('data-examples="old"') ||
+  !homeRoot.includes('data-stacked-bar="1"') ||
+  !homeRoot.includes('data-year-chart="1"') ||
+  !homeRoot.includes('data-worst="1"') ||
+  (homeRoot.match(/data-bucket=/g) || []).length !== 6
+) {
+  errors.push('home first HTML missing v11 headline / stacked bar / year chart / worst cases / examples');
 }
+if (homeRoot.includes('%EB%8C%80%EC%B6%9C')) warnings.push('home HTML shows a percent-encoded Korean URL in markup');
 if (!metaContent(indexHtml, 'name', 'description').includes('실제 HTTP')) errors.push('home meta description missing');
 if (!indexHtml.includes('rel="canonical" href="https://geoscope-21z.pages.dev/"')) errors.push('home canonical missing');
 if (!indexHtml.includes('property="og:image" content="https://geoscope-21z.pages.dev/og/og-default.png"')) errors.push('home og:image missing');
@@ -181,7 +201,7 @@ const urls = Object.keys(results);
 const t = summary.totals || {};
 if (t.checked !== urls.length) errors.push(`audit checked ${t.checked} != results ${urls.length}`);
 if (t.uniqueUrls !== urls.length) errors.push(`audit uniqueUrls ${t.uniqueUrls} != results ${urls.length}`);
-if (urls.length !== 4513) warnings.push(`audit unique URLs = ${urls.length} (expected 4513 at v10 build)`);
+if (urls.length !== 4513) warnings.push(`audit unique URLs = ${urls.length} (expected 4513 at v11 build)`);
 const stSum = Object.values(t.status || {}).reduce((a, b) => a + b, 0);
 const frSum = Object.values(t.freshness || {}).reduce((a, b) => a + b, 0);
 if (stSum !== urls.length) errors.push(`audit status sum ${stSum} != ${urls.length}`);
@@ -228,6 +248,29 @@ for (const c of curated) {
 }
 if (!exists(path.join(DATA, 'audit/questions-index.json'))) errors.push('audit questions-index missing');
 ok.push('audit summary examples & category files match real records');
+
+// v11 aggregates (distribution.json) must be real: years sum to dated, samples exist in the audit
+const distPath = path.join(DATA, 'audit/distribution.json');
+if (!exists(distPath)) errors.push('audit/distribution.json missing — run node scripts/build_v11_aggregates.mjs');
+else {
+  const dist = readJson(distPath);
+  const ySum = (dist.years || []).reduce((a, y) => a + y.total, 0);
+  const yParts = (dist.years || []).reduce((a, y) => a + y.fresh + y.caution + y.old, 0);
+  const datedReal = Object.values(results).filter((r) => r.effectiveDate).length;
+  if (dist.dated !== datedReal) errors.push(`distribution.dated ${dist.dated} != real dated ${datedReal}`);
+  if (ySum !== datedReal || yParts > datedReal) errors.push(`distribution years sum ${ySum} / parts ${yParts} != dated ${datedReal}`);
+  for (const y of dist.years || []) {
+    if (y.total !== y.fresh + y.caution + y.old) errors.push(`distribution year ${y.year} total != fresh+caution+old`);
+  }
+  for (const k of ['old', 'dead', 'fresh']) {
+    const smp = dist.samples?.[k];
+    if (!smp?.url || !results[smp.url]) errors.push(`distribution sample ${k} is not a real audit record`);
+    else if (k === 'old' && !(results[smp.url].status === 'alive' && results[smp.url].freshness === 'old')) errors.push('distribution old sample is not an old record');
+    else if (k === 'dead' && results[smp.url].status !== 'dead') errors.push('distribution dead sample is not dead');
+    else if (k === 'fresh' && !(results[smp.url].status === 'alive' && results[smp.url].freshness === 'fresh')) errors.push('distribution fresh sample is not fresh');
+  }
+  ok.push(`v11 distribution: ${dist.years.length} years · dated ${dist.dated} · 3 real live-check samples`);
+}
 
 // snapshot basics
 const index = readJson(path.join(DATA, 'index.json'));
