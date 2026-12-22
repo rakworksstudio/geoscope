@@ -1,10 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// base: './' keeps every asset and data URL relative, so the same build works
-// at a GitHub Pages project path (https://user.github.io/repo/) and at a domain root.
+// v10 is served from the domain root (Cloudflare Pages), with pre-rendered static routes
+// at /c/{category}/ and /q/{question}/. Assets therefore use root-absolute paths.
 export default defineConfig({
-  base: './',
+  base: '/',
   plugins: [react()],
   build: {
     outDir: 'dist',

@@ -1,24 +1,22 @@
 {
   "name": "geoscope-genrank",
   "private": true,
-  "version": "1.0.0",
-  "description": "GeoScope — AI 6곳이 인용하는 출처에서 다음 1위를 먼저 잡는 GEO 대시보드. 실시간 GenRank.com API v2 프록시(worker/·api/) + 주간 정적 스냅샷 폴백 + AI 6곳 원문 답변 백데이터",
+  "version": "10.0.0",
+  "description": "인용 유통기한 — AI 6곳이 추천 근거로 댄 인용 URL의 생존 상태와 발행·수정일을 실제 HTTP로 실측하는 검진 서비스. GenRank.com API v2 + SSRF-safe URL checker + 정적 HTML 사전 생성(SSG)",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "briefing": "node scripts/build_briefing.mjs",
-    "prebuild": "node scripts/build_briefing.mjs",
-    "build": "vite build",
+    "audit": "node scripts/audit-citations.mjs",
+    "audit:retry": "node scripts/audit-citations.mjs --retry-failed --concurrency=8 --timeout=5000",
+    "og": "node scripts/make_og.mjs",
+    "build": "vite build && node scripts/prerender.mjs",
     "preview": "vite preview --port 4173",
     "validate": "node scripts/validate_site.mjs",
-    "sync": "python3 scripts/sync_genrank.py",
-    "sync:questions": "python3 scripts/sync_questions.py",
     "validate:data": "python3 scripts/validate_data.py",
     "test:proxy": "node scripts/test_proxy.mjs",
-    "e2e": "node scripts/e2e_v9.mjs",
-    "sync:global": "python3 scripts/sync_global.py",
-    "e2e:v9": "node scripts/e2e_v9.mjs",
-    "e2e:v6": "node scripts/e2e_v6.mjs"
+    "test:url": "node scripts/test_url_check.mjs",
+    "e2e": "node scripts/e2e_v10.mjs",
+    "e2e:v10": "node scripts/e2e_v10.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

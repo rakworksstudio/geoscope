@@ -1,17 +1,13 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
-import { initLive } from './lib/live.js';
-import './styles.css';
-import './styles-v6.css';
-import './styles-v8.css';
-import './styles-v9.css';
+import './styles-v10.css';
 
-// Restore a saved live connection (or probe /api/genrank on serverless hosts) before the
-// first render. On plain static hosting this is a no-op and the snapshot loads with 0 extra calls.
-initLive();
-
-createRoot(document.getElementById('root')).render(
+const container = document.getElementById('root');
+// The pre-rendered HTML is already in #root for search engines and first paint.
+// The interactive app takes over the same node on load.
+if (container) container.innerHTML = '';
+createRoot(container).render(
   <React.StrictMode>
     <App />
   </React.StrictMode>,
