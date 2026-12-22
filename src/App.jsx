@@ -34,6 +34,11 @@ export default function App() {
   const [meta, setMeta] = useState(null);
   const [state, setState] = useState({ status: 'loading', route });
 
+  // Hydration marker for E2E (the interactive app has taken over the pre-rendered HTML).
+  useEffect(() => {
+    document.documentElement.dataset.hydrated = '1';
+  }, []);
+
   useEffect(() => {
     let alive = true;
     loadMeta()

@@ -239,6 +239,11 @@ async function goto(page, pathname, wait = 900) {
     // fonts or external links can stay open; continue
   }
   await page.evaluate(() => document.fonts.ready).catch(() => {});
+  try {
+    await page.waitForFunction(() => document.documentElement.dataset.hydrated === '1', null, { timeout: 20000 });
+  } catch {
+    // keep going; hydration failures surface through the interaction checks
+  }
   await page.waitForTimeout(wait);
 }
 
