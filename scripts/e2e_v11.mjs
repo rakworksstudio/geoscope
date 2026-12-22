@@ -149,6 +149,11 @@ function metaContent(html, attr, key) {
   );
   note('SSG home: 3 worst-case files', (homeRoot.match(/class="worst-item"/g) || []).length === 3, (homeRoot.match(/class="worst-item"/g) || []).length);
   note('SSG home: 3 one-click sample chips', (homeRoot.match(/data-sample="/g) || []).length === 3);
+  note(
+    'SSG home: newswire.co.kr URL rendered as https:// + host + path (single ://, no https:////)',
+    homeRoot.includes('<span class="url-scheme">https://</span><span class="url-host">www.newswire.co.kr</span><span class="url-rest">/newsRead.php?no=246361</span>') && !/class="url-scheme">https?:\/{3,}/.test(home.text),
+    (homeRoot.match(/class="url-scheme">[^<]*<\/span><span class="url-host">www\.newswire[^<]*/) || [''])[0],
+  );
 
   const cat = await rawHtml('/c/products-health-vitamins/');
   const catRoot = rootInner(cat.text);
@@ -173,6 +178,14 @@ function metaContent(html, attr, key) {
     (loansRoot.match(/gflix\.kr[^<]{0,80}/) || [''])[0],
   );
   note('SSG category 대출 서비스: data-citation-url keeps raw encoded URL', loansRoot.includes('data-citation-url="https://gflix.kr/%EB%8C%80%EC%B6%9C') || loansRoot.includes('data-citation-url="https://www.gflix.kr/%EB%8C%80%EC%B6%9C') || /data-citation-url="https:\/\/[^"]*gflix\.kr\/%EB%8C%80/.test(loansRoot));
+
+  const httpRaw = await rawHtml('/c/software-ai-assistants/');
+  const httpRoot = rootInner(httpRaw.text);
+  note(
+    'SSG category 소프트웨어 AI 어시스턴트: http:// URL rendered as http:// + host + path (single ://)',
+    httpRoot.includes('<span class="url-scheme">http://</span><span class="url-host">aipick.ai.kr</span><span class="url-rest">/</span>') && !/class="url-scheme">https?:\/{3,}/.test(httpRaw.text),
+    (httpRoot.match(/class="url-scheme">[^<]*<\/span><span class="url-host">aipick[^<]*/) || [''])[0],
+  );
 
   const qSlug = 'health-vitamins-best-probiotics';
   const q = await rawHtml(`/q/${qSlug}/`);
@@ -254,7 +267,17 @@ async function shot(page, name, fullPage = true) {
 
 async function designAudit(page) {
   return page.evaluate(() => {
-    const out = { overflow: document.documentElement.scrollWidth - window.innerWidth, gradients: [], thickStrips: [], emoji: [], contrast: [], encodedVisible: [] };
+    const out = { overflow: document.documentElement.scrollWidth - window.innerWidth, gradients: [], thickStrips: [], emoji: [], contrast: [], encodedVisible: [], badUrls: [] };
+    for (const el of document.querySelectorAll('.url-display')) {
+      const schemeEl = el.querySelector('.url-scheme');
+      const scheme = schemeEl ? schemeEl.textContent : '';
+      const text = el.textContent || '';
+      const decoded = el.dataset.decodedUrl || '';
+      if (/:\/{3,}/.test(text)) out.badUrls.push(`triple:${text.slice(0, 50)}`);
+      if (scheme && scheme !== 'http://' && scheme !== 'https://') out.badUrls.push(`scheme:${scheme}`);
+      if (scheme && decoded && text !== decoded) out.badUrls.push(`join:${text.slice(0, 50)}`);
+      if (!scheme && decoded && text !== decoded.replace(/^https?:\/\//i, '')) out.badUrls.push(`noscheme:${text.slice(0, 50)}`);
+    }
     const visible = (el) => {
       const cs = getComputedStyle(el);
       const r = el.getBoundingClientRect();
@@ -326,6 +349,7 @@ function logDesign(label, audit) {
   note(`${label}: 이모지 아이콘 0`, audit.emoji.length === 0, audit.emoji.slice(0, 3).join(', '));
   note(`${label}: WCAG AA 미달 0`, audit.contrast.length === 0, JSON.stringify(audit.contrast.slice(0, 4)));
   note(`${label}: 화면에 깨진 %XX URL 0`, audit.encodedVisible.length === 0, audit.encodedVisible.slice(0, 2).join(' | '));
+  note(`${label}: URL 표시 스킴 https:// · http:// 정확 (슬래시 중복 0)`, audit.badUrls.length === 0, audit.badUrls.slice(0, 3).join(' | '));
 }
 
 // Mock Worker for deterministic local UI checks
@@ -450,9 +474,15 @@ async function installMockCheck(page, opts = {}) {
   await page.waitForSelector('[data-check-result="1"]', { timeout: 10000 });
   const chipRes = await page.evaluate(() => {
     const el = document.querySelector('[data-check-result="1"]');
-    return { status: el.dataset.status, fresh: el.dataset.freshness, text: el.innerText.replace(/\s+/g, ' '), stamp: el.querySelector('.stamp-word')?.textContent, input: document.querySelector('#check-url').value };
+    const urlEl = el.querySelector('.result-url');
+    return { status: el.dataset.status, fresh: el.dataset.freshness, text: el.innerText.replace(/\s+/g, ' '), stamp: el.querySelector('.stamp-word')?.textContent, input: document.querySelector('#check-url').value, resultUrl: urlEl?.textContent || '', resultUrlHref: urlEl?.getAttribute('href') || '' };
   });
   note('URL 검진 sample(2007): 한 번 클릭 → 만료 스탬프 + 2020.05.01 + 액션', chipRes.fresh === 'old' && chipRes.stamp === '만료' && chipRes.text.includes('2020.05.01') && chipRes.text.includes('고칠 액션') && chipRes.input.includes('newswire.co.kr'), JSON.stringify(chipRes).slice(0, 300));
+  note(
+    'URL 검진 결과 카드: 표시 URL = https://www.newswire.co.kr/newsRead.php?no=246361 (슬래시 중복 없음)',
+    chipRes.resultUrl === 'https://www.newswire.co.kr/newsRead.php?no=246361' && !/:\/{3,}/.test(chipRes.resultUrl) && chipRes.resultUrlHref === 'https://www.newswire.co.kr/newsRead.php?no=246361',
+    JSON.stringify({ text: chipRes.resultUrl, href: chipRes.resultUrlHref }),
+  );
 
   // URL checker — Enter key submit, fresh result
   await installMockCheck(page);
@@ -503,9 +533,9 @@ async function installMockCheck(page, opts = {}) {
   note('category: visible table text has 0 percent-encoded Korean URLs', visibleEnc === 0, visibleEnc);
   const decodedOk = await page.evaluate(() => {
     const el = [...document.querySelectorAll('[data-citations-table] .source-url')].find((a) => /gflix\.kr/.test(a.textContent));
-    return el ? { text: el.innerText, decoded: el.dataset.decodedUrl, href: el.getAttribute('href') } : null;
+    return el ? { text: el.textContent, decoded: el.dataset.decodedUrl, href: el.getAttribute('href') } : null;
   });
-  note('category: gflix.kr URL shows decoded Korean path, raw href preserved', decodedOk && decodedOk.text.includes('대출-비교-앱-어플-추천') && decodedOk.decoded.includes('대출-비교') && decodedOk.href.includes('%EB%8C%80'), JSON.stringify(decodedOk));
+  note('category: gflix.kr URL shows https:// + decoded Korean path, raw href preserved', decodedOk && decodedOk.text === decodedOk.decoded && decodedOk.text.startsWith('https://') && decodedOk.text.includes('gflix.kr/대출-비교-앱-어플-추천') && !/:\/{3,}/.test(decodedOk.text) && decodedOk.href.includes('%EB%8C%80'), JSON.stringify(decodedOk));
   const hostBold = await page.evaluate(() => {
     const el = document.querySelector('[data-citations-table] .source-url .url-host');
     return el ? getComputedStyle(el).fontWeight : '';

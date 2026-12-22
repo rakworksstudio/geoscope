@@ -170,5 +170,121 @@ ok('basisLabel meta:datemodified', basisLabel('meta:datemodified') === '메타 �
 ok('basisLabel url_path', basisLabel('url_path') === 'URL 경로 날짜');
 ok('basisLabel header:last-modified', basisLabel('header:last-modified') === 'HTTP Last-Modified 헤더');
 
+// ---------- 8) URL display split: scheme keeps exactly one '://' (regression: https://// bug) ----------
+const splitCases = [
+  ['https newswire', 'https://www.newswire.co.kr/newsRead.php?no=246361', { scheme: 'https://', host: 'www.newswire.co.kr', rest: '/newsRead.php?no=246361' }],
+  ['http plain host', 'http://aipick.ai.kr/', { scheme: 'http://', host: 'aipick.ai.kr', rest: '/' }],
+  ['http port + path + query + hash', 'http://example.com:8080/a/b?c=1#top', { scheme: 'http://', host: 'example.com:8080', rest: '/a/b?c=1#top' }],
+  ['subdomain + path', 'https://blog.news.example.co.kr/2026/01/post', { scheme: 'https://', host: 'blog.news.example.co.kr', rest: '/2026/01/post' }],
+  ['no path (host only)', 'https://example.com', { scheme: 'https://', host: 'example.com', rest: '' }],
+  ['uppercase scheme kept as-is', 'HTTPS://Example.com/Path', { scheme: 'HTTPS://', host: 'Example.com', rest: '/Path' }],
+  ['no scheme', 'www.foo.com/x', { scheme: '', host: 'www.foo.com', rest: '/x' }],
+  ['decoded Korean path', 'https://www.gflx.kr/대출-비교-앱-어플-추천-top-8/', { scheme: 'https://', host: 'www.gflx.kr', rest: '/대출-비교-앱-어플-추천-top-8/' }],
+];
+for (const [name, input, exp] of splitCases) {
+  const s = splitDecodedUrl(input);
+  ok(`splitDecodedUrl ${name}`, s.scheme === exp.scheme && s.host === exp.host && s.rest === exp.rest, JSON.stringify(s));
+  ok(`splitDecodedUrl ${name}: scheme+host+rest reassembles input`, `${s.scheme}${s.host}${s.rest}` === input, `${s.scheme}${s.host}${s.rest}`);
+  if (exp.scheme) {
+    ok(`splitDecodedUrl ${name}: scheme carries exactly one ://`, /^https?:\/\/$/i.test(s.scheme) && !/https?:\/{3,}/i.test(`${s.scheme}${s.host}${s.rest}`), s.scheme);
+  }
+}
+// Malformed triple-slash URLs must never gain another slash or lose characters.
+for (const malformed of ['https:///broken.example/x', 'https:////double.example/y']) {
+  const s = splitDecodedUrl(malformed);
+  ok(`malformed ${malformed}: reassembled text unchanged`, `${s.scheme}${s.host}${s.rest}` === malformed, `${s.scheme}${s.host}${s.rest}`);
+}
+// Every real audit URL: display parts reassemble the decoded URL exactly, with no duplicated slashes.
+const auditDoc = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/citation-audit.json'), 'utf8'));
+const realUrls = Object.keys(auditDoc.results || {});
+let realHttp = 0;
+let realHttps = 0;
+let realSchemeBad = 0;
+let realJoinBad = 0;
+let realHostEmpty = 0;
+let realTripleSlash = 0;
+for (const u of realUrls) {
+  const d = safeDecodeUrl(u);
+  const s = splitDecodedUrl(d);
+  const joined = `${s.scheme}${s.host}${s.rest}`;
+  if (s.scheme === 'http://') realHttp += 1;
+  else if (s.scheme === 'https://') realHttps += 1;
+  else realSchemeBad += 1;
+  if (joined !== d) realJoinBad += 1;
+  if (!s.host) realHostEmpty += 1;
+  if (/https?:\/{3,}/i.test(joined)) realTripleSlash += 1;
+}
+ok(`real audit URLs (${realUrls.length}): scheme is exactly http:// (${realHttp}) or https:// (${realHttps})`, realSchemeBad === 0 && realHttp > 0 && realHttps > 0, `${realHttp}/${realHttps}/${realSchemeBad}`);
+ok('real audit URLs: scheme+host+rest reproduces decoded URL exactly', realJoinBad === 0, realJoinBad);
+ok('real audit URLs: host non-empty for every URL', realHostEmpty === 0, realHostEmpty);
+ok('real audit URLs: no https?:/// triple slash after split', realTripleSlash === 0, realTripleSlash);
+
+// ---------- 9) DecodedUrl component render (regression: prefix + extra '//' produced https:////) ----------
+let esbuild = null;
+try {
+  esbuild = await import('esbuild');
+} catch {
+  esbuild = null;
+}
+if (!React || !renderToStaticMarkup) {
+  console.log('WARN react not available — skipped DecodedUrl render checks');
+} else if (!esbuild) {
+  console.log('WARN esbuild not available — skipped DecodedUrl render checks');
+} else {
+  const tmpOut = path.join(ROOT, '.ssr-build', `ui-decode-test-${process.pid}.mjs`);
+  fs.mkdirSync(path.dirname(tmpOut), { recursive: true });
+  await esbuild.build({
+    entryPoints: [path.join(ROOT, 'src/v11/ui.jsx')],
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    jsx: 'automatic',
+    external: ['react', 'react-dom', 'react/jsx-runtime'],
+    outfile: tmpOut,
+    logLevel: 'silent',
+  });
+  try {
+    const ui = await import(pathToFileURL(tmpOut).href + `?t=${Date.now()}`);
+    const render = (props) => {
+      const html = renderToStaticMarkup(React.createElement(ui.DecodedUrl, props));
+      return { html, text: html.replace(/<[^>]+>/g, '') };
+    };
+    const rendered = [
+      ['https newswire', 'https://www.newswire.co.kr/newsRead.php?no=246361'],
+      ['http host', 'http://aipick.ai.kr/'],
+      ['http path + query', 'http://example.com:8080/a/b?c=1#d'],
+      ['subdomain + path', 'https://blog.news.example.co.kr/2026/01/post'],
+      ['host only', 'https://example.com'],
+      ['uppercase scheme', 'HTTPS://Example.com/Path'],
+      ['no scheme', 'www.foo.com/x'],
+    ];
+    for (const [name, url] of rendered) {
+      const { html, text } = render({ url });
+      ok(`DecodedUrl ${name}: visible text = URL with a single ://`, text === url, text);
+      ok(`DecodedUrl ${name}: no duplicated slashes`, !/https?:\/{3,}/i.test(text), text);
+      if (/^https?:/i.test(url)) {
+        ok(`DecodedUrl ${name}: scheme span is exactly the scheme`, /<span class="url-scheme">(?:https?|HTTPS):\/\/<\/span>/.test(html), html.slice(0, 200));
+      }
+    }
+    const kr = 'https://www.gflx.kr/%EB%8C%80%EC%B6%9C-%EB%B9%84%EA%B5%90-%EC%95%B1-%EC%96%B4%ED%94%8C-%EC%B6%94%EC%B2%9C-top-8/';
+    const krDecoded = 'https://www.gflx.kr/대출-비교-앱-어플-추천-top-8/';
+    const krOut = render({ url: kr });
+    ok('DecodedUrl Korean: visible text shows decoded Korean path', krOut.text === krDecoded, krOut.text);
+    ok('DecodedUrl Korean: href keeps the raw percent-encoded URL', krOut.html.includes(`href="${kr}"`), krOut.html.slice(0, 260));
+    ok('DecodedUrl Korean: no duplicated slashes', !/https?:\/{3,}/i.test(krOut.text), krOut.text);
+    const noScheme = render({ url: kr, showScheme: false });
+    ok('DecodedUrl showScheme=false: omits scheme and scheme span', noScheme.text === 'www.gflx.kr/대출-비교-앱-어플-추천-top-8/' && !noScheme.html.includes('url-scheme'), noScheme.text);
+    const card = render({ url: 'https://www.newswire.co.kr/newsRead.php?no=246361' });
+    ok(
+      'DecodedUrl newswire result card: exact expected markup (https:// + host + path)',
+      card.text === 'https://www.newswire.co.kr/newsRead.php?no=246361' &&
+        card.html.includes('<span class="url-scheme">https://</span><span class="url-host">www.newswire.co.kr</span><span class="url-rest">/newsRead.php?no=246361</span>'),
+      card.html.slice(0, 300),
+    );
+  } finally {
+    fs.rmSync(tmpOut, { force: true });
+  }
+}
+
 console.log(`\nsafeDecodeUrl / display helpers: ${pass}/${pass + fail} passed, ${fail} failed.`);
 if (fail > 0) process.exit(1);

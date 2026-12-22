@@ -249,7 +249,10 @@ export function safeDecodeUrl(input) {
   return decoded.replace(CONTROL_CHARS, '');
 }
 
-/** Split a (decoded) URL into scheme, host and the rest — host is emphasized, path dimmed. */
+/**
+ * Split a (decoded) URL into scheme (keeps its '://', e.g. 'https://'), host and the rest — host is
+ * emphasized, path dimmed. scheme + host + rest reproduces the input; display must not add slashes.
+ */
 export function splitDecodedUrl(url) {
   const text = String(url || '');
   const m = /^(https?:\/\/)?([^/?#]+)(.*)$/i.exec(text);

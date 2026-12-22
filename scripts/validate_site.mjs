@@ -124,6 +124,27 @@ if (!indexHtml.includes('rel="canonical" href="https://geoscope-21z.pages.dev/"'
 if (!indexHtml.includes('property="og:image" content="https://geoscope-21z.pages.dev/og/og-default.png"')) errors.push('home og:image missing');
 ok.push('home: prerendered content + unique head tags');
 
+// ---------- 2b) URL display regression: scheme must carry one '://' only (was https:////) ----------
+let urlSchemeSpans = 0;
+const badUrlSchemes = [];
+for (const file of listFiles(DIST).filter((p) => p.endsWith('.html'))) {
+  const html = read(file);
+  const rel = path.relative(DIST, file);
+  for (const m of html.matchAll(/<span class="url-scheme">([^<]*)<\/span>/g)) {
+    urlSchemeSpans += 1;
+    if (m[1] !== 'http://' && m[1] !== 'https://') badUrlSchemes.push(`${rel}: ${JSON.stringify(m[1])}`);
+  }
+  if (/class="url-scheme">https?:\/{3,}/.test(html)) badUrlSchemes.push(`${rel}: triple slash after scheme`);
+  if (/class="url-scheme">https?:\/\/[^<]*\/\//.test(html)) badUrlSchemes.push(`${rel}: extra slashes inside scheme span`);
+}
+if (urlSchemeSpans < 1000) errors.push(`SSG HTML has too few url-scheme spans (${urlSchemeSpans})`);
+if (badUrlSchemes.length) errors.push(`URL display scheme has duplicated slashes: ${badUrlSchemes.slice(0, 5).join('; ')}`);
+else ok.push(`URL display: ${urlSchemeSpans} url-scheme spans across SSG pages are exactly http:// or https://`);
+const newswireUrlMarkup = '<span class="url-scheme">https://</span><span class="url-host">www.newswire.co.kr</span><span class="url-rest">/newsRead.php?no=246361</span>';
+if (!homeRoot.includes(newswireUrlMarkup)) errors.push('home HTML: newswire.co.kr URL not rendered as https:// + host + path');
+const httpUrlMarkup = '<span class="url-scheme">http://</span><span class="url-host">aipick.ai.kr</span><span class="url-rest">/</span>';
+if (!read(path.join(DIST, 'c/software-ai-assistants/index.html')).includes(httpUrlMarkup)) errors.push('category HTML: http:// URL not rendered as http:// + host + path');
+
 const titles = new Map();
 function checkPage(file, kind, expectedSlug) {
   const html = read(file);

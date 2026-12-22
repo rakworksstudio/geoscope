@@ -174,7 +174,8 @@ export function DecodedUrl({ url, href, className = '', showScheme = true }) {
   const link = href === undefined ? safeHttpUrl(raw) : href;
   const inner = (
     <>
-      {showScheme && scheme && <span className="url-scheme">{scheme}//</span>}
+      {/* splitDecodedUrl already includes the '://' in `scheme` — never append another '//' here. */}
+      {showScheme && scheme && <span className="url-scheme">{scheme}</span>}
       <span className="url-host">{host}</span>
       {rest && <span className="url-rest">{rest}</span>}
     </>

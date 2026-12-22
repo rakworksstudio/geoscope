@@ -17,6 +17,7 @@ GenRank.com API v2의 이번 주 질문·AI 6곳 추천 답변에서 **인용된
 - **가장 심한 실측 사례 3건**: ① `newswire.co.kr` 2007.05.01(19년 8개월 전) ② `clien.net` 2011.07.26(15년 5개월 전) ③ `blog.hansungshowcase.kr` HTTP 404 — 각 도메인·발행일·경과·질문 원문·질문 검진표 링크.
 - **숫자 프레이밍**: `1,605개(35.6%)` 접근 차단·오류·죽은 링크·18개월 초과 / 정상 3,171개 중 날짜 미상 `1,691개(53.3%)` / 날짜 확인 1,480개 중 오래됨 `263개(17.8%)` / 죽은 링크 `23개(0.5%)`. 모든 비율에 분모를 병기하고 `이번 실측 숫자` 8칸 그리드로 정리.
 - **URL 표시**: `safeDecodeUrl()`이 `%EB%8C%80%EC%B6%9C…` 같은 퍼센트 인코딩 UTF-8을 한글로 디코딩(실패 시 원본 폴백, 원본 `href`·`data-citation-url` 유지). 도메인 굵게 + 경로 흐리게 + 말줄임.
+- **URL 표시 슬래시 중복 수정 (2026-12-23)**: `splitDecodedUrl()`이 반환하는 `scheme`에 이미 `://`가 들어 있는데 `DecodedUrl`이 `//`를 한 번 더 붙여 모든 URL이 `https:////www…`로 표시되던 버그를 고쳤습니다(`https://www…`). `http://`·서브도메인·포트·경로·퍼센트 인코딩 한글 URL 회귀 테스트를 추가했습니다.
 - **URL 검진기**: 1클릭 실전 샘플 3개(`newswire.co.kr · 2007년 글`, `blog.hansungshowcase.kr · 404`, `shopify.com · 최신 글`) · Enter 제출 · 스켈레톤 로딩 · **에디토리얼 스탬프**(신선/주의/만료/죽음/차단) · `AI 인용 리스크` 요약 · **발견된 날짜 근거 필드**(메타 발행일·메타/JSON-LD 수정일·URL 경로 날짜·HTTP Last-Modified 중 채택 표시) · `고칠 액션` 1줄.
 - **테이블**: 고정 열 그리드 + sticky 헤더, 980px 이하에서 카드 뷰, 정렬(위험순/오래된 날짜순/도메인 가나다순), 필터 탭, Markdown·CSV·공유 링크 복사. 모바일 헤더는 1줄 바 + 드로어 메뉴.
 - **실측 데이터만**: `scripts/build_v11_aggregates.mjs`가 `citation-audit.json`(4,513건)에서 `audit/distribution.json`(연도 분포·샘플)을 계산합니다. 추정·데모 데이터 0.
@@ -162,7 +163,7 @@ PW_MODULE=/path/to/playwright npm run og
 ```bash
 npm run test:url     # URL 검진·SSRF·Worker 엔드포인트 단위 테스트 (80)
 npm run test:proxy   # GenRank 프록시 테스트 (45)
-npm run test:decode  # safeDecodeUrl 파괴 검사 — 잘못된 %E0%A4%A·초대형 URL·null·XSS·제어문자 (78)
+npm run test:decode  # safeDecodeUrl 파괴 검사 + URL 표시 스킴·DecodedUrl 렌더 회귀 (132)
 npm run agg          # 실측 citation-audit.json → audit/distribution.json (연도 분포·샘플)
 npm run validate     # 빌드·SSG·실측 데이터 정합성·분포 정합성·시크릿 스캔
 npm run e2e:v11      # 로컬 dist E2E (Playwright, 스크린샷 raw/v11-shots/)
@@ -197,11 +198,11 @@ npx wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml
 ## 6. 검증 결과 (v11 · 2026-12-22)
 
 - `npm run build` — `build_v11_aggregates.mjs`(연도 16개·날짜 확인 1,480건) → Vite 빌드 → `Prerendered 209 routes (1 home + 42 categories + 166 unique questions)`, `sitemap.xml` 209 URL.
-- `node scripts/test_safe_decode.mjs` — **78/78 통과**: 잘못된 `%E0%A4%A`·짧은 `%2`·단독 `%`·`%ZZ`·오버롱 UTF-8 `%C0%AF`·3.6MB/5MB 초대형 입력·null/undefined/toString 예외 객체·제어문자 제거·`javascript:`/`data:` 거부·`<script>`/`<img onerror>` React 이스케이프·혼합(정상+오류) 시퀀스 부분 디코딩·실측 수치(35.6%·53.3%·17.8%·29.2%·0.5%)와 버킷 합계 4,513.
+- `node scripts/test_safe_decode.mjs` — **132/132 통과**: 잘못된 `%E0%A4%A`·짧은 `%2`·단독 `%`·`%ZZ`·오버롱 UTF-8 `%C0%AF`·3.6MB/5MB 초대형 입력·null/undefined/toString 예외 객체·제어문자 제거·`javascript:`/`data:` 거부·`<script>`/`<img onerror>` React 이스케이프·혼합(정상+오류) 시퀀스 부분 디코딩·실측 수치(35.6%·53.3%·17.8%·29.2%·0.5%)와 버킷 합계 4,513 · **URL 표시 회귀**: `splitDecodedUrl` http/https·서브도메인·포트·경로·대문자 스킴·한글·스킴 없음, 실측 4,513건(`http` 32·`https` 4,481) `scheme+host+rest` 재조립 정확, `DecodedUrl` 컴포넌트 렌더에서 `https:////` 중복 슬래시 0.
 - `node scripts/test_url_check.mjs` — **80/80 통과** (SSRF 31종 차단·DNS 사설 IP 리다이렉트 차단·리다이렉트 홉 재검증·타임아웃·HTTP 분류·날짜 추출·캐시 HIT·동시 요청 병합·rate limit 429·Worker 라우팅).
 - `node scripts/test_proxy.mjs` — **45/45 통과** (기존 GenRank 프록시 회귀 없음).
-- `node scripts/validate_site.mjs` — **12개 그룹 전체 통과**: SSG 209페이지 고유 title/desc/canonical/og:image, sitemap/robots, OG PNG 1200×630, 실측 4,513건 상태·신선도 정합성, 예시가 실제 레코드와 일치, `distribution.json` 연도 합계 = 날짜 확인 1,480건·샘플 3개가 실제 레코드, 시크릿 스캔 0건.
-- `node scripts/e2e_v11.mjs` (로컬 dist) — **110/110 통과**: SSG 첫 HTML의 헤드라인·스택드 바(6버킷)·연도 차트(20열)·최악 사례 3건, 헤드라인 타이포(clamp→57.6px·lh 1.08·ls −0.035em·Hahmlet), 스택드 바 호버/전설 리드아웃(875·1,691·23건 + 분모 4,513건), 연도 차트(자체 구현 SVG 막대 16개 연도·3색 스택)와 리드아웃(2024년 48건·2026년 1,130건), URL 검진기(1클릭 샘플 3개·스켈레톤·Enter 제출·스탬프·날짜 근거 4필드·채택 1개·액션), 카테고리 필터·정렬·복사·SPA 이동, `gflix.kr` 퍼센트 인코딩 URL의 화면 디코딩(원본 href 유지), 모바일 1줄 헤더·드로어·스택드 바 탭·카드형 테이블, 콘솔/페이지/CORS/HTTP 오류 0, 그라데이션 0·굵은 테두리 0·이모지 0·WCAG AA 미달 0·깨진 %XX URL 0·가로 넘침 0.
+- `node scripts/validate_site.mjs` — **13개 그룹 전체 통과**: SSG 209페이지 고유 title/desc/canonical/og:image, sitemap/robots, OG PNG 1200×630, 실측 4,513건 상태·신선도 정합성, 예시가 실제 레코드와 일치, `distribution.json` 연도 합계 = 날짜 확인 1,480건·샘플 3개가 실제 레코드, **URL 표시: SSG HTML 전체 `url-scheme` span 14,098개가 정확히 `http://` 또는 `https://`(중복 슬래시 0)**, newswire(`https://`)·aipick.ai.kr(`http://`) 마크업 정확, 시크릿 스캔 0건.
+- `node scripts/e2e_v11.mjs` (로컬 dist) — **119/119 통과**: SSG 첫 HTML의 헤드라인·스택드 바(6버킷)·연도 차트(20열)·최악 사례 3건, 헤드라인 타이포(clamp→57.6px·lh 1.08·ls −0.035em·Hahmlet), 스택드 바 호버/전설 리드아웃(875·1,691·23건 + 분모 4,513건), 연도 차트(자체 구현 SVG 막대 16개 연도·3색 스택)와 리드아웃(2024년 48건·2026년 1,130건), URL 검진기(1클릭 샘플 3개·스켈레톤·Enter 제출·스탬프·날짜 근거 4필드·채택 1개·액션), **URL 검진 결과 카드 표시 URL `https://www.newswire.co.kr/newsRead.php?no=246361` 정확(슬래시 중복 0)**, 카테고리 필터·정렬·복사·SPA 이동, `gflix.kr` 퍼센트 인코딩 URL의 화면 디코딩(원본 href 유지·`https://` 스킴), SSG 홈 newswire(`https://`)·카테고리 aipick.ai.kr(`http://`) 마크업 검사, 감사 페이지 전체 `url-display` 스킴 정확, 모바일 1줄 헤더·드로어·스택드 바 탭·카드형 테이블, 콘솔/페이지/CORS/HTTP 오류 0, 그라데이션 0·굵은 테두리 0·이모지 0·WCAG AA 미달 0·깨진 %XX URL 0·가로 넘침 0.
 - 스크린샷: `raw/v11-shots/` (`home-desktop-viewport.png`, `home-desktop.png`, `home-mobile-viewport.png`, `home-mobile.png`, `category-desktop*.png`, `category-mobile*.png`, `question-desktop*.png`, `question-mobile*.png`, `desktop-result-viewport.png`, `desktop-result-card.png`, `mobile-result-viewport.png`, `mobile-result-card.png`, `live-*.png`).
 
 ### 라이브 배포 검증 (2026-12-22 · Cloudflare Pages `geoscope-21z.pages.dev`)
