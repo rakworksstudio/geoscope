@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -383,6 +383,29 @@ if (!workerSrc.includes('404')) errors.push('worker/index.js has no 404 response
 const wranglerToml = read(path.join(ROOT, 'worker/wrangler.toml'));
 if (!wranglerToml.includes('[[ratelimits]]') || !wranglerToml.includes('RATE_LIMIT_DO') || !wranglerToml.includes('new_sqlite_classes')) errors.push('worker/wrangler.toml missing rate limit / Durable Object config');
 ok.push('worker: /api/check-url only (+/api/health); retired GenRank proxy → 404; DO + rate-limit bindings configured');
+
+// v12: Pages Function guards retired /data/* paths before Cloudflare's 7-day asset retention cache.
+const fnPath = path.join(ROOT, 'functions/data/[[path]].js');
+if (!exists(fnPath)) errors.push('functions/data/[[path]].js missing (retired data paths must answer 404 on Pages)');
+else {
+  const fn = await import(pathToFileURL(fnPath).href);
+  const ctxFor = (pathname) => ({
+    request: new Request(`https://geoscope-21z.pages.dev${pathname}`),
+    next: async () => new Response('static-asset', { status: 200 }),
+  });
+  const retired = ['/data/brands.json', '/data/index.json', '/data/questions_index.json', '/data/categories/content-gaming.json', '/data/global/software-ai.json', '/data/models.json', '/data/sources.json', '/data/briefing.json'];
+  let fnBad = 0;
+  for (const p of retired) {
+    const res = await fn.onRequest(ctxFor(p));
+    if (res.status !== 404 || res.headers.get('cache-control') !== 'no-store') fnBad += 1;
+  }
+  for (const p of ['/data/meta.json', '/data/audit/summary.json', '/data/questions/content-gaming.json', '/data/citation-audit.json']) {
+    const res = await fn.onRequest(ctxFor(p));
+    if (res.status !== 200 || (await res.text()) !== 'static-asset') fnBad += 1;
+  }
+  if (fnBad) errors.push(`functions/data/[[path]].js guard failed ${fnBad} case(s)`);
+  else ok.push('pages function: retired /data/* paths → 404 (before Pages asset retention), current data → next()');
+}
 
 // ---------- 5) secret scan (source, public data, config; skip ignored/binaries) ----------
 const skipDirs = new Set(['node_modules', '.git', 'dist', 'raw', '.tools', '.wrangler', '.ssr-build', 'tool-results']);

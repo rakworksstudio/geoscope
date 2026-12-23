@@ -70,6 +70,7 @@ v11 첫 화면의 “3건 중 1건은 지금 열리지 않거나 낡았습니다
   - Playwright 측정: 홈 **모바일 390px CLS 0 · 데스크톱 1440px CLS ≤ 0.01**, “불러오는 중” 화면 0회.
 - **모든 쪽 `출처: GenRank.com`**: `SiteFooter`를 통일해 209개 라우트 + 404 전부 하단에 정확히 `출처: GenRank.com` 문자열이 있습니다(validate가 전수 검사).
 - **없는 주소 HTTP 404**: SPA catch-all(`/* /index.html 200`)을 제거하고 `dist/404.html`을 추가했습니다. 라이브 `/c/does-not-exist/` → HTTP 404 + 404 안내.
+- **옛 데이터 주소 404**: Cloudflare Pages는 삭제된 정적 자산을 최대 7일까지 보존 캐시(asset retention)에서 계속 먼저 서빙할 수 있어, `functions/data/[[path]].js` Pages Function이 보존 캐시보다 먼저 실행되어 옛 데이터 경로(`/data/brands.json`·`/data/categories/*`·`/data/global/*` 등)에 HTTP 404를 돌려줍니다(현재 데이터 `/data/meta.json`·`/data/audit/*`·`/data/questions/*`는 `next()`로 그대로 서빙).
 - **“이번 주” 정리**: `측정 주 2026-12-20 · 실측 2026-12-23 KST`처럼 실제 측정 주·실측 시각만 표시합니다.
 - **작은 개선**: `distribution.json`에서 생성 시각을 없애 빌드마다 diff가 나지 않게 함(결정적 출력), URL 검진 샘플 3개는 실측 데이터에서 고르고 계약을 검증(하드코딩 도메인 제거), 필터 탭을 실제 탭리스트로 보완(`aria-controls`·`tabpanel` 연결, 좌우 화살표·Home/End로 이동·선택, roving tabindex).
 
@@ -278,6 +279,7 @@ shared/check-endpoint.js      /api/check-url 캐시·병합·rate limit(DO→bin
 worker/index.js               Cloudflare Worker 라우터 (/api/check-url · /api/health, 나머지 404)
 worker/rate-limiter.js        Durable Object IP별 20회/60초 카운터
 worker/wrangler.toml          DO binding + ratelimits binding + migration
+functions/data/[[path]].js    Pages Function — 삭제된 /data/* 경로 404 (보존 캐시보다 먼저 실행)
 scripts/audit-citations.mjs   실제 HTTP 실측 → citation-audit.json + audit/* (페이싱·429/네트워크 재시도·--recheck)
 scripts/prerender.mjs         SSG 209페이지 + 404.html + sitemap.xml + robots.txt + _redirects + __INITIAL_DATA__
 scripts/make_og.mjs           OG PNG 43장 생성(1회성, Playwright)
