@@ -250,7 +250,13 @@ function metaContent(html, attr, key) {
   const notFoundRaw = await rawHtml('/c/does-not-exist/');
   note('SSG unknown path: HTTP 404 + 404.html content (no SPA catch-all 200)', notFoundRaw.status === 404 && notFoundRaw.text.includes('이 주소의 검진표가 없습니다'), `${notFoundRaw.status} ${notFoundRaw.text.slice(0, 100)}`);
   const redirectsRaw = await rawHtml('/_redirects');
-  note('SSG _redirects: no catch-all 200 rule', redirectsRaw.status === 200 && !/\/\*\s+\/index\.html\s+200/.test(redirectsRaw.text), redirectsRaw.text.slice(0, 120));
+  if (!LIVE) {
+    note('SSG _redirects: no catch-all 200 rule', redirectsRaw.status === 200 && !/\/\*\s+\/index\.html\s+200/.test(redirectsRaw.text), redirectsRaw.text.slice(0, 120));
+  } else {
+    // Cloudflare Pages consumes _redirects at deploy time and does not serve the file itself;
+    // the 404 behaviour above (unknown path → HTTP 404) is the live evidence.
+    note('live: _redirects consumed by Pages (unknown path answered 404 above)', notFoundRaw.status === 404);
+  }
   note('SSG category + question pages: "출처: GenRank.com" in footer', cat.text.includes('출처: GenRank.com') && q.text.includes('출처: GenRank.com'));
   const og = await fetch(`${BASE}/og/og-default.png`);
   const ogBuf = new Uint8Array(await og.arrayBuffer());

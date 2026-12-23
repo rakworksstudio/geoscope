@@ -249,6 +249,17 @@ npx wrangler deploy -c worker/wrangler.toml
 - `node scripts/validate_site.mjs` — **14묶음 전체 통과**: SSG 209페이지 고유 title/desc/canonical/og:image, sitemap 209, `_redirects`에 catch-all 없음, `404.html` 존재, **210개 HTML 전부에 `출처: GenRank.com`**, 옛 데이터 경로(`dist/data/brands.json` 등) 0건, 실측 4,513건 상태·신선도 정합성, GenRank 85건 excluded(HTTP·제목 없음), ECONNREFUSED 잔존 0, 분포 정합성, 시크릿 스캔 0건.
 - `node scripts/e2e_v11.mjs` (로컬 dist) — **133/133 통과**: v12 헤드라인(옛 35.6% 문구 없음), “이번 주” 0, 출처 문구, `__INITIAL_DATA__` 파싱·`</script>` 차단, 스택드 바 6버킷(1694/478/414/1044/766/32, 합계 4,428), 연도 차트(2024년 72건·2026년 2,053건), 최악 사례 3건, URL 검진기(샘플 3개·스켈레톤·스탬프·근거 5필드·채택 1), **홈 CLS 모바일 390·데스크톱 1440 ≤ 0.1 · “불러오는 중” 0회**, 필터 탭 키보드(ArrowRight/Home)·tabpanel, 404, 디자인(가로 넘침 0·그라데이션 0·AA 미달 0·깨진 URL 0), 콘솔/페이지/CORS/HTTP 오류 0.
 
+### 라이브 배포 검증 (2026-12-23 · Cloudflare Pages `geoscope-21z.pages.dev` · Worker `geoscope-genrank-proxy`)
+
+- **Pages 자동배포**: `main` 푸시(`8bdd23d` → 배포 `593efd96` · `bc3a1d2` → Pages Function 포함) 후 홈 HTML의 `<title>`과 H1이 v12 헤드라인(`날짜를 확인한 2,586건 중 414건(16.0%)은 18개월 넘은 옛 글`)으로 갱신됨. 옛 문구(`35.6%`·`3건 중 1건`·`이번 주`) 0건.
+- **옛 데이터 404**: `/data/brands.json`·`/data/index.json`·`/data/questions_index.json`·`/data/sources.json`·`/data/briefing.json`·`/data/models.json`·`/data/categories/*`·`/data/global/*` → **HTTP 404**. (Pages 보존 캐시가 먼저 200을 돌려주던 것을 `functions/data/[[path]].js`가 보존 캐시보다 먼저 실행되어 404로 차단. 캐시를 우회한 `?x=1` 요청과 새 배포 주소도 404.) 현재 데이터 `/data/meta.json`·`/data/audit/summary.json`·`/data/audit/distribution.json`·`/data/questions/content-gaming.json`·`/data/citation-audit.json` → 200.
+- **없는 주소 404**: `/c/does-not-exist/`·`/q/does-not-exist/` → **HTTP 404** + 404.html.
+- **Worker**: `/?path=/categories&limit=3`·`/?path=/models`·`/api/categories` → **HTTP 404** `NOT_FOUND`; `/api/health` → 200; `/api/check-url?health=1` → `rate_limit_per_minute: 20, rate_limit_shared: true, rate_limit_exact: true`. 배포 버전 `9db80b5e-cd10-49bd-97b2-2d9449bc0d16`(DO + Rate Limiting binding).
+- **요청 제한 실측**: 연속 30회 `/api/check-url` 호출 → **1~20번째 200, 21~30번째 429** (`code: RATE_LIMITED`, `Retry-After: 51`, `X-RateLimit-Remaining: 0`).
+- **라이브 E2E**: `V11_URL=https://geoscope-21z.pages.dev/ npm run e2e:v11` — **137/137 통과** (로컬 133 + 라이브 보존 4). 실시간 Worker 검진: `newswire.co.kr` 샘플 → `만료 · 2007.05.01`, `example.com` → alive 2xx, 404 URL → `죽음 · 404`, `169.254.169.254` → SSRF 차단 안내. 리포트 `raw/e2e-v11-live-report.json`.
+- **라이브 CLS**: 홈 모바일 390px **0**, 데스크톱 1440px **0.005** (2회 미소 shift).
+- **스크린샷**: `raw/v12-shots/` (`home-desktop-1440.png`, `home-desktop-1440-full.png`, `home-mobile-390.png`, `home-mobile-390-full.png`, `category-desktop-1440.png`, `question-desktop-1440.png`, `live-home-desktop-1440.png`, `live-home-mobile-390.png`, `live-check-old-result.png` 外), E2E 원본 `raw/v11-shots/`.
+
 ---
 
 ## 7. 정직한 한계와 고지
