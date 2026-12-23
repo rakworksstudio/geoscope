@@ -11,18 +11,22 @@ export const STATUS_LABELS = {
   alive: '정상',
   dead: '죽은 링크',
   blocked: '접근 차단',
+  challenge: '확인 대기(봇 확인)',
   timeout: '응답 없음',
   error: '응답 오류',
   invalid: '검사 불가',
+  excluded: '검진 제외 (출처 사이트)',
 };
 
 export const STATUS_TONE = {
   alive: 'ok',
   dead: 'bad',
   blocked: 'warn',
+  challenge: 'warn',
   timeout: 'warn',
   error: 'bad',
   invalid: 'muted',
+  excluded: 'muted',
 };
 
 export const FRESH_LABELS = {
@@ -62,6 +66,8 @@ export const DATE_BASIS_LABELS = {
   'time:datetime': '페이지 time 태그',
   url_path: 'URL 경로 날짜',
   'header:last-modified': 'HTTP Last-Modified 헤더',
+  'naver:se_publishDate': '네이버 블로그 작성일 (se_publishDate)',
+  'naver:blog_date': '네이버 블로그 작성일 (blog_date)',
 };
 
 export const ERROR_LABELS = {
@@ -80,6 +86,8 @@ export const ERROR_LABELS = {
   URL_TOO_LONG: 'URL이 너무 깁니다(최대 2048자)',
   FETCH_UNAVAILABLE: '검사 요청을 보낼 수 없습니다',
   RATE_LIMITED: '검진 요청이 잠시 많습니다',
+  BOT_CHALLENGE: 'HTTP 202 봇 확인 화면만 돌아와 내용을 받지 못했습니다',
+  EXCLUDED_SOURCE_SITE: 'GenRank.com(출처 사이트) 주소는 검진에서 제외합니다',
 };
 
 export function statusLabel(status) {
@@ -275,23 +283,29 @@ export const BUCKETS = [
   { key: 'caution', label: '정상 · 주의', short: '주의', note: '6~18개월 (548일)' },
   { key: 'old', label: '정상 · 오래됨', short: '오래됨', note: '18개월 초과' },
   { key: 'unknown', label: '정상 · 날짜 미상', short: '날짜 미상', note: '발행일 표기 없음' },
-  { key: 'down', label: '접근 차단·오류', short: '차단·오류', note: '차단·무응답·오류·검사 불가' },
+  { key: 'down', label: '차단·확인 못 함', short: '차단·확인 못함', note: '차단·봇 확인 대기·무응답·오류·검사 불가' },
   { key: 'dead', label: '죽은 링크', short: '죽은 링크', note: 'HTTP 404 · 410' },
 ];
 
 /**
  * Accepts either the summary totals shape or a list of records.
- * Returns { total, parts: [{key,label,short,count,pct,note}], alive, datedAlive, risk... }
+ * `total` is the number of URLs actually measured by HTTP (excluded source-site URLs are
+ * reported separately as `excluded` and never enter a denominator).
+ * Returns { total, excluded, parts: [{key,label,short,count,pct,note}], alive, datedAlive, risk, confirmed... }
  */
 export function deriveBuckets(source) {
   let status;
   let freshnessAlive;
   let total;
+  let totalCollected;
+  let excludedGiven;
   if (Array.isArray(source)) {
     const s = summarizeRecords(source);
     status = s.status;
     freshnessAlive = s.freshnessOfAlive;
-    total = s.checked;
+    total = s.measured;
+    totalCollected = s.checked;
+    excludedGiven = s.excluded;
   } else {
     const t = source?.totals || source || {};
     status = t.status || {};
@@ -304,9 +318,11 @@ export function deriveBuckets(source) {
       old: fr.old || 0,
       unknown: Math.max(0, (status.alive || 0) - (fr.fresh || 0) - (fr.caution || 0) - (fr.old || 0)),
     };
-    total = t.checked ?? t.uniqueUrls ?? 0;
+    totalCollected = t.checked ?? t.uniqueUrls ?? 0;
+    excludedGiven = status.excluded || t.excluded || 0;
+    total = t.measured ?? Math.max(0, totalCollected - excludedGiven);
   }
-  const down = (status.blocked || 0) + (status.timeout || 0) + (status.error || 0) + (status.invalid || 0);
+  const down = (status.blocked || 0) + (status.challenge || 0) + (status.timeout || 0) + (status.error || 0) + (status.invalid || 0);
   const counts = {
     fresh: freshnessAlive.fresh || 0,
     caution: freshnessAlive.caution || 0,
@@ -321,14 +337,17 @@ export function deriveBuckets(source) {
     pct: total ? (counts[b.key] / total) * 100 : 0,
     note:
       b.key === 'down'
-        ? `차단 ${fmtNum(status.blocked || 0)} · 무응답 ${fmtNum(status.timeout || 0)} · 오류 ${fmtNum(status.error || 0)} · 검사 불가 ${fmtNum(status.invalid || 0)}`
+        ? `차단 ${fmtNum(status.blocked || 0)} · 봇 확인 대기 ${fmtNum(status.challenge || 0)} · 무응답 ${fmtNum(status.timeout || 0)} · 오류 ${fmtNum(status.error || 0)} · 검사 불가 ${fmtNum(status.invalid || 0)}`
         : b.note,
   }));
   const alive = status.alive || 0;
   const datedAlive = counts.fresh + counts.caution + counts.old;
   const risk = counts.old + down + counts.dead;
+  const confirmed = counts.old + counts.dead;
   return {
     total,
+    totalCollected,
+    excluded: excludedGiven || 0,
     parts,
     status,
     freshnessAlive,
@@ -336,17 +355,21 @@ export function deriveBuckets(source) {
     down,
     datedAlive,
     risk,
+    confirmed,
     pctRisk: pct(risk, total),
+    pctConfirmed: pct(confirmed, total),
     pctDown: pct(down, total),
+    pctDead: pct(counts.dead, total),
     pctOldOfDated: pct(counts.old, datedAlive),
     pctUnknownOfAlive: pct(counts.unknown, alive),
+    pctExcludedOfCollected: pct(excludedGiven || 0, totalCollected),
   };
 }
 
-/** Detail-blocked breakdown string: "차단 864 · 무응답 42 · 오류 406 · 검사 불가 7". */
+/** Detail-blocked breakdown string: "차단 864 · 봇 확인 대기 48 · 무응답 42 · 오류 406 · 검사 불가 7". */
 export function downBreakdown(status) {
   const s = status || {};
-  return `차단 ${fmtNum(s.blocked || 0)} · 무응답 ${fmtNum(s.timeout || 0)} · 오류 ${fmtNum(s.error || 0)} · 검사 불가 ${fmtNum(s.invalid || 0)}`;
+  return `차단 ${fmtNum(s.blocked || 0)} · 봇 확인 대기 ${fmtNum(s.challenge || 0)} · 무응답 ${fmtNum(s.timeout || 0)} · 오류 ${fmtNum(s.error || 0)} · 검사 불가 ${fmtNum(s.invalid || 0)}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -355,8 +378,10 @@ export function downBreakdown(status) {
 
 export function stampFor(record) {
   if (!record) return { word: '대기', tone: 'muted', sub: '' };
+  if (record.status === 'excluded') return { word: '제외', tone: 'muted', sub: '출처 사이트' };
   if (record.status === 'dead') return { word: '죽음', tone: 'dead', sub: record.httpCode ? `HTTP ${record.httpCode}` : '404·410' };
   if (record.status === 'blocked') return { word: '차단', tone: 'down', sub: record.httpCode ? `HTTP ${record.httpCode}` : '접근 차단' };
+  if (record.status === 'challenge') return { word: '확인 대기', tone: 'down', sub: record.httpCode ? `HTTP ${record.httpCode} 봇 확인` : 'HTTP 202 봇 확인' };
   if (record.status === 'timeout') return { word: '무응답', tone: 'down', sub: '5초 초과' };
   if (record.status === 'error') return { word: '오류', tone: 'down', sub: record.httpCode ? `HTTP ${record.httpCode}` : '응답 오류' };
   if (record.status === 'invalid') return { word: '검사 불가', tone: 'muted', sub: 'URL 형식' };
@@ -369,11 +394,17 @@ export function stampFor(record) {
 /** One sentence: what an AI citing this URL right now would pass on to a reader. */
 export function riskLine(record) {
   if (!record) return '';
+  if (record.status === 'excluded') {
+    return 'GenRank.com(출처 사이트) 주소라 자동 검진에서 제외했습니다. 요청은 보내지 않았습니다.';
+  }
   if (record.status === 'dead') {
     return 'AI가 이 주소를 근거로 대면, 독자는 죽은 링크를 만나게 됩니다.';
   }
   if (record.status === 'blocked') {
     return '봇 차단으로 확인하지 못했습니다. 페이지가 사라졌다는 뜻은 아닙니다.';
+  }
+  if (record.status === 'challenge') {
+    return 'HTTP 202 봇 확인 화면만 돌아와 내용을 확인하지 못했습니다. 페이지가 사라졌다는 뜻은 아닙니다.';
   }
   if (record.status === 'timeout') {
     return '5초 안에 응답이 없었습니다. 일시적인 지연이거나 접근이 막힌 상태일 수 있습니다.';
@@ -399,8 +430,9 @@ export function riskLine(record) {
 /** The one line the reader should do next. */
 export function actionLine(record) {
   if (!record) return '';
+  if (record.status === 'excluded') return 'GenRank.com 공식 페이지입니다. 자동 검진하지 않고 직접 확인합니다.';
   if (record.status === 'dead') return '이 인용을 빼고, 살아 있는 대체 출처로 바꾸세요.';
-  if (record.status === 'blocked' || record.status === 'timeout' || record.status === 'invalid') {
+  if (record.status === 'blocked' || record.status === 'challenge' || record.status === 'timeout' || record.status === 'invalid') {
     return '브라우저에서 직접 열어 확인하고, 확인 전에는 인용하지 마세요.';
   }
   if (record.status === 'error') return '일시 오류일 수 있으니 잠시 뒤 다시 검진하세요.';
@@ -410,25 +442,25 @@ export function actionLine(record) {
   return '그대로 인용해도 좋습니다. 6개월 뒤에 다시 검진하세요.';
 }
 
-/** Named date fields found (or absent) on a live check result. */
+/** Named date fields found (or absent) on a live check result (v12 precedence order). */
 export function dateEvidence(result) {
   const r = result || {};
   const adopted = String(r.dateBasis || '').toLowerCase();
   const eq = (iso) => !!iso && !!r.effectiveDate && iso === r.effectiveDate;
   const row = (label, iso, basisMatch) => {
     const hit = !!adopted && basisMatch.some((m) => adopted === m || adopted.startsWith(m));
-    const ambiguous = adopted === 'time:datetime';
     return {
       label,
       value: iso || null,
-      adopted: hit && (!ambiguous || eq(iso)),
+      adopted: hit && eq(iso),
     };
   };
   return [
-    row('메타 발행일', r.publishedAt, ['meta:article:published', 'meta:datepublished', 'meta:pubdate', 'meta:publishdate', 'time:datetime', 'jsonld:datepublished', 'jsonld:datecreated', 'jsonld:uploaddate']),
-    row('메타·JSON-LD 수정일', r.modifiedAt, ['meta:article:modified', 'meta:datemodified', 'meta:og:updated', 'meta:last-modified', 'time:datetime', 'jsonld:datemodified']),
+    row('JSON-LD·메타 수정일', r.modifiedAt, ['jsonld:datemodified', 'meta:article:modified', 'meta:datemodified', 'meta:og:updated', 'meta:last-modified', 'time:datetime']),
+    row('JSON-LD·메타 발행일', r.publishedAt, ['jsonld:datepublished', 'jsonld:datecreated', 'jsonld:uploaddate', 'meta:article:published', 'meta:datepublished', 'meta:pubdate', 'meta:publishdate', 'time:datetime']),
+    row('네이버 블로그 작성일', r.naverPublishedAt, ['naver:']),
     row('URL 경로 날짜', r.pathDate, ['url_path']),
-    row('HTTP Last-Modified', adopted === 'header:last-modified' ? r.effectiveDate : null, ['header:last-modified']),
+    row('HTTP Last-Modified', r.serverModifiedAt, ['header:last-modified']),
   ];
 }
 
@@ -436,15 +468,17 @@ export function dateEvidence(result) {
 // Filters / risk weights (same contract as v10).
 // ---------------------------------------------------------------------------
 
-/** Risk = dead/blocked/timeout/error/invalid OR alive-but-old (18 months+). */
+/** Risk = dead/blocked/challenge/timeout/error/invalid OR alive-but-old (18 months+). Excluded source-site URLs are not risk. */
 export function isRiskRecord(r) {
   if (!r) return false;
+  if (r.status === 'excluded') return false;
   return r.status !== 'alive' || r.freshness === 'old';
 }
 
-/** Needs attention for the worklist: anything not a live, fresh page. */
+/** Needs attention for the worklist: anything not a live, fresh page (excluded source-site URLs excluded). */
 export function needsAttention(r) {
   if (!r) return false;
+  if (r.status === 'excluded') return false;
   return r.status !== 'alive' || r.freshness !== 'fresh';
 }
 
@@ -462,9 +496,11 @@ export function matchesFilter(r, filter) {
     case 'dead':
       return r.status === 'dead';
     case 'down':
-      return ['blocked', 'timeout', 'error', 'invalid'].includes(r.status);
+      return ['blocked', 'challenge', 'timeout', 'error', 'invalid'].includes(r.status);
     case 'unknown':
       return r.status === 'alive' && r.freshness === 'unknown';
+    case 'excluded':
+      return r.status === 'excluded';
     default:
       return true;
   }
@@ -491,7 +527,9 @@ export function buildCitationOccurrences(questionList) {
 export function summarizeRecords(records) {
   const out = {
     checked: 0,
-    status: { alive: 0, dead: 0, blocked: 0, timeout: 0, error: 0, invalid: 0 },
+    measured: 0,
+    excluded: 0,
+    status: { alive: 0, dead: 0, blocked: 0, challenge: 0, timeout: 0, error: 0, invalid: 0, excluded: 0 },
     freshness: { fresh: 0, caution: 0, old: 0, unknown: 0 },
     freshnessOfAlive: { fresh: 0, caution: 0, old: 0, unknown: 0 },
     risk: 0,
@@ -500,6 +538,8 @@ export function summarizeRecords(records) {
   for (const r of records || []) {
     if (!r) continue;
     out.checked += 1;
+    if (r.status === 'excluded') out.excluded += 1;
+    else out.measured += 1;
     out.status[r.status] = (out.status[r.status] || 0) + 1;
     out.freshness[r.freshness in out.freshness ? r.freshness : 'unknown'] += 1;
     if (r.status === 'alive') out.freshnessOfAlive[r.freshness in out.freshnessOfAlive ? r.freshness : 'unknown'] += 1;
@@ -563,8 +603,9 @@ export function csvChecklist(rows, scopeLabel) {
 
 export function actionFor(r) {
   if (!r) return '';
+  if (r.status === 'excluded') return '출처 사이트(GenRank.com) — 자동 검진 제외';
   if (r.status === 'dead') return '삭제·404 링크 교체';
-  if (r.status === 'blocked' || r.status === 'timeout' || r.status === 'invalid') return '접근 확인·대체 출처 확보';
+  if (r.status === 'blocked' || r.status === 'challenge' || r.status === 'timeout' || r.status === 'invalid') return '접근 확인·대체 출처 확보';
   if (r.status === 'error') return 'URL 재확인·대체 출처 확보';
   if (r.freshness === 'old') return '최신 자료로 교체·재작성';
   if (r.freshness === 'caution') return '수치·날짜 갱신 검토';
@@ -574,8 +615,10 @@ export function actionFor(r) {
 
 export function riskWeight(r) {
   let w = 0;
+  if (r.status === 'excluded') return -1;
   if (r.status === 'dead') w += 5000;
   else if (r.status === 'blocked') w += 2500;
+  else if (r.status === 'challenge') w += 2400;
   else if (r.status === 'timeout') w += 2200;
   else if (r.status === 'error') w += 1900;
   else if (r.status === 'invalid') w += 1500;

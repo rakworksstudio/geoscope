@@ -1,14 +1,18 @@
 #!/usr/bin/env node
-// GeoScope v11 — build the small, real-data aggregates the home spread needs.
+// GeoScope v12 — build the small, real-data aggregates the home spread needs.
 //
 // Reads (never invents):
-//   public/data/citation-audit.json   — 4,513 measured citation records
+//   public/data/citation-audit.json   — measured citation records
 //   public/data/audit/summary.json    — official totals + examples
 // Writes:
 //   public/data/audit/distribution.json
 //     · years[]      : 발행·수정 연도별 건수 (최신/주의/오래됨 분해)
 //     · dated        : 날짜를 확인한 정상 페이지 수
-//     · samples      : URL 검진기 1클릭 실전 샘플 3개 (실측 레코드에서 선택)
+//     · samples      : URL 검진기 1클릭 실전 샘플 3개 — chosen dynamically from the measured
+//                      records and validated (no domain is hard-coded)
+//
+// The output has no timestamp of its own (generatedAt = the audit's checkedAt) so running the
+// build twice on the same audit data produces the identical file and no needless git diff.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +41,7 @@ const years = [...byYear.values()].sort((a, b) => a.year - b.year);
 const firstYear = years[0]?.year ?? null;
 const lastYear = years[years.length - 1]?.year ?? null;
 
-// --- one-click live samples: real measured URLs ---
+// --- one-click live samples: chosen from measured records only, then validated ---
 const hostOf = (u) => {
   try {
     return new URL(u).hostname.replace(/^www\./, '');
@@ -45,16 +49,29 @@ const hostOf = (u) => {
     return '';
   }
 };
-const oldTop = records
-  .filter((r) => r.status === 'alive' && r.freshness === 'old')
-  .sort((a, b) => (b.ageMonths || 0) - (a.ageMonths || 0))[0];
+const oldTop =
+  [...records]
+    .filter((r) => r.status === 'alive' && r.freshness === 'old' && r.effectiveDate)
+    .sort((a, b) => (b.ageMonths || 0) - (a.ageMonths || 0) || String(a.url).localeCompare(String(b.url)))[0] ||
+  records.find((r) => r.status === 'alive' && r.freshness === 'old');
 const deadPick =
-  records.find((r) => r.status === 'dead' && r.httpCode === 404 && /hansungshowcase/.test(r.url)) ||
-  records.find((r) => r.status === 'dead' && r.httpCode === 410) ||
-  records.find((r) => r.status === 'dead');
+  [...records]
+    .filter((r) => r.status === 'dead' && Number.isFinite(r.httpCode))
+    .sort((a, b) => String(a.url).localeCompare(String(b.url)))[0] || records.find((r) => r.status === 'dead');
 const freshPick =
-  results['https://www.shopify.com/kr/blog/best-ecommerce-platforms'] ||
-  records.find((r) => r.status === 'alive' && r.freshness === 'fresh' && r.httpCode === 200 && r.ageDays >= 30 && r.ageDays <= 150);
+  [...records]
+    .filter((r) => r.status === 'alive' && r.freshness === 'fresh' && r.httpCode === 200 && r.ageDays >= 30 && r.ageDays <= 150)
+    .sort((a, b) => (b.ageDays || 0) - (a.ageDays || 0) || String(a.url).localeCompare(String(b.url)))[0] ||
+  records.find((r) => r.status === 'alive' && r.freshness === 'fresh');
+
+if (!oldTop || !deadPick || !freshPick) {
+  throw new Error('Could not select measured samples (old/dead/fresh) from the audit results.');
+}
+// Validate the dynamic picks against the contract the UI assumes.
+if (!(oldTop.status === 'alive' && oldTop.freshness === 'old')) throw new Error(`old sample is not an old alive record: ${oldTop.url}`);
+if (!(deadPick.status === 'dead')) throw new Error(`dead sample is not dead: ${deadPick.url}`);
+if (!(freshPick.status === 'alive' && freshPick.freshness === 'fresh')) throw new Error(`fresh sample is not fresh: ${freshPick.url}`);
+if (!results[oldTop.url] || !results[deadPick.url] || !results[freshPick.url]) throw new Error('sample URL missing from audit results');
 
 const samples = {
   old: {
@@ -78,10 +95,11 @@ const samples = {
 };
 
 const distribution = {
-  generatedAt: new Date().toISOString(),
   checkedAt: summary.checkedAt,
   week_start: summary.week_start,
   total: records.length,
+  measured: summary.totals?.measured ?? records.filter((r) => r.status !== 'excluded').length,
+  excluded: summary.totals?.excluded ?? 0,
   dated,
   years,
   yearRange: [firstYear, lastYear],

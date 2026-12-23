@@ -11,11 +11,16 @@
 //      no single-label internal host names, and every DNS answer is checked. Redirects are
 //      followed manually (bounded hop count) and re-validated at every hop.
 //   2. Performs a real HTTP GET (Range request, bounded body read) and classifies the
-//      survival status: alive / dead (404·410) / blocked (401·403·429·451…) / timeout /
-//      error / invalid.
+//      survival status: alive / dead (404·410) / blocked (401·403·429·451…) / challenge
+//      (HTTP 202 bot check with no body) / timeout / error / invalid. GenRank.com hosts are
+//      `excluded` without any network request (they are the source site itself).
 //   3. Extracts the real publication/modification signals that the page actually exposes:
 //      <meta article:published_time|article:modified_time|og:updated_time>, JSON-LD
 //      datePublished/dateModified/uploadDate, URL path date, and Last-Modified header.
+//      For Naver Blog posts the publication date is read from PostView.naver (se_publishDate)
+//      or the mobile page (blog_date) through a separately SSRF-validated hop.
+//      Date precedence: JSON-LD dateModified → meta modification date → JSON-LD/meta
+//      publication date → URL path date → HTTP Last-Modified (server time, last resort).
 //      Nothing is guessed: when no date can be established the freshness is `unknown`.
 //   4. Classifies freshness relative to the check time: fresh (≤ 6 months) / caution
 //      (6–18 months) / old (> 18 months) / unknown.
@@ -30,6 +35,19 @@ export const MAX_BODY_BYTES = 128 * 1024;
 
 export const FRESH_MAX_DAYS = 183; // ~6 months
 export const CAUTION_MAX_DAYS = 548; // ~18 months
+
+export const EXCLUDED_SOURCE_HOST = 'genrank.com';
+const NAVER_BLOG_HOSTS = new Set(['blog.naver.com', 'm.blog.naver.com']);
+
+/** GenRank.com and its subdomains are the source site: never send them an automated request. */
+export function isExcludedSourceHost(hostname) {
+  const h = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  return h === EXCLUDED_SOURCE_HOST || h.endsWith(`.${EXCLUDED_SOURCE_HOST}`);
+}
+
+export function isNaverBlogHost(hostname) {
+  return NAVER_BLOG_HOSTS.has(String(hostname || '').toLowerCase());
+}
 
 const BLOCKED_EXACT_HOSTS = new Set([
   'localhost',
@@ -461,42 +479,44 @@ export function extractMetadata(html, headers, finalUrl, nowMs) {
     return headers[name] ?? headers[name.toLowerCase()] ?? null;
   };
 
-  const candidates = [];
-  const push = (label, entry) => {
-    if (!entry || !entry.value) return;
+  // v12 date precedence (kept identical in the method text, README and tests):
+  //   1. JSON-LD dateModified
+  //   2. meta modification date (article:modified_time, og:updated_time, dateModified, …)
+  //   3. JSON-LD publication date (datePublished, dateCreated, uploadDate)
+  //   4. meta publication date (article:published_time, pubdate, …)
+  //   5. URL path date (/YYYY/MM/DD/)
+  //   6. HTTP Last-Modified — the server render time, so it is a separate lowest-priority
+  //      candidate and never displaces an explicit or URL date.
+  const toCandidate = (label, entry) => {
+    if (!entry || !entry.value) return null;
     const d = parseDateValue(entry.value);
-    if (!d) return;
-    if (d.ms > nowMs + 2 * 24 * 3600 * 1000) return; // ignore clearly future timestamps
-    candidates.push({ label, ms: d.ms, precision: d.precision, basis: entry.basis || label });
+    if (!d) return null;
+    if (d.ms > nowMs + 2 * 24 * 3600 * 1000) return null; // ignore clearly future timestamps
+    return { label, ms: d.ms, precision: d.precision, basis: entry.basis || label };
   };
 
-  // Explicit in-page dates first.
-  push('modified', parsed.modified);
-  push('published', parsed.published);
-  push('modified', parsed.jsonLdModified);
-  push('published', parsed.jsonLdPublished);
+  const jsonLdModified = toCandidate('jsonld-modified', parsed.jsonLdModified);
+  const metaModified = toCandidate('meta-modified', parsed.modified);
+  const jsonLdPublished = toCandidate('jsonld-published', parsed.jsonLdPublished);
+  const metaPublished = toCandidate('meta-published', parsed.published);
 
-  // Then URL path evidence (clearly labeled), then HTTP Last-Modified header.
   const pathDate = parseUrlPathDate(finalUrl);
-  if (pathDate) candidates.push({ label: 'path', ms: pathDate.ms, precision: pathDate.precision, basis: 'url_path' });
+  const path = pathDate ? { label: 'path', ms: pathDate.ms, precision: pathDate.precision, basis: 'url_path' } : null;
 
+  let serverModified = null;
   const lastMod = getHeader('last-modified');
   if (lastMod) {
     const d = parseDateValue(lastMod);
     if (d && d.ms <= nowMs + 2 * 24 * 3600 * 1000) {
-      candidates.push({ label: 'modified', ms: d.ms, precision: 'day', basis: 'header:last-modified' });
+      serverModified = { label: 'server-modified', ms: d.ms, precision: 'day', basis: 'header:last-modified' };
     }
   }
 
-  const pick = (label) => candidates.find((c) => c.label === label) || null;
-  const published = pick('published');
-  const modified = pick('modified');
-  const path = pick('path');
+  const precedence = [jsonLdModified, metaModified, jsonLdPublished, metaPublished, path, serverModified].filter(Boolean);
 
-  // Effective date precedence: explicit modification > explicit publication > URL path date >
-  // Last-Modified header (Last-Modified is often the server render time, so it is the last resort).
-  let effective = modified || published || path || candidates.find((c) => c.basis === 'header:last-modified') || null;
-  if (!effective && candidates.length) effective = candidates[0];
+  const published = jsonLdPublished || metaPublished;
+  const modified = jsonLdModified || metaModified;
+  const effective = precedence[0] || null;
 
   const iso = (ms) => new Date(ms).toISOString();
   let ageDays = null;
@@ -515,6 +535,7 @@ export function extractMetadata(html, headers, finalUrl, nowMs) {
     publishedAt: published ? iso(published.ms) : null,
     modifiedAt: modified ? iso(modified.ms) : null,
     pathDate: path ? iso(path.ms) : null,
+    serverModifiedAt: serverModified ? iso(serverModified.ms) : null,
     effectiveDate: effective ? iso(effective.ms) : null,
     dateBasis: effective ? effective.basis : null,
     datePrecision: effective ? effective.precision : null,
@@ -532,6 +553,126 @@ export function classifyHttpStatus(code) {
   if ([401, 403, 405, 406, 409, 418, 429, 451].includes(code)) return 'blocked';
   return 'error';
 }
+
+// ---------- Naver Blog date reading (v12) ----------
+
+/** Extract the publish date text from Naver Blog PostView (se_publishDate) or mobile (blog_date) HTML. */
+export function extractNaverBlogDate(html) {
+  const text = String(html || '');
+  const dateRe = '(\\d{4})\\.\\s*(\\d{1,2})\\.\\s*(\\d{1,2})\\.\\s*(\\d{1,2}):(\\d{2})';
+  const patterns = [
+    ['se_publishDate', new RegExp(`class\\s*=\\s*["'][^"']*se_publishDate[^"']*["'][^>]*>\\s*${dateRe}`, 'i')],
+    ['se_publishDate', new RegExp(`se_publishDate[^>\\n]{0,80}>\\s*${dateRe}`, 'i')],
+    ['blog_date', new RegExp(`class\\s*=\\s*["']blog_date["'][\\s\\S]{0,200}?${dateRe}`, 'i')],
+    ['blog_date', new RegExp(`blog_date[\\s\\S]{0,200}?${dateRe}`, 'i')],
+  ];
+  for (const [field, re] of patterns) {
+    const m = re.exec(text);
+    if (!m) continue;
+    const [year, month, day, hour, minute] = m.slice(1, 6).map(Number);
+    if (year < 1990 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) continue;
+    // Naver Blog shows KST wall-clock time (UTC+9).
+    const ms = Date.UTC(year, month - 1, day, hour, minute) - 9 * 3600 * 1000;
+    return { field, ms, text: `${m[1]}. ${m[2]}. ${m[3]}. ${m[4]}:${m[5]}`, iso: new Date(ms).toISOString() };
+  }
+  return null;
+}
+
+/** Derive the PostView.naver address (blogId + logNo) from a Naver Blog URL or its frame HTML. */
+export function naverPostViewTarget(urlString, frameHtml) {
+  let u;
+  try {
+    u = new URL(urlString);
+  } catch {
+    return null;
+  }
+  const host = u.hostname.toLowerCase();
+  if (!isNaverBlogHost(host)) return null;
+  let blogId = u.searchParams.get('blogId');
+  let logNo = u.searchParams.get('logNo');
+  if ((!blogId || !logNo) && frameHtml) {
+    const m = /PostView\.naver\?([^"'<>\s]+)/i.exec(String(frameHtml));
+    if (m) {
+      const q = new URLSearchParams(m[1].replace(/&amp;/g, '&'));
+      blogId = blogId || q.get('blogId');
+      logNo = logNo || q.get('logNo');
+    }
+  }
+  if (!blogId || !logNo) {
+    const m = /^\/([A-Za-z0-9_-]+)\/(\d+)\/?$/.exec(u.pathname);
+    if (m) {
+      blogId = blogId || m[1];
+      logNo = logNo || m[2];
+    }
+  }
+  if (!blogId || !logNo || !/^[A-Za-z0-9_-]{1,80}$/.test(blogId) || !/^\d{1,20}$/.test(logNo)) return null;
+  const base = host.startsWith('m.') ? 'https://m.blog.naver.com/PostView.naver' : 'https://blog.naver.com/PostView.naver';
+  return `${base}?blogId=${encodeURIComponent(blogId)}&logNo=${encodeURIComponent(logNo)}`;
+}
+
+/** Fetch the PostView page with per-hop SSRF validation, restricted to Naver Blog hosts only. */
+async function fetchNaverPostView(target, { fetchImpl, resolveHost, timeoutMs, userAgent, maxBytes }) {
+  let current = target;
+  for (let hop = 0; hop <= 3; hop += 1) {
+    const valid = await validateUrl(current, { resolveHost });
+    if (!valid.ok || !isNaverBlogHost(valid.hostname)) return null;
+    const timeout = withTimeout(timeoutMs);
+    let res;
+    try {
+      res = await fetchImpl(current, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: {
+          'User-Agent': userAgent,
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'ko-KR,ko;q=0.9,en;q=0.7',
+          Range: `bytes=0-${maxBytes - 1}`,
+        },
+        signal: timeout.controller.signal,
+      });
+    } catch {
+      timeout.clear();
+      return null;
+    }
+    const code = res.status;
+    if (code >= 300 && code < 400) {
+      timeout.clear();
+      const loc = res.headers.get('location');
+      try {
+        if (res.body && typeof res.body.cancel === 'function') await res.body.cancel();
+      } catch {
+        // ignore
+      }
+      if (!loc) return null;
+      try {
+        current = new URL(loc, current).href;
+      } catch {
+        return null;
+      }
+      continue;
+    }
+    if (code !== 200 && code !== 206) {
+      timeout.clear();
+      try {
+        if (res.body && typeof res.body.cancel === 'function') await res.body.cancel();
+      } catch {
+        // ignore
+      }
+      return null;
+    }
+    let bytes;
+    try {
+      bytes = await readLimitedBytes(res, maxBytes);
+    } catch {
+      bytes = new Uint8Array(0);
+    }
+    timeout.clear();
+    const html = decodeBody(bytes, res.headers.get('content-type') || '');
+    return { html, url: current };
+  }
+  return null;
+}
+const NAVER_POSTVIEW_MAX_BYTES = 512 * 1024;
 
 function normalizeCharset(label) {
   if (!label) return null;
@@ -622,6 +763,8 @@ function baseResult(url, checkedAt) {
     publishedAt: null,
     modifiedAt: null,
     pathDate: null,
+    serverModifiedAt: null,
+    naverPublishedAt: null,
     effectiveDate: null,
     dateBasis: null,
     datePrecision: null,
@@ -671,6 +814,22 @@ export async function checkUrl(rawUrl, options = {}) {
   const started = Date.now();
 
   const result = baseResult(typeof rawUrl === 'string' ? rawUrl.trim() : '', checkedAt);
+
+  // GenRank.com is the source site itself: exclude without any DNS or HTTP request.
+  let rawHost = '';
+  try {
+    rawHost = new URL(result.url).hostname.toLowerCase();
+  } catch {
+    rawHost = '';
+  }
+  if (rawHost && isExcludedSourceHost(rawHost)) {
+    result.status = 'excluded';
+    result.error = 'EXCLUDED_SOURCE_SITE';
+    result.message = 'GenRank.com(출처 사이트) 주소는 검진에서 제외합니다.';
+    result.excluded = true;
+    result.elapsedMs = Date.now() - started;
+    return result;
+  }
 
   const initial = await validateUrl(rawUrl, { resolveHost });
   if (!initial.ok) {
@@ -773,6 +932,16 @@ export async function checkUrl(rawUrl, options = {}) {
     result.finalUrl = currentUrl;
     result.redirects = redirects;
     result.status = classifyHttpStatus(code);
+    // HTTP 202 with an AWS WAF (or similar) bot challenge and an empty body is not a page:
+    // keep it out of `alive` and record it as an unverified challenge.
+    if (code === 202) {
+      const wafAction = String(res.headers.get('x-amzn-waf-action') || '').toLowerCase();
+      const contentLength = res.headers.get('content-length');
+      if (wafAction === 'challenge' || contentLength === '0') {
+        result.status = 'challenge';
+        result.error = 'BOT_CHALLENGE';
+      }
+    }
 
     if (result.status === 'alive') {
       let bytes = new Uint8Array(0);
@@ -788,8 +957,62 @@ export async function checkUrl(rawUrl, options = {}) {
       Object.assign(result, meta);
       result.bytesRead = bytes.length;
       result.contentType = contentType.split(';')[0] || null;
+
+      // Naver Blog (v12): the PC page is an empty frame and the mobile page carries blog_date.
+      // When no date was found yet, read se_publishDate / blog_date safely (validated hop,
+      // Naver Blog hosts only). Never raises: any failure leaves freshness unknown.
+      if (!result.effectiveDate) {
+        let naverHost = '';
+        try {
+          naverHost = new URL(currentUrl).hostname.toLowerCase();
+        } catch {
+          naverHost = '';
+        }
+        if (isNaverBlogHost(naverHost)) {
+          let hit = extractNaverBlogDate(html);
+          let sourceUrl = currentUrl;
+          if (!hit) {
+            const target = naverPostViewTarget(currentUrl, html);
+            if (target) {
+              const pv = await fetchNaverPostView(target, {
+                fetchImpl,
+                resolveHost,
+                timeoutMs: Math.max(timeoutMs, 8000),
+                userAgent,
+                maxBytes: NAVER_POSTVIEW_MAX_BYTES,
+              });
+              if (pv) {
+                hit = extractNaverBlogDate(pv.html);
+                sourceUrl = pv.url;
+              }
+            }
+          }
+          if (hit && hit.ms <= nowMs + 24 * 3600 * 1000) {
+            const ageDays = Math.max(0, Math.floor((nowMs - hit.ms) / 86400000));
+            result.naverPublishedAt = hit.iso;
+            result.effectiveDate = hit.iso;
+            result.dateBasis = `naver:${hit.field}`;
+            result.datePrecision = 'day';
+            result.ageDays = ageDays;
+            result.ageMonths = Math.round((ageDays / 30.4375) * 10) / 10;
+            result.freshness = classifyFreshness(ageDays);
+            result.dateSourceUrl = sourceUrl;
+          }
+        }
+      }
     } else {
       timeout.clear();
+      if (code === 429) {
+        const ra = res.headers.get('retry-after');
+        if (ra) {
+          const n = Number(ra);
+          if (Number.isFinite(n) && n >= 0) result.retryAfterSeconds = Math.round(n);
+          else {
+            const t = Date.parse(ra);
+            if (!Number.isNaN(t)) result.retryAfterSeconds = Math.max(0, Math.ceil((t - Date.now()) / 1000));
+          }
+        }
+      }
       try {
         if (res.body && typeof res.body.cancel === 'function') await res.body.cancel();
       } catch {

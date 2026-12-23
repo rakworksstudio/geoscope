@@ -49,11 +49,15 @@ else {
   for (const needle of [
     '인용 유통기한',
     'AI가 추천 근거로 댄 인용',
-    '3건 중 1건은 지금 열리지 않거나 낡았습니다',
+    '18개월 넘은 옛 글',
     '유통기한 검진',
     'Markdown 체크리스트 복사',
     'CSV 복사',
     '공유 링크 복사',
+    '출처: GenRank.com',
+    '검진 제외 (출처 사이트)',
+    '확인 대기(봇 확인)',
+    '__INITIAL_DATA__',
     'GenRank.com',
     '측정 주',
     '실제 HTTP',
@@ -75,6 +79,9 @@ else {
     '고칠 액션',
   ]) {
     if (!js.includes(needle)) errors.push(`bundle missing expected string: ${needle}`);
+  }
+  for (const banned of ['3건 중 1건은 지금 열리지 않거나 낡았습니다', '35.6%', '이번 주 결론', '데이터 출처']) {
+    if (js.includes(banned)) errors.push(`bundle still contains removed v11 wording: ${banned}`);
   }
   for (const banned of ['linear-gradient', 'radial-gradient', 'conic-gradient']) {
     if (css.includes(banned)) errors.push(`CSS contains banned gradient: ${banned}`);
@@ -105,19 +112,33 @@ const meta = readJson(path.join(DATA, 'meta.json'));
 const curated = meta.curated || [];
 const homeTitle = titleOf(indexHtml);
 const homeRoot = rootInner(indexHtml);
+const summary0 = readJson(path.join(DATA, 'audit/summary.json'));
+const fa0 = summary0.freshnessOfAlive;
+const dated0 = fa0.fresh + fa0.caution + fa0.old;
+const oldPct0 = dated0 > 0 ? ((fa0.old / dated0) * 100).toFixed(1) : '0.0';
+const nf0 = (n) => Number(n || 0).toLocaleString('ko-KR');
+const headlineNeedle = `날짜를 확인한 ${nf0(dated0)}건 중 ${nf0(fa0.old)}건(${oldPct0}%)은 18개월 넘은 옛 글`;
+// renderToString inserts <!-- --> between adjacent text nodes — strip comments/tags when checking copy.
+const plainHome = homeRoot.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '');
 if (homeRoot.length < 4000) errors.push(`home #root content too small (${homeRoot.length})`);
 if (
-  !homeRoot.includes('AI가 추천 근거로 댄 인용') ||
-  !homeRoot.includes('3건 중 1건은 지금 열리지 않거나 낡았습니다') ||
-  !homeRoot.includes('4,513') ||
+  !plainHome.includes('AI가 추천 근거로 댄 인용') ||
+  !plainHome.includes(headlineNeedle) ||
+  !plainHome.includes('4,513') ||
+  !plainHome.includes('4,428') ||
   !homeRoot.includes('data-examples="old"') ||
   !homeRoot.includes('data-stacked-bar="1"') ||
   !homeRoot.includes('data-year-chart="1"') ||
   !homeRoot.includes('data-worst="1"') ||
   (homeRoot.match(/data-bucket=/g) || []).length !== 6
 ) {
-  errors.push('home first HTML missing v11 headline / stacked bar / year chart / worst cases / examples');
+  errors.push('home first HTML missing v12 headline / stacked bar / year chart / worst cases / examples');
 }
+for (const banned of ['3건 중 1건은 지금 열리지 않거나 낡았습니다', '35.6%', '이번 주']) {
+  if (plainHome.includes(banned)) errors.push(`home HTML still contains removed wording: ${banned}`);
+}
+if (!homeRoot.includes('data-excluded-note="1"')) errors.push('home HTML missing excluded-source-site note');
+if (!/__INITIAL_DATA__/.test(indexHtml)) errors.push('home HTML missing __INITIAL_DATA__ block');
 if (homeRoot.includes('%EB%8C%80%EC%B6%9C')) warnings.push('home HTML shows a percent-encoded Korean URL in markup');
 if (!metaContent(indexHtml, 'name', 'description').includes('실제 HTTP')) errors.push('home meta description missing');
 if (!indexHtml.includes('rel="canonical" href="https://geoscope-21z.pages.dev/"')) errors.push('home canonical missing');
@@ -209,6 +230,21 @@ if (!/User-agent: \*/.test(robots) || !/Allow: \//.test(robots) || !/Sitemap: ht
   errors.push('robots.txt invalid or noindex present');
 }
 if (!exists(path.join(DIST, '_redirects'))) errors.push('dist/_redirects missing');
+else if (/\/\*\s+\/index\.html\s+200/.test(read(path.join(DIST, '_redirects')))) errors.push('dist/_redirects still has the SPA catch-all 200 rule');
+if (!exists(path.join(DIST, '404.html'))) errors.push('dist/404.html missing');
+else if (!read(path.join(DIST, '404.html')).includes('이 주소의 검진표가 없습니다')) errors.push('dist/404.html content missing');
+// v12 #9: every built HTML page must carry the exact string `출처: GenRank.com` in its footer.
+const allHtmlFiles = listFiles(DIST).filter((p) => p.endsWith('.html'));
+const missingSourceFooter = [];
+for (const f of allHtmlFiles) {
+  if (!read(f).includes('출처: GenRank.com')) missingSourceFooter.push(path.relative(DIST, f));
+}
+if (missingSourceFooter.length) errors.push(`pages missing "출처: GenRank.com" (${missingSourceFooter.length}): ${missingSourceFooter.slice(0, 5).join(', ')}`);
+else ok.push(`source footer: "출처: GenRank.com" present on all ${allHtmlFiles.length} HTML pages (209 routes + 404)`);
+// v12 #11: retired data URLs must not exist in dist.
+for (const oldData of ['data/brands.json', 'data/index.json', 'data/questions_index.json', 'data/briefing.json', 'data/models.json', 'data/sources.json', 'data/global_index.json', 'data/questions_manifest.json', 'data/categories', 'data/global']) {
+  if (exists(path.join(DIST, oldData))) errors.push(`retired data path still in dist: ${oldData}`);
+}
 const ogDefault = path.join(DIST, 'og/og-default.png');
 if (!exists(ogDefault) || fs.statSync(ogDefault).size < 5000) errors.push('dist/og/og-default.png missing/small');
 else ok.push('OG images: og-default.png + 42 category cards present');
@@ -224,19 +260,38 @@ const urls = Object.keys(results);
 const t = summary.totals || {};
 if (t.checked !== urls.length) errors.push(`audit checked ${t.checked} != results ${urls.length}`);
 if (t.uniqueUrls !== urls.length) errors.push(`audit uniqueUrls ${t.uniqueUrls} != results ${urls.length}`);
-if (urls.length !== 4513) warnings.push(`audit unique URLs = ${urls.length} (expected 4513 at v11 build)`);
+if (urls.length !== 4513) warnings.push(`audit unique URLs = ${urls.length} (expected 4513 at v12 build)`);
 const stSum = Object.values(t.status || {}).reduce((a, b) => a + b, 0);
 const frSum = Object.values(t.freshness || {}).reduce((a, b) => a + b, 0);
 if (stSum !== urls.length) errors.push(`audit status sum ${stSum} != ${urls.length}`);
 if (frSum !== urls.length) errors.push(`audit freshness sum ${frSum} != ${urls.length}`);
+if (t.measured !== urls.length - (t.status.excluded || 0)) errors.push(`audit measured ${t.measured} != ${urls.length} − excluded ${t.status.excluded}`);
+if (!(t.status.excluded > 0)) errors.push('audit status.excluded is missing/0 — GenRank.com URLs must be excluded');
+if (!(t.status.challenge > 0)) warnings.push('audit status.challenge is 0 (HTTP 202 bot challenge records expected for news.jkn.co.kr)');
+const VALID_STATUS = ['alive', 'dead', 'blocked', 'challenge', 'timeout', 'error', 'invalid', 'excluded'];
+let badExcluded = 0;
+let excludedNotGenrank = 0;
+let genrankNotExcluded = 0;
+let refusedLeft = 0;
 let badFresh = 0;
 let missingChecked = 0;
 let fabricatedDate = 0;
 for (const [url, r] of Object.entries(results)) {
   if (r.url !== url) errors.push(`audit key/url mismatch: ${url}`);
   if (!r.checkedAt || Number.isNaN(Date.parse(r.checkedAt))) missingChecked += 1;
-  if (!['alive', 'dead', 'blocked', 'timeout', 'error', 'invalid'].includes(r.status)) errors.push(`invalid audit status ${r.status} for ${url}`);
+  if (!VALID_STATUS.includes(r.status)) errors.push(`invalid audit status ${r.status} for ${url}`);
   if (!['fresh', 'caution', 'old', 'unknown'].includes(r.freshness)) errors.push(`invalid freshness ${r.freshness} for ${url}`);
+  let host = '';
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    host = '';
+  }
+  const isGenrank = host === 'genrank.com' || host.endsWith('.genrank.com');
+  if (isGenrank && r.status !== 'excluded') genrankNotExcluded += 1;
+  if (r.status === 'excluded' && !isGenrank) excludedNotGenrank += 1;
+  if (r.status === 'excluded' && (r.httpCode !== null || r.pageTitle !== null)) badExcluded += 1;
+  if (r.status === 'error' && /ECONNREFUSED/.test(String(r.error || ''))) refusedLeft += 1;
   if (r.effectiveDate) {
     const ms = Date.parse(r.effectiveDate);
     if (Number.isNaN(ms)) fabricatedDate += 1;
@@ -252,7 +307,11 @@ for (const [url, r] of Object.entries(results)) {
 if (missingChecked) errors.push(`${missingChecked} audit records missing/invalid checkedAt`);
 if (fabricatedDate) errors.push(`${fabricatedDate} audit records inconsistent date/freshness`);
 if (badFresh) errors.push(`${badFresh} audit records freshness threshold mismatch`);
-if (errors.every((e) => !/audit/.test(e))) ok.push(`audit: ${urls.length} real URLs · alive ${t.status.alive}/dead ${t.status.dead}/blocked ${t.status.blocked}/timeout ${t.status.timeout}/error ${t.status.error}/invalid ${t.status.invalid} · fresh ${t.freshness.fresh}/caution ${t.freshness.caution}/old ${t.freshness.old}/unknown ${t.freshness.unknown}`);
+if (genrankNotExcluded) errors.push(`${genrankNotExcluded} GenRank.com URLs were not excluded`);
+if (excludedNotGenrank) errors.push(`${excludedNotGenrank} excluded records are not GenRank.com hosts`);
+if (badExcluded) errors.push(`${badExcluded} excluded records carry HTTP/title data (must be 0 requests)`);
+if (refusedLeft) errors.push(`${refusedLeft} records still failed with ECONNREFUSED (transitional runner failure, re-measure them)`);
+if (errors.every((e) => !/audit/.test(e))) ok.push(`audit: ${urls.length} URLs · measured ${t.measured} · excluded ${t.status.excluded} (0 requests) · alive ${t.status.alive}/dead ${t.status.dead}/blocked ${t.status.blocked}/challenge ${t.status.challenge}/timeout ${t.status.timeout}/error ${t.status.error}/invalid ${t.status.invalid} · fresh ${t.freshness.fresh}/caution ${t.freshness.caution}/old ${t.freshness.old}/unknown ${t.freshness.unknown}`);
 
 // examples must be actual audit records
 for (const kind of ['old', 'dead', 'blocked']) {
@@ -295,29 +354,35 @@ else {
   ok.push(`v11 distribution: ${dist.years.length} years · dated ${dist.dated} · 3 real live-check samples`);
 }
 
-// snapshot basics
-const index = readJson(path.join(DATA, 'index.json'));
-const models = readJson(path.join(DATA, 'models.json'));
-if (index.total !== 622 || index.categories.length !== 622) errors.push('index.json 622 categories mismatch');
-if (models.models.length !== 6) errors.push('models.json 6 AI surfaces mismatch');
+// snapshot basics (meta.json only after v12 cleanup)
+if (meta.category_count !== 622) errors.push('meta category_count 622 mismatch');
+if ((meta.models || []).length !== 6) errors.push('meta models 6 AI surfaces mismatch');
 if (curated.length !== 42) errors.push('meta curated 42 mismatch');
-ok.push(`snapshot: ${index.categories.length} categories · ${models.models.length} AI surfaces · ${curated.length} curated · week ${meta.latest_week_start}`);
+if (!exists(path.join(DATA, 'questions'))) errors.push('public/data/questions missing');
+ok.push(`snapshot: ${meta.category_count} categories · ${(meta.models || []).length} AI surfaces · ${curated.length} curated · week ${meta.latest_week_start}`);
 
 // ---------- 4) Worker + shared modules ----------
-for (const f of ['shared/url-check.js', 'shared/check-endpoint.js', 'worker/index.js', 'worker/wrangler.toml', 'shared/genrank-proxy.js', 'api/genrank.js']) {
+for (const f of ['shared/url-check.js', 'shared/check-endpoint.js', 'worker/index.js', 'worker/rate-limiter.js', 'worker/wrangler.toml']) {
   if (!exists(path.join(ROOT, f))) errors.push(`module missing: ${f}`);
 }
+for (const retired of ['shared/genrank-proxy.js', 'api/genrank.js', 'src/components', 'src/lib', 'src/styles-v6.css', 'src/styles-v8.css', 'src/styles-v9.css']) {
+  if (exists(path.join(ROOT, retired))) errors.push(`retired file still present: ${retired}`);
+}
 const urlCheck = read(path.join(ROOT, 'shared/url-check.js'));
-for (const needle of ['PRIVATE_ADDRESS', 'HOST_NOT_ALLOWED', 'URL_PORT_NOT_ALLOWED', 'REDIRECT_BLOCKED', 'TOO_MANY_REDIRECTS', 'article:published_time', 'dateModified', 'classifyFreshness', 'unknown']) {
+for (const needle of ['PRIVATE_ADDRESS', 'HOST_NOT_ALLOWED', 'URL_PORT_NOT_ALLOWED', 'REDIRECT_BLOCKED', 'TOO_MANY_REDIRECTS', 'article:published_time', 'dateModified', 'classifyFreshness', 'unknown', 'isExcludedSourceHost', 'EXCLUDED_SOURCE_SITE', 'extractNaverBlogDate', 'se_publishDate', 'blog_date', "'challenge'", 'header:last-modified']) {
   if (!urlCheck.includes(needle)) errors.push(`shared/url-check.js missing ${needle}`);
 }
 const endpoint = read(path.join(ROOT, 'shared/check-endpoint.js'));
-for (const needle of ['CHECK_CACHE_SECONDS', 'CHECK_RATE_LIMIT', 'createDohResolver', 'RATE_LIMITED', 'X-Check-Cache', 'inflight']) {
+for (const needle of ['CHECK_CACHE_SECONDS', 'CHECK_RATE_LIMIT', 'createDohResolver', 'RATE_LIMITED', 'X-Check-Cache', 'inflight', 'RATE_LIMIT_DO', 'isExcludedSourceHost']) {
   if (!endpoint.includes(needle)) errors.push(`shared/check-endpoint.js missing ${needle}`);
 }
-if (!read(path.join(ROOT, 'worker/index.js')).includes('handleCheckUrlRequest')) errors.push('worker/index.js not wired to check endpoint');
-if (!read(path.join(ROOT, 'worker/index.js')).includes('handleProxyRequest')) errors.push('worker/index.js not wired to GenRank proxy');
-ok.push('worker: GenRank proxy + /api/check-url (SSRF-safe core · DoH · cache · coalescing · rate limit)');
+const workerSrc = read(path.join(ROOT, 'worker/index.js'));
+if (!workerSrc.includes('handleCheckUrlRequest')) errors.push('worker/index.js not wired to check endpoint');
+if (workerSrc.includes('handleProxyRequest') || workerSrc.includes('genrank-proxy')) errors.push('worker/index.js still imports the retired GenRank proxy');
+if (!workerSrc.includes('404')) errors.push('worker/index.js has no 404 response for retired proxy paths');
+const wranglerToml = read(path.join(ROOT, 'worker/wrangler.toml'));
+if (!wranglerToml.includes('[[ratelimits]]') || !wranglerToml.includes('RATE_LIMIT_DO') || !wranglerToml.includes('new_sqlite_classes')) errors.push('worker/wrangler.toml missing rate limit / Durable Object config');
+ok.push('worker: /api/check-url only (+/api/health); retired GenRank proxy → 404; DO + rate-limit bindings configured');
 
 // ---------- 5) secret scan (source, public data, config; skip ignored/binaries) ----------
 const skipDirs = new Set(['node_modules', '.git', 'dist', 'raw', '.tools', '.wrangler', '.ssr-build', 'tool-results']);

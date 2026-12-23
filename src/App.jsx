@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { usePathRoute } from './v11/router.jsx';
+import React, { useEffect, useMemo, useState } from 'react';
+import { parseRoute, usePathRoute } from './v11/router.jsx';
 import { loadAuditCategories, loadAuditSummary, loadCategoryDetail, loadDistribution, loadMeta, loadQuestionPage } from './v11/api.js';
 import { CategoryPage, HomePage, NotFoundPage, QuestionPage } from './v11/pages.jsx';
 import { SiteFooter, SiteHeader } from './v11/ui.jsx';
@@ -29,56 +29,80 @@ function ErrorState({ error }) {
   );
 }
 
+function routeKeyOf(r) {
+  if (!r) return '';
+  if (r.name === 'category') return `c:${r.key}`;
+  if (r.name === 'question') return `q:${r.slug}`;
+  return r.name || '';
+}
+
+/**
+ * Data the prerendered HTML was rendered from (scripts/prerender.mjs → #__INITIAL_DATA__).
+ * Only accepted when it belongs to the current path, so a mismatched or stale block is ignored.
+ */
+function readInitialData() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return null;
+  const el = document.getElementById('__INITIAL_DATA__');
+  if (!el) return null;
+  try {
+    const parsed = JSON.parse(el.textContent || '');
+    if (!parsed || !parsed.route || !parsed.data) return null;
+    const cur = parseRoute(window.location.pathname);
+    if (routeKeyOf(cur) !== routeKeyOf(parsed.route)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const route = usePathRoute();
-  const [meta, setMeta] = useState(null);
-  const [state, setState] = useState({ status: 'loading', route });
+  const initial = useMemo(() => readInitialData(), []);
+  const initialKey = initial ? routeKeyOf(initial.route) : null;
+  const [meta, setMeta] = useState(initial?.meta || null);
+  const [state, setState] = useState(() =>
+    initial
+      ? { status: 'ready', route: initial.route, data: initial.data, fromInitial: true }
+      : { status: 'loading', route },
+  );
+  const [hydrated, setHydrated] = useState(false);
 
   // Hydration marker for E2E (the interactive app has taken over the pre-rendered HTML).
   useEffect(() => {
     document.documentElement.dataset.hydrated = '1';
+    setHydrated(true);
   }, []);
 
   useEffect(() => {
+    // The prerendered page already carries its exact data: keep it, no "불러오는 중" flash.
+    if (initial && state.fromInitial && routeKeyOf(route) === initialKey) return undefined;
     let alive = true;
-    loadMeta()
-      .then((m) => {
-        if (alive) setMeta(m);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    setState({ status: 'loading', route });
+    setState({ status: 'loading', route, fromInitial: false });
     async function run() {
       try {
         if (route.name === 'home') {
           const [summary, cats, m, distribution] = await Promise.all([loadAuditSummary(), loadAuditCategories(), loadMeta(), loadDistribution()]);
           if (!alive) return;
           setMeta(m);
-          setState({ status: 'ready', route, data: { summary, categories: cats.categories || [], distribution } });
+          setState({ status: 'ready', route, data: { summary, categories: cats.categories || [], distribution }, fromInitial: false });
         } else if (route.name === 'category') {
           const [detail, m] = await Promise.all([loadCategoryDetail(route.key), loadMeta()]);
           if (!alive) return;
           setMeta(m);
-          setState({ status: 'ready', route, data: { detail } });
+          setState({ status: 'ready', route, data: { detail }, fromInitial: false });
         } else if (route.name === 'question') {
           const [page, m] = await Promise.all([loadQuestionPage(route.slug), loadMeta()]);
           if (!alive) return;
           setMeta(m);
-          setState({ status: 'ready', route, data: page });
+          setState({ status: 'ready', route, data: page, fromInitial: false });
         } else {
           if (!alive) return;
-          setState({ status: 'ready', route, data: {} });
+          setState({ status: 'ready', route, data: { notfound: true }, fromInitial: false });
         }
       } catch (err) {
         if (!alive) return;
-        if (err?.status === 404) setState({ status: 'ready', route, data: { notfound: true } });
-        else setState({ status: 'error', route, error: err });
+        if (err?.status === 404) setState({ status: 'ready', route, data: { notfound: true }, fromInitial: false });
+        else setState({ status: 'error', route, error: err, fromInitial: false });
       }
     }
     run();
@@ -89,7 +113,8 @@ export default function App() {
 
   const data = state.data || {};
   const metaForCat = data.detail ? (meta?.curated || []).find((c) => c.key === data.detail.key) : null;
-  const initialUrl = route.name === 'home' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('url') || '' : '';
+  // Read ?url= only after hydration so the first client render matches the prerendered HTML.
+  const initialUrl = hydrated && route.name === 'home' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('url') || '' : '';
   const footerSummary = data.summary || data.detail || null;
 
   let content;
@@ -104,7 +129,7 @@ export default function App() {
   } else if (route.name === 'question' && data.question && data.detail) {
     content = <QuestionPage question={data.question} detail={data.detail} categoryMeta={metaForCat} meta={meta} />;
   } else {
-    content = <NotFoundPage path={route.path || window.location.pathname} />;
+    content = <NotFoundPage path={route.path || (typeof window !== 'undefined' ? window.location.pathname : '/')} />;
   }
 
   return (

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from './router.jsx';
 import { MiniBar } from './charts.jsx';
 import {
@@ -105,6 +105,7 @@ export function SiteHeader({ meta, current = '' }) {
 
 export function SiteFooter({ meta, summary }) {
   const checkedAt = summary?.checkedAt || meta?.generated_at;
+  const week = meta?.latest_week_start || '—';
   return (
     <footer className="site-footer">
       <div className="wrap-wide footer-grid">
@@ -116,12 +117,12 @@ export function SiteFooter({ meta, summary }) {
           </p>
         </div>
         <div className="footer-meta">
-          <p>
-            데이터 출처 <a href={GENRANK_SITE} target="_blank" rel="noopener noreferrer">GenRank.com</a> API v2 ·{' '}
+          <p className="footer-source">
+            출처: GenRank.com · <a href={GENRANK_SITE} target="_blank" rel="noopener noreferrer">GenRank.com</a> API v2 원문 ·{' '}
             <a href="https://www.genrank.com/api/v2/docs.md" target="_blank" rel="noopener noreferrer">API 문서 ↗</a>
           </p>
           <p>
-            측정 주 <span className="mono">{meta?.latest_week_start || '—'}</span> · 실측 <span className="mono">{fmtDateTime(checkedAt)}</span> KST
+            측정 주 <span className="mono">{week}</span> · 실측 <span className="mono">{fmtDateTime(checkedAt)}</span> KST
           </p>
           <p>순위·질문·인용 URL은 GenRank.com 원문이고, 생존 상태·발행일·유통기한 판정은 GeoScope가 실제 요청으로 측정한 값입니다.</p>
         </div>
@@ -218,7 +219,7 @@ export function SummaryLedger({ stats: givenStats, source, week, checkedAt, comp
       label: '실측 인용 URL',
       value: stats.total,
       pctText: '100%',
-      base: '전체 기준',
+      base: '전체 실측 기준',
       note: categories > 1 ? `질문 ${fmtNum(questions)}개 · 카테고리 ${fmtNum(categories)}개` : `질문 ${fmtNum(questions)}개`,
     },
     { key: 'alive', label: '정상 응답', value: stats.alive, pctText: pct(stats.alive, stats.total), base: `실측 ${fmtNum(stats.total)}건 중`, note: 'HTTP 2xx' },
@@ -226,7 +227,7 @@ export function SummaryLedger({ stats: givenStats, source, week, checkedAt, comp
     { key: 'caution', label: '정상 · 주의', value: stats.freshnessAlive.caution, pctText: pct(stats.freshnessAlive.caution, stats.alive), base: `정상 ${fmtNum(stats.alive)}개 중`, note: '6~18개월 (548일)' },
     { key: 'old', label: '정상 · 오래됨', value: stats.freshnessAlive.old, pctText: pct(stats.freshnessAlive.old, stats.datedAlive), base: `날짜 확인 ${fmtNum(stats.datedAlive)}개 중`, note: '18개월 초과' },
     { key: 'unknown', label: '정상 · 날짜 미상', value: stats.freshnessAlive.unknown, pctText: pct(stats.freshnessAlive.unknown, stats.alive), base: `정상 ${fmtNum(stats.alive)}개 중`, note: '페이지·헤더·URL에 날짜 없음' },
-    { key: 'down', label: '접근 차단·오류', value: stats.down, pctText: pct(stats.down, stats.total), base: `실측 ${fmtNum(stats.total)}건 중`, note: downBreakdown(s) },
+    { key: 'down', label: '차단·확인 못 함', value: stats.down, pctText: pct(stats.down, stats.total), base: `실측 ${fmtNum(stats.total)}건 중`, note: downBreakdown(s) },
     { key: 'dead', label: '죽은 링크', value: s.dead || 0, pctText: pct(s.dead || 0, stats.total), base: `실측 ${fmtNum(stats.total)}건 중`, note: 'HTTP 404 · 410' },
   ];
   return (
@@ -256,6 +257,12 @@ export function SummaryLedger({ stats: givenStats, source, week, checkedAt, comp
           </div>
         ))}
       </dl>
+      {stats.excluded > 0 && (
+        <p className="ledger-foot" data-excluded-note="1">
+          수집한 고유 인용 URL <b>{fmtNum(stats.totalCollected)}건</b> 중 출처 사이트 GenRank.com 주소 <b>{fmtNum(stats.excluded)}건</b>({stats.pctExcludedOfCollected})은
+          자동 요청을 보내지 않고 검진에서 제외했습니다. 위 숫자와 비율의 분모는 실제 HTTP로 검진한 <b>{fmtNum(stats.total)}건</b>입니다.
+        </p>
+      )}
     </section>
   );
 }
@@ -264,41 +271,48 @@ export function SummaryLedger({ stats: givenStats, source, week, checkedAt, comp
 // URL 검진기 — keyboard Enter, 1-click real samples, skeleton, editorial stamp result
 // ---------------------------------------------------------------------------
 
-const FALLBACK_SAMPLES = [
-  { key: 'old', url: 'https://www.newswire.co.kr/newsRead.php?no=246361', label: 'newswire.co.kr · 2007년 글', hint: '20년 가까이 된 글' },
-  { key: 'dead', url: 'https://blog.hansungshowcase.kr/92279', label: 'blog.hansungshowcase.kr · 404', hint: '죽은 링크' },
-  { key: 'fresh', url: 'https://www.shopify.com/kr/blog/best-ecommerce-platforms', label: 'shopify.com · 최신 정상 글', hint: '6개월 이내' },
-];
+const FALLBACK_SAMPLES = [];
 
+// One-click samples always come from the measured distribution.json (built by
+// scripts/build_v11_aggregates.mjs). No domain is hard-coded here: when the data has no
+// sample for a slot, that chip is simply not shown.
 function sampleList(samples) {
   if (!samples) return FALLBACK_SAMPLES;
-  return FALLBACK_SAMPLES.map((f) => {
-    const hit = samples[f.key];
-    if (!hit?.url) return f;
+  const out = [];
+  for (const key of ['old', 'dead', 'fresh']) {
+    const hit = samples[key];
+    if (!hit?.url) continue;
     const host = hostOf(hit.url);
-    let label = f.label;
-    let hint = f.hint;
-    if (f.key === 'old') {
+    let label = `${host}`;
+    let hint = '';
+    if (key === 'old') {
       label = `${host} · ${hit.year || ''}년 글`;
       hint = '가장 오래된 인용';
-    } else if (f.key === 'dead') {
-      label = `${host} · ${hit.httpCode || 404}`;
+    } else if (key === 'dead') {
+      label = `${host} · HTTP ${hit.httpCode || 404}`;
       hint = '죽은 링크';
-    } else if (f.key === 'fresh') {
+    } else if (key === 'fresh') {
       label = `${host} · 최신 글`;
       hint = '6개월 이내';
     }
-    return { ...f, url: hit.url, label, hint };
-  });
+    out.push({ key, url: hit.url, label, hint });
+  }
+  return out;
 }
 
 export function UrlChecker({ initialUrl = '', samples = null }) {
   const [value, setValue] = useState(initialUrl);
+  const touchedRef = useRef(false);
   const [phase, setPhase] = useState('idle'); // idle | loading | error | done
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [target, setTarget] = useState('');
   const chips = useMemo(() => sampleList(samples), [samples]);
+
+  // ?url= is read after hydration (App) so the first client render matches the static HTML.
+  useEffect(() => {
+    if (initialUrl && !touchedRef.current) setValue(initialUrl);
+  }, [initialUrl]);
 
   async function runCheck(rawInput) {
     const raw = String(rawInput ?? '').trim();
@@ -393,7 +407,10 @@ export function UrlChecker({ initialUrl = '', samples = null }) {
                 spellCheck="false"
                 placeholder="https://example.com/article"
                 value={value}
-                onChange={(e) => setValue(e.target.value)}
+                onChange={(e) => {
+                  touchedRef.current = true;
+                  setValue(e.target.value);
+                }}
                 aria-describedby="checker-help"
               />
               <button type="submit" className="btn btn-paper" disabled={phase === 'loading'}>
@@ -401,7 +418,7 @@ export function UrlChecker({ initialUrl = '', samples = null }) {
               </button>
             </div>
             <div className="checker-samples" role="group" aria-label="1클릭 실전 샘플 URL">
-              <span className="samples-label">실전 샘플</span>
+              {chips.length > 0 && <span className="samples-label">실전 샘플</span>}
               {chips.map((c) => (
                 <button
                   type="button"
@@ -545,7 +562,8 @@ export function UrlChecker({ initialUrl = '', samples = null }) {
 // Toolbar: filter tabs, sort select, copy actions
 // ---------------------------------------------------------------------------
 
-export function FilterTabs({ records, value, onChange }) {
+export function FilterTabs({ records, value, onChange, panelId = 'citations-panel' }) {
+  const refs = React.useRef({});
   const count = (f) => {
     let n = 0;
     for (const r of records || []) if (matchesFilter(r, f)) n += 1;
@@ -558,17 +576,37 @@ export function FilterTabs({ records, value, onChange }) {
     ['caution', '주의'],
     ['old', '오래됨'],
     ['dead', '죽은 링크'],
-    ['down', '차단·오류'],
+    ['down', '차단·확인 못함'],
     ['unknown', '날짜 미상'],
   ];
+  const onKeyDown = (e) => {
+    const keys = tabs.map(([k]) => k);
+    const idx = keys.indexOf(value);
+    let next = null;
+    if (e.key === 'ArrowRight') next = keys[(idx + 1) % keys.length];
+    else if (e.key === 'ArrowLeft') next = keys[(idx - 1 + keys.length) % keys.length];
+    else if (e.key === 'Home') next = keys[0];
+    else if (e.key === 'End') next = keys[keys.length - 1];
+    if (next === null) return;
+    e.preventDefault();
+    if (onChange) onChange(next);
+    const el = refs.current[next];
+    if (el && typeof el.focus === 'function') el.focus();
+  };
   return (
-    <div className="filter-tabs" role="tablist" aria-label="인용 상태 필터" data-filter-root="1">
+    <div className="filter-tabs" role="tablist" aria-label="인용 상태 필터" data-filter-root="1" onKeyDown={onKeyDown}>
       {tabs.map(([key, label]) => (
         <button
           key={key}
           type="button"
           role="tab"
+          id={`filter-tab-${key}`}
           aria-selected={value === key}
+          aria-controls={panelId}
+          tabIndex={value === key ? 0 : -1}
+          ref={(el) => {
+            refs.current[key] = el;
+          }}
           className={`filter-tab ${value === key ? 'is-active' : ''}`}
           onClick={() => onChange && onChange(key)}
           data-filter={key}
@@ -663,10 +701,15 @@ export function CopyActions({ rows, scopeLabel }) {
 // Citation table — sticky header on desktop, stacked cards on narrow screens.
 // ---------------------------------------------------------------------------
 
-export function CitationTable({ rows, showQuestions = true, showModels = true, emptyText = '조건에 맞는 인용 URL이 없습니다.' }) {
-  if (!rows || rows.length === 0) return <p className="empty-note">{emptyText}</p>;
+export function CitationTable({ rows, showQuestions = true, showModels = true, emptyText = '조건에 맞는 인용 URL이 없습니다.', panelId = 'citations-panel', labelledBy = null }) {
+  if (!rows || rows.length === 0)
+    return (
+      <div id={panelId} role="tabpanel" aria-labelledby={labelledBy || undefined} tabIndex={-1}>
+        <p className="empty-note">{emptyText}</p>
+      </div>
+    );
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" id={panelId} role="tabpanel" aria-labelledby={labelledBy || undefined} tabIndex={-1}>
       <table className="data-table citations-table" data-citations-table="1">
         <thead>
           <tr>
@@ -745,7 +788,7 @@ export function CitationTable({ rows, showQuestions = true, showModels = true, e
 export function WorstCases({ examples }) {
   const old = examples?.old || [];
   const dead = examples?.dead || [];
-  const deadPick = dead.find((d) => /hansungshowcase/.test(d.url)) || dead[0];
+  const deadPick = dead[0];
   const cases = [
     old[0] ? { kind: 'old', it: old[0] } : null,
     old[1] ? { kind: 'old', it: old[1] } : null,
@@ -827,8 +870,8 @@ export function ExampleList({ items, kind = 'old' }) {
               )}
               {kind === 'blocked' && (
                 <>
-                  <Mark tone="warn">접근 차단 · HTTP {it.httpCode}</Mark>
-                  <span>봇 차단으로 이 검진 환경에서 읽지 못했습니다</span>
+                  <Mark tone="warn">{it.status === 'challenge' ? '확인 대기(봇 확인)' : '접근 차단'} · HTTP {it.httpCode}</Mark>
+                  <span>{it.status === 'challenge' ? 'HTTP 202 봇 확인 화면이라 내용을 읽지 못했습니다' : '봇 차단으로 이 검진 환경에서 읽지 못했습니다'}</span>
                 </>
               )}
               <span>AI {it.aiCount}곳 인용</span>
@@ -881,12 +924,12 @@ export function DirectoryTable({ categories }) {
                 </th>
                 <th scope="col">정상</th>
                 <th scope="col">오래됨</th>
-                <th scope="col">죽음·차단·오류</th>
+                <th scope="col">죽음·확인 못함</th>
               </tr>
             </thead>
             <tbody>
               {list.map((c) => {
-                const down = (c.status.blocked || 0) + (c.status.timeout || 0) + (c.status.error || 0) + (c.status.invalid || 0);
+                const down = (c.status.blocked || 0) + (c.status.challenge || 0) + (c.status.timeout || 0) + (c.status.error || 0) + (c.status.invalid || 0);
                 const stats = deriveBuckets(c);
                 return (
                   <tr key={c.key} data-category={c.key}>
@@ -900,7 +943,7 @@ export function DirectoryTable({ categories }) {
                       {fmtNum(c.questionCount)}
                     </td>
                     <td data-label="인용 URL" className="num">
-                      {fmtNum(c.uniqueUrls)}
+                      {fmtNum(c.measured ?? c.uniqueUrls)}
                     </td>
                     <td data-label="구성" className="col-bar">
                       <MiniBar stats={stats} />
@@ -911,7 +954,7 @@ export function DirectoryTable({ categories }) {
                     <td data-label="오래됨" className="num">
                       {fmtNum(c.freshness.old)}
                     </td>
-                    <td data-label="죽음·차단·오류" className="num">
+                    <td data-label="죽음·확인 못함" className="num">
                       {fmtNum(c.status.dead + down)}
                     </td>
                   </tr>

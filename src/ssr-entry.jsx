@@ -1,11 +1,12 @@
 import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToString } from 'react-dom/server';
 import { HomePage, CategoryPage, QuestionPage, NotFoundPage } from './v11/pages.jsx';
 import { SiteFooter, SiteHeader } from './v11/ui.jsx';
 
 /**
  * Render one route to static HTML for scripts/prerender.mjs.
- * React runs in SSR mode; hooks (filter state, etc.) render their initial state.
+ * renderToString (not renderToStaticMarkup) emits the comment markers React needs to
+ * hydrate the same DOM in the browser without mismatches.
  */
 export function renderStaticPage({ route, data }) {
   const meta = data.meta || null;
@@ -32,7 +33,7 @@ export function renderStaticPage({ route, data }) {
       <SiteFooter meta={meta} summary={footerSummary} />
     </div>
   );
-  return renderToStaticMarkup(app);
+  return renderToString(app);
 }
 
 export default renderStaticPage;

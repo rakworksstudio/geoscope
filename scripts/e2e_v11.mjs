@@ -70,11 +70,16 @@ function serveDist() {
       }
       if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
         const ext = path.extname(p);
-        if (!ext || ext === '.html') file = path.join(DIST, 'index.html');
-        else {
-          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-          return res.end('not found');
+        if (!ext || ext === '.html') {
+          // Cloudflare Pages behaviour: unknown paths answer HTTP 404 with 404.html.
+          const notFound = path.join(DIST, '404.html');
+          file = fs.existsSync(notFound) ? notFound : path.join(DIST, 'index.html');
+          const ext2 = path.extname(file);
+          res.writeHead(fs.existsSync(notFound) ? 404 : 200, { 'Content-Type': MIME[ext2] || 'application/octet-stream' });
+          return fs.createReadStream(file).pipe(res);
         }
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('not found');
       }
       const ext = path.extname(file);
       res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
@@ -97,6 +102,21 @@ const local = LIVE ? null : await serveDist();
 const BASE = (LIVE || local.base).replace(/\/+$/, '');
 const TARGET = LIVE ? 'live' : 'local';
 console.log(`TARGET=${TARGET} BASE=${BASE} OUT=${path.relative(ROOT, OUT)}`);
+
+// v12 measured numbers (the same data the site was built from) — expectations follow the data.
+const SUMMARY = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/audit/summary.json'), 'utf8'));
+const DIST12 = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/audit/distribution.json'), 'utf8'));
+const T12 = SUMMARY.totals;
+const S12 = T12.status;
+const FA12 = SUMMARY.freshnessOfAlive;
+const DATED12 = FA12.fresh + FA12.caution + FA12.old;
+const DOWN12 = S12.blocked + S12.challenge + S12.timeout + S12.error + S12.invalid;
+const OLDPCT12 = ((FA12.old / DATED12) * 100).toFixed(1);
+const UNKPCT12 = ((FA12.unknown / S12.alive) * 100).toFixed(1);
+const DEADPCT12 = ((S12.dead / T12.measured) * 100).toFixed(1);
+const DWPCT12 = ((DOWN12 / T12.measured) * 100).toFixed(1);
+const nf = (n) => Number(n || 0).toLocaleString('ko-KR');
+const HEADLINE12 = `AI가 추천 근거로 댄 인용, 날짜를 확인한 ${nf(DATED12)}건 중 ${nf(FA12.old)}건(${OLDPCT12}%)은 18개월 넘은 옛 글`;
 
 // ---------- 1) Static HTML (SSG) checks without JS ----------
 async function rawHtml(pathname) {
@@ -130,17 +150,32 @@ function metaContent(html, attr, key) {
       /rel="canonical" href="https:\/\/geoscope-21z\.pages\.dev\/"/.test(home.text) &&
       /property="og:image" content="https:\/\/geoscope-21z\.pages\.dev\/og\/og-default\.png"/.test(home.text),
   );
+  const plainHome = homeRoot.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '');
   note(
-    'SSG home: headline + stacked bar + year chart + worst cases + examples in first HTML',
-    homeRoot.includes('AI가 추천 근거로 댄 인용') &&
-      homeRoot.includes('3건 중 1건은 지금 열리지 않거나 낡았습니다') &&
-      homeRoot.includes('4,513') &&
+    'SSG home: headline + stacked bar + year chart + worst cases + examples in first HTML (v12 headline, no 35.6% claim)',
+    plainHome.includes('AI가 추천 근거로 댄 인용') &&
+      plainHome.includes(`날짜를 확인한 ${nf(DATED12)}건 중 ${nf(FA12.old)}건(${OLDPCT12}%)은 18개월 넘은 옛 글`) &&
+      !plainHome.includes('3건 중 1건은 지금 열리지 않거나 낡았습니다') &&
+      !plainHome.includes('35.6%') &&
+      plainHome.includes('4,513') &&
+      plainHome.includes('4,428') &&
       homeRoot.includes('data-stacked-bar="1"') &&
       homeRoot.includes('data-year-chart="1"') &&
       homeRoot.includes('data-worst="1"') &&
       homeRoot.includes('data-examples="old"') &&
-      homeRoot.includes('newswire.co.kr'),
+      plainHome.includes('newswire.co.kr'),
   );
+  note('SSG home: no "이번 주" wording (uses measured week)', !plainHome.includes('이번 주'), (plainHome.match(/이번 주/g) || []).length);
+  note('SSG home: footer contains exact "출처: GenRank.com"', home.text.includes('출처: GenRank.com'));
+  const initMatch = /<script id="__INITIAL_DATA__" type="application\/json" data-route="home">([\s\S]*?)<\/script>/.exec(home.text);
+  let initOk = false;
+  try {
+    const j = JSON.parse(initMatch[1]);
+    initOk = j.route?.name === 'home' && !!j.data && !!j.data.summary && !!j.meta;
+  } catch {
+    initOk = false;
+  }
+  note('SSG home: __INITIAL_DATA__ JSON parses (route home + summary/meta) with no raw </script> and escapes <', !!initMatch && initOk && !initMatch[1].includes('</script') && (initMatch[1].includes('<') === false));
   note('SSG home: 6 stacked buckets (실측 건수)', (homeRoot.match(/data-bucket=/g) || []).length === 6, (homeRoot.match(/data-bucket=/g) || []).length);
   note(
     'SSG home: year chart has 20 columns 2007–2026',
@@ -212,6 +247,11 @@ function metaContent(html, attr, key) {
   const sitemap = await rawHtml('/sitemap.xml');
   const locCount = (sitemap.text.match(/<loc>/g) || []).length;
   note('sitemap.xml: 209 static URLs (1 + 42 + 166 unique questions)', sitemap.status === 200 && locCount === 209 && sitemap.text.includes('/c/products-health-vitamins/') && sitemap.text.includes(`/q/${qSlug}/`), locCount);
+  const notFoundRaw = await rawHtml('/c/does-not-exist/');
+  note('SSG unknown path: HTTP 404 + 404.html content (no SPA catch-all 200)', notFoundRaw.status === 404 && notFoundRaw.text.includes('이 주소의 검진표가 없습니다'), `${notFoundRaw.status} ${notFoundRaw.text.slice(0, 100)}`);
+  const redirectsRaw = await rawHtml('/_redirects');
+  note('SSG _redirects: no catch-all 200 rule', redirectsRaw.status === 200 && !/\/\*\s+\/index\.html\s+200/.test(redirectsRaw.text), redirectsRaw.text.slice(0, 120));
+  note('SSG category + question pages: "출처: GenRank.com" in footer', cat.text.includes('출처: GenRank.com') && q.text.includes('출처: GenRank.com'));
   const og = await fetch(`${BASE}/og/og-default.png`);
   const ogBuf = new Uint8Array(await og.arrayBuffer());
   note('og-default.png: real PNG 1200×630', og.status === 200 && ogBuf.length > 5000 && ogBuf[0] === 0x89 && ogBuf[1] === 0x50 && ((ogBuf[16] << 24) | (ogBuf[17] << 16) | (ogBuf[18] << 8) | ogBuf[19]) === 1200 && ((ogBuf[20] << 24) | (ogBuf[21] << 16) | (ogBuf[22] << 8) | ogBuf[23]) === 630);
@@ -228,6 +268,7 @@ async function newPage(viewport, extra = {}) {
   page.on('console', (m) => {
     if (m.type() === 'error') {
       if (page.__expectBadRequest) return;
+      if (page.__expectNotFound && /404/.test(m.text())) return;
       errors.console.push(`[${tag}] ${m.text()}`);
       if (/CORS|Access-Control|preflight/i.test(m.text())) errors.cors.push(`[${tag}] ${m.text()}`);
     }
@@ -387,7 +428,8 @@ async function installMockCheck(page, opts = {}) {
     if (target.includes('127.0.0.1')) {
       return route.fulfill({ status: 400, headers, contentType: 'application/json', body: JSON.stringify({ ok: false, code: 'PRIVATE_ADDRESS', error: '사설·로컬 IP는 검사할 수 없습니다.' }) });
     }
-    if (target.includes('old-post') || target.includes('newswire.co.kr')) {
+    const SAMPLES = DIST12.samples || {};
+    if (target.includes('old-post') || target.includes('newswire.co.kr') || (SAMPLES.old?.url && target === SAMPLES.old.url)) {
       return route.fulfill({
         status: 200,
         headers,
@@ -395,7 +437,7 @@ async function installMockCheck(page, opts = {}) {
         body: JSON.stringify({ ...MOCK_OK, url: target, finalUrl: target, status: 'alive', httpCode: 200, freshness: 'old', effectiveDate: '2020-05-01T00:00:00.000Z', publishedAt: '2020-05-01T00:00:00.000Z', dateBasis: 'meta:article:published_time', ageDays: 1696, ageMonths: 55.7, pageTitle: '아주 오래된 글' }),
       });
     }
-    if (target.includes('dead-post') || target.includes('hansungshowcase')) {
+    if (target.includes('dead-post') || target.includes('hansungshowcase') || (SAMPLES.dead?.url && target === SAMPLES.dead.url)) {
       return route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify({ ...MOCK_OK, url: target, finalUrl: target, status: 'dead', httpCode: 404, freshness: 'unknown', effectiveDate: null, publishedAt: null, dateBasis: null, ageMonths: null, ageDays: null, pageTitle: null }) });
     }
     return route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(MOCK_OK) });
@@ -408,7 +450,7 @@ async function installMockCheck(page, opts = {}) {
   await installMockCheck(page);
   await goto(page, '/', 700);
   const h1 = page.locator('h1').first();
-  note('home desktop: H1 visible with v11 headline', (await h1.innerText()).replace(/\s+/g, ' ').includes('AI가 추천 근거로 댄 인용, 3건 중 1건은 지금 열리지 않거나 낡았습니다'), await h1.innerText());
+  note('home desktop: H1 visible with v12 headline', (await h1.innerText()).replace(/\s+/g, ' ').includes(HEADLINE12), await h1.innerText());
   const typo = await h1.evaluate((el) => {
     const cs = getComputedStyle(el);
     return { fs: parseFloat(cs.fontSize), lh: parseFloat(cs.lineHeight) / parseFloat(cs.fontSize), ls: parseFloat(cs.letterSpacing) / parseFloat(cs.fontSize), ff: cs.fontFamily };
@@ -420,25 +462,27 @@ async function installMockCheck(page, opts = {}) {
     return { fs: parseFloat(cs.fontSize), lh: parseFloat(cs.lineHeight) / parseFloat(cs.fontSize), w: p.getBoundingClientRect().width, ch: (() => { const s = document.createElement('span'); s.style.font = cs.font; s.textContent = '0'.repeat(62); s.style.position = 'absolute'; s.style.visibility = 'hidden'; document.body.appendChild(s); const w = s.getBoundingClientRect().width; s.remove(); return w; })() };
   });
   note('home desktop: standfirst 15.5–16.5px · lh 1.6 · ≤62ch', body.fs >= 15.5 && body.fs <= 16.5 && Math.abs(body.lh - 1.62) < 0.05 && body.w <= body.ch + 2, JSON.stringify(body));
-  note('home desktop: summary 4,513 / 3,171 / 263', (await page.locator('[data-summary="1"]').innerText()).includes('4,513') && (await page.locator('[data-summary="1"]').innerText()).includes('3,171') && (await page.locator('[data-summary="1"]').innerText()).includes('263'));
-  note('home desktop: summary 8 cells with denominators', (await page.locator('[data-summary="1"] .ledger-item').count()) === 8 && (await page.locator('[data-summary="1"]').innerText()).includes('29.2%') && (await page.locator('[data-summary="1"]').innerText()).includes('정상 3,171개 중'));
+  note('home desktop: summary 4,428 / 3,630 / 414 (v12 re-measured)', (await page.locator('[data-summary="1"]').innerText()).includes(nf(T12.measured)) && (await page.locator('[data-summary="1"]').innerText()).includes(nf(S12.alive)) && (await page.locator('[data-summary="1"]').innerText()).includes(nf(FA12.old)));
+  note('home desktop: summary 8 cells with denominators + excluded footnote (85 GenRank URLs)', (await page.locator('[data-summary="1"] .ledger-item').count()) === 8 && (await page.locator('[data-summary="1"]').innerText()).includes(`${OLDPCT12}%`) && (await page.locator('[data-summary="1"]').innerText()).includes(`정상 ${nf(S12.alive)}개 중`) && (await page.locator('[data-excluded-note="1"]').innerText()).includes('85건'));
 
   // Stacked bar
   const segs = await page.evaluate(() =>
     [...document.querySelectorAll('[data-stacked-bar] .stack-seg')].map((el) => ({ key: el.dataset.bucket, count: Number(el.dataset.count), pct: Number(el.dataset.pct), w: el.getBoundingClientRect().width })),
   );
   note('home desktop: stacked bar has 6 buckets', segs.length === 6, JSON.stringify(segs.map((s) => s.key)));
-  note('home desktop: stacked bar counts match 4,513 (875/342/263/1691/1319/23)', segs.map((s) => s.count).join(',') === '875,342,263,1691,1319,23', segs.map((s) => s.count).join(','));
+  const expectBuckets = [FA12.fresh, FA12.caution, FA12.old, FA12.unknown, DOWN12, S12.dead].join(',');
+  note(`home desktop: stacked bar counts match measured ${nf(T12.measured)} (${expectBuckets})`, segs.map((s) => s.count).join(',') === expectBuckets, segs.map((s) => s.count).join(','));
   note('home desktop: stacked bar pct sums to 100 (±0.1)', Math.abs(segs.reduce((a, s) => a + s.pct, 0) - 100) < 0.1, segs.reduce((a, s) => a + s.pct, 0));
   const barBox = await page.locator('.stack-bar').boundingBox();
   note('home desktop: stacked bar visible in first viewport (above fold)', barBox && barBox.y + barBox.height < 900, JSON.stringify(barBox));
   await page.hover('.stack-seg[data-bucket="unknown"]');
   await page.waitForTimeout(120);
   const readout = await page.locator('[data-stack-readout]').innerText();
-  note('stacked bar: hover readout shows exact count · share · denominator', readout.includes('1,691') && readout.includes('37.5%') && readout.includes('분모 4,513건'), readout);
+  note('stacked bar: hover readout shows exact count · share · denominator', readout.includes(nf(FA12.unknown)) && readout.includes(`${((FA12.unknown / T12.measured) * 100).toFixed(1)}%`) && readout.includes(`분모 ${nf(T12.measured)}건`), readout);
   await page.hover('.legend-item[data-legend="dead"]');
   await page.waitForTimeout(100);
-  note('stacked bar: legend hover readout (죽은 링크 23 · 0.5%)', (await page.locator('[data-stack-readout]').innerText()).includes('23건') && (await page.locator('[data-stack-readout]').innerText()).includes('0.5%'));
+  const deadReadout = await page.locator('[data-stack-readout]').innerText();
+  note('stacked bar: legend hover readout (죽은 링크 32 · 0.7%)', deadReadout.includes(`${nf(S12.dead)}건`) && deadReadout.includes(`${DEADPCT12}%`), deadReadout);
 
   // Year chart
   const yearCols = await page.locator('[data-year-chart] .year-col').count();
@@ -450,13 +494,15 @@ async function installMockCheck(page, opts = {}) {
     return { svg: !!svg, rects: rects.length, groups: svg ? svg.querySelectorAll('g[data-svg-year]').length : 0, fills: fills.size, h: rects.reduce((a, r) => Math.max(a, r.getBoundingClientRect().height), 0) };
   });
   note('year chart: hand-written SVG bars (16 dated years · 3 freshness fills · no library)', svgInfo.svg && svgInfo.groups === 16 && svgInfo.rects >= 18 && svgInfo.fills >= 3 && svgInfo.h > 100, JSON.stringify(svgInfo));
+  const y2024 = DIST12.years.find((y) => y.year === 2024)?.total ?? 0;
+  const y2026 = DIST12.years.find((y) => y.year === 2026)?.total ?? 0;
   await page.hover('[data-year="2024"] .year-bar');
   await page.waitForTimeout(100);
   const yrRead = await page.locator('[data-year-readout]').innerText();
-  note('year chart: hover readout shows 2024년 48건 breakdown', yrRead.includes('2024년') && yrRead.includes('48건') && yrRead.includes('오래됨 48'), yrRead);
+  note(`year chart: hover readout shows 2024년 ${y2024}건 breakdown`, yrRead.includes('2024년') && yrRead.includes(`${y2024}건`) && yrRead.includes(`오래됨 ${y2024}`), yrRead);
   await page.hover('[data-year="2026"] .year-bar');
   await page.waitForTimeout(100);
-  note('year chart: 2026년 1,130건', (await page.locator('[data-year-readout]').innerText()).includes('1,130건'));
+  note(`year chart: 2026년 ${nf(y2026)}건`, (await page.locator('[data-year-readout]').innerText()).includes(`${nf(y2026)}건`));
 
   // Worst cases
   note('home desktop: 3 worst-case files with real domain/year/question', (await page.locator('[data-worst] .worst-item').count()) === 3 && (await page.locator('[data-worst]').innerText()).includes('newswire.co.kr') && (await page.locator('[data-worst]').innerText()).includes('2007') && (await page.locator('[data-worst]').innerText()).includes('404') && (await page.locator('[data-worst]').innerText()).includes('여성 전용으로 다니기 좋은 헬스장 브랜드 추천해 줘'));
@@ -494,7 +540,7 @@ async function installMockCheck(page, opts = {}) {
     return { status: el.dataset.status, fresh: el.dataset.freshness, text: el.innerText.replace(/\s+/g, ' '), stamp: el.querySelector('.stamp-word')?.textContent, evidence: el.querySelectorAll('.evidence-list li').length, adopted: el.querySelectorAll('.evidence-list li.is-adopted').length };
   });
   note('URL 검진 Enter: alive/fresh + 실제 제목 + HTTP 200', cr.status === 'alive' && cr.fresh === 'fresh' && cr.text.includes('실제 페이지 제목') && cr.text.includes('200'), JSON.stringify(cr).slice(0, 200));
-  note('URL 검진: 신선 스탬프 + 날짜 근거 필드 4개 + 채택 1개', cr.stamp === '신선' && cr.evidence === 4 && cr.adopted === 1, JSON.stringify({ stamp: cr.stamp, ev: cr.evidence, ad: cr.adopted }));
+  note('URL 검진: 신선 스탬프 + 날짜 근거 필드 5개 + 채택 1개', cr.stamp === '신선' && cr.evidence === 5 && cr.adopted === 1, JSON.stringify({ stamp: cr.stamp, ev: cr.evidence, ad: cr.adopted }));
   note('URL 검진: AI 인용 리스크 요약 + 고칠 액션 1줄', cr.text.includes('AI 인용 리스크') && cr.text.includes('고칠 액션') && cr.text.includes('6개월 뒤에 다시 검진'));
 
   // URL checker — dead sample
@@ -514,7 +560,44 @@ async function installMockCheck(page, opts = {}) {
   await goto(page, '/', 400);
   const audit = await designAudit(page);
   logDesign('home desktop', audit);
+  note('home desktop: footer contains exact "출처: GenRank.com"', (await page.locator('.site-footer').innerText()).includes('출처: GenRank.com'));
   await shot(page, 'home-desktop');
+  await ctx.close();
+}
+
+// ===== v12: CLS + no loading flash (hydration from __INITIAL_DATA__) =====
+for (const [label, viewport, isMobile] of [
+  ['mobile 390', { width: 390, height: 844 }, true],
+  ['desktop 1440', { width: 1440, height: 900 }, false],
+]) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile, hasTouch: isMobile });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    window.__cls = { value: 0, entries: [] };
+    window.__sawLoading = false;
+    try {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) {
+          if (!e.hadRecentInput) {
+            window.__cls.value += e.value;
+            window.__cls.entries.push({ value: e.value, t: Math.round(e.startTime) });
+          }
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    } catch {}
+    const watch = () => {
+      if (document.querySelector('[data-loading="1"]') || /불러오는 중/.test(document.body?.innerText || '')) window.__sawLoading = true;
+    };
+    document.addEventListener('DOMContentLoaded', watch);
+    const mo = new MutationObserver(watch);
+    document.addEventListener('DOMContentLoaded', () => { if (document.body) mo.observe(document.body, { childList: true, subtree: true }); });
+  });
+  await page.goto(BASE + '/', { waitUntil: 'load', timeout: 45000 });
+  await page.waitForFunction(() => document.documentElement.dataset.hydrated === '1', null, { timeout: 20000 });
+  await page.waitForTimeout(2500);
+  const m = await page.evaluate(() => ({ cls: window.__cls.value, entries: window.__cls.entries, sawLoading: window.__sawLoading, loadingNode: !!document.querySelector('[data-loading="1"]') }));
+  note(`CLS home ${label}: ≤ 0.1 (v12 hydration from inline data)`, m.cls <= 0.1, JSON.stringify(m));
+  note(`CLS home ${label}: no "불러오는 중" screen / loading node at any point`, m.sawLoading === false && m.loadingNode === false, JSON.stringify(m));
   await ctx.close();
 }
 
@@ -570,6 +653,21 @@ async function installMockCheck(page, opts = {}) {
   note('category: sort "오래된 날짜순" puts dated old rows first', sortedFirst.freshness === 'old' && sortedFirst.dates.every((d) => /^\d{4}\.\d{2}\.\d{2}$/.test(d)), JSON.stringify(sortedFirst));
   await page.selectOption('[data-sort]', 'risk');
   await page.waitForTimeout(150);
+
+  // v12 a11y: filter tabs are a real tablist (roving tabindex, arrow keys, aria-controls panel)
+  await page.focus('[data-filter="all"]');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(150);
+  const kb = await page.evaluate(() => {
+    const active = document.activeElement;
+    const panel = document.getElementById('category-citations-panel');
+    const selected = document.querySelector('[data-filter][aria-selected="true"]');
+    return { activeFilter: active?.dataset?.filter || '', selected: selected?.dataset?.filter || '', ariaControls: active?.getAttribute('aria-controls') || '', panelRole: panel?.getAttribute('role') || '', panelLabelled: panel?.getAttribute('aria-labelledby') || '', tabIndexActive: active?.tabIndex };
+  });
+  note('a11y: filter tablist — ArrowRight moves focus+selection to "낡거나 위험" (tabpanel aria-controls)', kb.activeFilter === 'risk' && kb.selected === 'risk' && kb.ariaControls === 'category-citations-panel' && kb.panelRole === 'tabpanel' && kb.panelLabelled === 'filter-tab-risk' && kb.tabIndexActive === 0, JSON.stringify(kb));
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(150);
+  note('a11y: filter tablist — Home key returns to "전체"', (await page.evaluate(() => document.querySelector('[data-filter][aria-selected="true"]')?.dataset.filter)) === 'all');
 
   // Copy actions
   await page.click('[data-copy="markdown"]');
@@ -640,7 +738,8 @@ async function installMockCheck(page, opts = {}) {
   const res = await page.goto(`${BASE}/this-route-does-not-exist/`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(700);
   const h1 = await page.locator('h1').innerText();
-  note('unknown route: 404 page rendered', h1.includes('검진표가 없습니다'), `${res?.status()} ${h1}`);
+  note('unknown route: HTTP 404 + 404 page rendered', res?.status() === 404 && h1.includes('검진표가 없습니다'), `${res?.status()} ${h1}`);
+  note('unknown route: client 404 page shows the real path after mount', (await page.locator('[data-main], .notfound').first().innerText().catch(() => '')).includes('this-route-does-not-exist') || (await page.locator('body').innerText()).includes('this-route-does-not-exist'));
   await ctx.close();
 }
 
@@ -671,7 +770,7 @@ for (const [name, pathname, waitSel] of [
     await page.waitForTimeout(200);
     await page.click('.stack-seg[data-bucket="dead"]');
     await page.waitForTimeout(120);
-    note('mobile: tap stacked segment → readout with exact count', (await page.locator('[data-stack-readout]').innerText()).includes('23건'));
+    note('mobile: tap stacked segment → readout with exact count', (await page.locator('[data-stack-readout]').innerText()).includes(`${nf(S12.dead)}건`));
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await page.waitForTimeout(150);
   }

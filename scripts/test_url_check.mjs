@@ -9,9 +9,13 @@ import {
   parseUrlPathDate,
   classifyFreshness,
   decodeHtmlEntities,
+  isExcludedSourceHost,
+  extractNaverBlogDate,
+  naverPostViewTarget,
 } from '../shared/url-check.js';
 import { handleCheckUrlRequest, resetCheckEndpointState, CHECK_RATE_LIMIT } from '../shared/check-endpoint.js';
 import worker from '../worker/index.js';
+import { RateLimiter } from '../worker/rate-limiter.js';
 
 let failures = 0;
 const results = [];
@@ -127,6 +131,98 @@ check('isPrivateAddress: 2001:4860:4860::8888 false', isPrivateAddress('2001:486
 
   check('freshness thresholds 183/548 days', classifyFreshness(183) === 'fresh' && classifyFreshness(184) === 'caution' && classifyFreshness(548) === 'caution' && classifyFreshness(549) === 'old');
   check('HTML entity decode', decodeHtmlEntities('a &amp; b &#x41; &#66;') === 'a & b A B');
+}
+
+// ---------- 2b) v12 date precedence (JSON-LD dateModified → meta modified → published → path → Last-Modified) ----------
+{
+  const yesterday = new Date(NOW - 24 * 3600 * 1000).toUTCString();
+  // Regression asked for by the review: publication 2015-03-01 + Last-Modified yesterday must be OLD, not fresh.
+  const html = `<html><head><title>Old post</title><meta property="article:published_time" content="2015-03-01T00:00:00Z"></head></html>`;
+  const m = extractMetadata(html, { 'last-modified': yesterday }, 'https://example.com/blog/old-post', NOW);
+  check('date precedence: published 2015 + Last-Modified yesterday → old (published wins)', m.freshness === 'old' && m.effectiveDate === '2015-03-01T00:00:00.000Z' && m.dateBasis === 'meta:article:published_time', JSON.stringify(m));
+  check('date precedence: server Last-Modified kept separately (serverModifiedAt)', typeof m.serverModifiedAt === 'string' && m.serverModifiedAt.startsWith(new Date(NOW - 24 * 3600 * 1000).toISOString().slice(0, 10)), m.serverModifiedAt);
+
+  // JSON-LD dateModified beats meta article:modified_time
+  const html2 = `<html><head><script type="application/ld+json">{"@type":"Article","dateModified":"2026-11-20T00:00:00Z"}</script><meta property="article:modified_time" content="2025-01-01T00:00:00Z"></head></html>`;
+  const m2 = extractMetadata(html2, {}, 'https://example.com/a', NOW);
+  check('date precedence: JSON-LD dateModified → meta 수정일 → …', m2.dateBasis === 'jsonld:dateModified' && m2.freshness === 'fresh', JSON.stringify(m2));
+
+  // Publication date beats URL path date, which beats Last-Modified
+  const html3 = `<html><head><meta property="article:published_time" content="2020-02-02T00:00:00Z"></head></html>`;
+  const m3 = extractMetadata(html3, { 'last-modified': yesterday }, 'https://example.com/2026/01/01/hello', NOW);
+  check('date precedence: published (2020) beats URL path (2026) and Last-Modified', m3.effectiveDate === '2020-02-02T00:00:00.000Z' && m3.dateBasis === 'meta:article:published_time' && m3.freshness === 'old', JSON.stringify(m3));
+  const m4 = extractMetadata('<html><head><title>t</title></head></html>', { 'last-modified': yesterday }, 'https://example.com/2019/05/06/hello', NOW);
+  check('date precedence: URL path date beats Last-Modified', m4.dateBasis === 'url_path' && m4.effectiveDate === '2019-05-06T00:00:00.000Z' && m4.freshness === 'old', JSON.stringify(m4));
+  const m5 = extractMetadata('<html><head><title>t</title></head></html>', { 'last-modified': yesterday }, 'https://example.com/plain', NOW);
+  check('date precedence: Last-Modified only as last resort', m5.dateBasis === 'header:last-modified' && m5.freshness === 'fresh', JSON.stringify(m5));
+}
+
+// ---------- 2c) v12 GenRank exclusion + Naver Blog date reading ----------
+{
+  check('excluded host: genrank.com', isExcludedSourceHost('genrank.com') === true);
+  check('excluded host: www.genrank.com', isExcludedSourceHost('www.genrank.com') === true);
+  check('excluded host: sub.genrank.com', isExcludedSourceHost('sub.genrank.com') === true);
+  check('excluded host: notgenrank.com is NOT excluded', isExcludedSourceHost('notgenrank.com') === false);
+  check('excluded host: genrank.com.evil.com is NOT excluded', isExcludedSourceHost('genrank.com.evil.com') === false);
+
+  let fetchCalls = 0;
+  const noFetch = async () => {
+    fetchCalls += 1;
+    throw new Error('must not fetch');
+  };
+  const ex = await checkUrl('https://www.genrank.com/ko-kr/q/gaming-mobile-best-general-3', {
+    fetchImpl: noFetch,
+    resolveHost: async () => {
+      throw new Error('must not resolve DNS');
+    },
+    nowMs: NOW,
+  });
+  check('checkUrl GenRank host → excluded with 0 fetch / 0 DNS', ex.status === 'excluded' && ex.excluded === true && ex.error === 'EXCLUDED_SOURCE_SITE' && fetchCalls === 0, JSON.stringify(ex));
+
+  // Naver Blog: PC frame → PostView.naver (se_publishDate, KST)
+  const frame = `<html><head><title>블로그</title></head><body><iframe src="https://blog.naver.com/PostView.naver?blogId=someone&amp;logNo=224522124420&amp;redirect=Dlog"></iframe></body></html>`;
+  const postView = `<html><body><span class="se_publishDate pcol2">2019. 8. 12. 9:05</span></body></html>`;
+  const naverFetch = mockFetch({
+    'https://blog.naver.com/someone/224522124420': { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body: frame },
+    'https://blog.naver.com/PostView.naver?blogId=someone&logNo=224522124420': { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body: postView },
+  });
+  const nb = await checkUrl('https://blog.naver.com/someone/224522124420', { fetchImpl: naverFetch, resolveHost: PUBLIC_RESOLVER, nowMs: NOW });
+  check('Naver Blog PC frame → PostView.naver se_publishDate → old (KST converted)', nb.status === 'alive' && nb.effectiveDate === '2019-08-12T00:05:00.000Z' && nb.dateBasis === 'naver:se_publishDate' && nb.freshness === 'old' && nb.naverPublishedAt === '2019-08-12T00:05:00.000Z', JSON.stringify(nb));
+  check('Naver Blog PostView fetch validated: 2 fetch calls (frame + PostView)', naverFetch.calls.length === 2, naverFetch.calls.length);
+
+  // Naver Blog mobile page carries blog_date directly (no second fetch)
+  const mobileHtml = `<html><body><p class="blog_date"><span class="txt">2026. 12. 18. 21:57</span></p></body></html>`;
+  const mobileFetch = mockFetch({
+    'https://m.blog.naver.com/someone/224522124420': { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body: mobileHtml },
+  });
+  const nbm = await checkUrl('https://m.blog.naver.com/someone/224522124420', { fetchImpl: mobileFetch, resolveHost: PUBLIC_RESOLVER, nowMs: NOW });
+  check('Naver Blog mobile blog_date read from the mobile page itself', nbm.dateBasis === 'naver:blog_date' && nbm.effectiveDate === '2026-12-18T12:57:00.000Z' && nbm.freshness === 'fresh' && mobileFetch.calls.length === 1, JSON.stringify(nbm));
+
+  // PostView redirect to a non-Naver host is refused (no follow)
+  const redirectFetch = mockFetch({
+    'https://blog.naver.com/x/123': { status: 200, headers: { 'content-type': 'text/html' }, body: '<iframe src="https://blog.naver.com/PostView.naver?blogId=x&logNo=123"></iframe>' },
+    'https://blog.naver.com/PostView.naver?blogId=x&logNo=123': { status: 302, headers: { location: 'https://evil.example/steal' } },
+    'https://evil.example/steal': { status: 200, body: '<span class="se_publishDate">2020. 1. 1. 1:00</span>' },
+  });
+  const nbr = await checkUrl('https://blog.naver.com/x/123', { fetchImpl: redirectFetch, resolveHost: PUBLIC_RESOLVER, nowMs: NOW });
+  check('Naver PostView redirect to non-Naver host refused → date stays unknown', nbr.status === 'alive' && nbr.effectiveDate === null && nbr.freshness === 'unknown' && !redirectFetch.calls.some((c) => /evil\.example/.test(c.url)), JSON.stringify(nbr));
+
+  check('extractNaverBlogDate(se_publishDate)', extractNaverBlogDate('<span class="se_publishDate pcol2">2021. 1. 1. 23:06</span>')?.iso === '2021-01-01T14:06:00.000Z');
+  check('extractNaverBlogDate(blog_date)', extractNaverBlogDate('<p class="blog_date">\n<span class="txt">2023. 2. 9. 10:00</span></p>')?.iso === '2023-02-09T01:00:00.000Z');
+  check('naverPostViewTarget from m.PostView URL', naverPostViewTarget('https://m.blog.naver.com/PostView.naver?blogId=travel_kcm&categoryNo=11&logNo=222220552238&proxyReferer=') === 'https://m.blog.naver.com/PostView.naver?blogId=travel_kcm&logNo=222220552238');
+  check('naverPostViewTarget rejects non-Naver host', naverPostViewTarget('https://example.com/PostView.naver?blogId=a&logNo=1') === null);
+
+  // HTTP 202 + AWS WAF challenge → challenge (not alive)
+  const challengeFetch = mockFetch({
+    'https://news.jkn.co.kr/post/1': { status: 202, headers: { 'x-amzn-waf-action': 'challenge', 'content-length': '0' }, body: '' },
+  });
+  const ch = await checkUrl('https://news.jkn.co.kr/post/1', { fetchImpl: challengeFetch, resolveHost: PUBLIC_RESOLVER, nowMs: NOW });
+  check('HTTP 202 WAF challenge → status challenge (not alive)', ch.status === 'challenge' && ch.httpCode === 202 && ch.error === 'BOT_CHALLENGE', JSON.stringify(ch));
+
+  // 429 records Retry-After seconds for the audit retry loop
+  const raFetch = mockFetch({ 'https://example.com/rate': { status: 429, headers: { 'retry-after': '7' } } });
+  const rar = await checkUrl('https://example.com/rate', { fetchImpl: raFetch, resolveHost: PUBLIC_RESOLVER, nowMs: NOW });
+  check('HTTP 429 → blocked + retryAfterSeconds parsed', rar.status === 'blocked' && rar.httpCode === 429 && rar.retryAfterSeconds === 7, JSON.stringify(rar));
 }
 
 // ---------- 3) checkUrl status + redirect + timeout ----------
@@ -278,10 +374,81 @@ const callEndpoint = (url, init = {}, opts = endpointOpts) => handleCheckUrlRequ
 }
 
 {
-  // Worker adapter routes /api/check-url before the GenRank proxy (SSRF rejected without any upstream fetch).
+  // Worker adapter routes /api/check-url (SSRF rejected without any upstream fetch).
   const res = await worker.fetch(new Request('https://worker.test/api/check-url?url=http%3A%2F%2F127.0.0.1%2F'), {});
   const body = await res.json();
   check('worker/index.js routes /api/check-url → PRIVATE_ADDRESS', res.status === 400 && body.code === 'PRIVATE_ADDRESS', `${res.status} ${JSON.stringify(body)}`);
+}
+
+// ---------- 5) v12: GenRank proxy retired (404) + health routes ----------
+{
+  for (const probe of [
+    'https://worker.test/?path=/categories&limit=3',
+    'https://worker.test/?path=/models',
+    'https://worker.test/?health=1',
+    'https://worker.test/api/categories',
+    'https://worker.test/api/check-url/extra',
+  ]) {
+    const res = await worker.fetch(new Request(probe), {});
+    const body = await res.json().catch(() => ({}));
+    check(`worker: non-check path → 404 (${new URL(probe).search || new URL(probe).pathname})`, res.status === 404 && body.code === 'NOT_FOUND', `${res.status} ${JSON.stringify(body)}`);
+  }
+  const health = await worker.fetch(new Request('https://worker.test/api/health'), {});
+  const hj = await health.json();
+  check('worker: /api/health → 200 liveness (no GenRank data)', health.status === 200 && hj.ok === true && hj.service === 'geoscope-citation-check' && !('total' in hj), JSON.stringify(hj));
+}
+
+// ---------- 6) v12: excluded endpoint answer + Durable Object rate limiter ----------
+{
+  resetCheckEndpointState();
+  const ip = { 'CF-Connecting-IP': '203.0.113.30' };
+  const exRes = await callEndpoint('https://worker.test/api/check-url?url=https%3A%2F%2Fwww.genrank.com%2Fko-kr%2Fq%2Fx', { headers: ip });
+  const exJson = await exRes.json();
+  check('endpoint GenRank URL → 200 status excluded, 0 upstream fetch', exRes.status === 200 && exJson.status === 'excluded' && exJson.excluded === true && exJson.error === 'EXCLUDED_SOURCE_SITE' && endpointFetch.calls.every((c) => !/genrank/.test(c.url)), JSON.stringify(exJson).slice(0, 200));
+}
+
+{
+  // Fake Durable Object namespace with an exact per-key counter (same contract as worker/rate-limiter.js).
+  const buckets = new Map();
+  const fakeDo = (limit) => ({
+    idFromName: (name) => name,
+    get: (id) => ({
+      fetch: async () => {
+        const now = Date.now();
+        let b = buckets.get(id);
+        if (!b || now - b.t >= 60000) b = { t: now, n: 0 };
+        buckets.set(id, b);
+        if (b.n >= limit) return new Response(JSON.stringify({ success: false, remaining: 0, retryAfter: 30 }), { status: 200 });
+        b.n += 1;
+        return new Response(JSON.stringify({ success: true, remaining: limit - b.n, retryAfter: 0 }), { status: 200 });
+      },
+    }),
+  });
+  resetCheckEndpointState();
+  const opts = { ...endpointOpts, env: { ...endpointOpts.env, RATE_LIMIT_DO: fakeDo(CHECK_RATE_LIMIT) } };
+  const ip = { 'CF-Connecting-IP': '203.0.113.40' };
+  let firstLimitedAt = 0;
+  let statuses = [];
+  for (let i = 1; i <= 30; i += 1) {
+    const res = await handleCheckUrlRequest(new Request('https://worker.test/api/check-url?url=https%3A%2F%2Fexample.com%2Fa', { headers: ip }), opts);
+    statuses.push(res.status);
+    if (res.status === 429 && !firstLimitedAt) firstLimitedAt = i;
+  }
+  check('Durable Object rate limit: 30 consecutive calls → 20 allowed, 21st onward 429', firstLimitedAt === 21 && statuses.slice(0, 20).every((s) => s === 200) && statuses.slice(20).every((s) => s === 429), statuses.join(','));
+
+  // Direct DO handler sanity check (against the real class with a tiny in-memory storage stub)
+  const store = new Map();
+  const stubState = { storage: { get: async (k) => store.get(k), put: async (k, v) => store.set(k, v) } };
+  const doObj = new RateLimiter(stubState, {});
+  let okCount = 0;
+  let denied = 0;
+  for (let i = 0; i < 25; i += 1) {
+    const r = await doObj.fetch(new Request('https://rate-limit.internal/limit?limit=20&period=60000'));
+    const v = await r.json();
+    if (v.success) okCount += 1;
+    else denied += 1;
+  }
+  check('RateLimiter DO: 25 calls in one window → 20 success, 5 denied with retryAfter', okCount === 20 && denied === 5, `${okCount}/${denied}`);
 }
 
 console.log(`\nURL check / SSRF tests: ${results.filter((r) => r.ok).length}/${results.length} passed, ${failures} failed.`);

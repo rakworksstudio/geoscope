@@ -7,12 +7,14 @@ import { fmtDateTime, fmtNum, pct } from './format.js';
 // and denominator in a fixed readout line — no floating tooltip to clip.
 // ---------------------------------------------------------------------------
 
-export function StackedBar({ stats, size = 'lg', readoutDefault }) {
+export function StackedBar({ stats, size = 'lg', readoutDefault, periodLabel = '' }) {
   const [active, setActive] = useState(null);
   const parts = stats?.parts || [];
   const total = stats?.total || 0;
   const activePart = parts.find((p) => p.key === active) || null;
-  const defaultText = readoutDefault || `전체 ${fmtNum(total)}건 = 100% · 분모는 이번 주 실제 HTTP로 호출한 인용 URL ${fmtNum(total)}건`;
+  const defaultText =
+    readoutDefault ||
+    `전체 ${fmtNum(total)}건 = 100% · 분모는 ${periodLabel ? `${periodLabel} ` : ''}실제 HTTP로 호출한 인용 URL ${fmtNum(total)}건`;
   const select = (key) => setActive(key);
 
   return (

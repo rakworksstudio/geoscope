@@ -29,6 +29,7 @@ import {
   buildRowsForRecords,
   deriveBuckets,
   displayText,
+  downBreakdown,
   fmtDate,
   fmtDateTime,
   fmtNum,
@@ -52,12 +53,15 @@ function MethodAside({ compact = false }) {
           </li>
           <li>
             <b>실제 HTTP 요청.</b> 각 인용 URL에 실제 <span className="mono">GET</span> 요청을 보내 HTTP 코드·최종 주소·리다이렉트·페이지 제목을
-            기록합니다. 404·410은 죽은 링크, 401·403·429·451은 접근 차단, 5초 무응답은 응답 없음으로 둡니다.
+            기록합니다. 404·410은 죽은 링크, 401·403·429·451은 접근 차단, HTTP 202 봇 확인 화면은 ‘확인 대기(봇 확인)’, 5초 무응답은 응답 없음으로 둡니다.
+            GenRank.com 주소는 출처 사이트 자체라 요청을 보내지 않고 ‘검진 제외’로 분리합니다.
           </li>
           <li>
-            <b>날짜는 페이지가 실제로 말한 것만.</b> <span className="mono">article:published_time</span> · <span className="mono">article:modified_time</span>,
-            JSON-LD <span className="mono">datePublished</span> · <span className="mono">dateModified</span>, URL 경로의 연/월/일,
-            HTTP <span className="mono">Last-Modified</span> 순서로 읽습니다. 어디에도 없으면 지어내지 않고 ‘날짜 미상’으로 남깁니다.
+            <b>날짜는 페이지가 실제로 말한 것만.</b> JSON-LD <span className="mono">dateModified</span> → 메타 수정일(<span className="mono">article:modified_time</span> · <span className="mono">og:updated_time</span>) →
+            JSON-LD·메타 발행일(<span className="mono">datePublished</span> · <span className="mono">article:published_time</span>) → URL 경로의 연/월/일 →
+            HTTP <span className="mono">Last-Modified</span>(서버 출력 시각이라 최후 순위) 순서로 읽습니다. 네이버 블로그 글은
+            <span className="mono"> PostView.naver</span>의 <span className="mono">se_publishDate</span>(모바일은 <span className="mono">blog_date</span>)에서 작성일을 읽습니다.
+            어디에도 없으면 지어내지 않고 ‘날짜 미상’으로 남깁니다.
           </li>
           <li>
             <b>유통기한.</b> 확인된 가장 최근 날짜가 6개월(183일) 이내면 최신, 6~18개월(548일)이면 주의, 18개월을 넘으면 오래됨입니다.
@@ -133,10 +137,16 @@ function CriteriaBlock() {
           <tr>
             <th scope="row">
               <span className="legend-inline">
-                <span className="swatch b-down" aria-hidden="true" /> 차단·오류
+                <span className="swatch b-down" aria-hidden="true" /> 차단·확인 못 함
               </span>
             </th>
-            <td>봇 차단(403·429 등) · 5초 무응답 · 네트워크 오류 — ‘확인하지 못함’</td>
+            <td>봇 차단(403·429 등) · 봇 확인 대기(HTTP 202) · 5초 무응답 · 네트워크 오류 — ‘확인하지 못함’</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <Mark tone="muted">검진 제외 (출처 사이트)</Mark>
+            </th>
+            <td>GenRank.com 주소는 출처 사이트 자체라 요청을 0회 보내고 집계에서 분리</td>
           </tr>
         </tbody>
       </table>
@@ -144,38 +154,39 @@ function CriteriaBlock() {
   );
 }
 
-function BriefList({ stats, examples }) {
+function BriefList({ stats, examples, week }) {
   const oldest = examples?.old?.[0];
   const items = [
     {
-      num: stats.pctRisk,
+      num: stats.pctOldOfDated,
       body: (
         <>
-          <b>{fmtNum(stats.risk)}건</b>이 접근 차단·오류·죽은 링크이거나 18개월 넘은 오래된 글 — 실측 {fmtNum(stats.total)}건 중.
-        </>
-      ),
-    },
-    {
-      num: pct(stats.freshnessAlive.unknown, stats.alive),
-      body: (
-        <>
-          살아 있는 <b>{fmtNum(stats.alive)}건</b> 중 <b>{fmtNum(stats.freshnessAlive.unknown)}건</b>은 발행·수정일이 없어 최신인지 확인할 수 없음.
-        </>
-      ),
-    },
-    {
-      num: pct(stats.freshnessAlive.old, stats.datedAlive),
-      body: (
-        <>
-          날짜를 확인한 <b>{fmtNum(stats.datedAlive)}건</b> 중 <b>{fmtNum(stats.freshnessAlive.old)}건</b>은 18개월 이전 글
+          날짜를 확인한 <b>{fmtNum(stats.datedAlive)}건</b> 중 <b>{fmtNum(stats.freshnessAlive.old)}건</b>은 18개월 넘은 옛 글
           {oldest ? ` — 가장 오래된 인용은 ${oldest.effectiveDate ? oldest.effectiveDate.slice(0, 4) : ''}년 ${hostOfSafe(oldest.url)}` : ''}.
+        </>
+      ),
+    },
+    {
+      num: stats.pctDead,
+      body: (
+        <>
+          실제 요청이 HTTP 404·410을 돌려준 <b>죽은 링크 {fmtNum(stats.status.dead || 0)}건</b> — 실측 {fmtNum(stats.total)}건 중.
+        </>
+      ),
+    },
+    {
+      num: stats.pctDown,
+      body: (
+        <>
+          <b>차단·확인 못 함 {fmtNum(stats.down)}건</b>은 페이지가 사라졌다는 뜻이 아니라 이 검진 환경에서 확인하지 못한 것
+          ({downBreakdown(stats.status)}).
         </>
       ),
     },
   ];
   return (
-    <aside className="hero-brief" aria-label="이번 주 결론 세 가지">
-      <p className="brief-label">이번 주 결론 세 가지</p>
+    <aside className="hero-brief" aria-label={`측정 주 ${week || ''} 결론 세 가지`}>
+      <p className="brief-label">측정 주 {week || '—'} 결론 세 가지</p>
       <ol className="brief-list">
         {items.map((it, i) => (
           <li key={i}>
@@ -186,6 +197,11 @@ function BriefList({ stats, examples }) {
       </ol>
     </aside>
   );
+}
+
+/** v12 headline: only what the re-measurement confirmed — unverified URLs are never counted as broken. */
+export function headlineFor(stats) {
+  return `AI가 추천 근거로 댄 인용, 날짜를 확인한 ${fmtNum(stats.datedAlive)}건 중 ${fmtNum(stats.freshnessAlive.old)}건(${stats.pctOldOfDated})은 18개월 넘은 옛 글`;
 }
 
 function hostOfSafe(url) {
@@ -209,7 +225,7 @@ export function HomePage({ meta, summary, categories, distribution, initialUrl =
       <section className="hero" data-home-hero="1">
         <div className="wrap-wide">
           <div className="dateline">
-            <span className="dateline-issue">인용 유통기한 실측 · 제11호</span>
+            <span className="dateline-issue">인용 유통기한 실측 · 제12호</span>
             <span className="dateline-meta">
               측정 주 <b className="mono">{week}</b> · 실측 <b className="mono">{fmtDateTime(checkedAt)}</b> KST · GenRank.com API v2 · 실제 HTTP GET{' '}
               {fmtNum(stats.total)}건
@@ -220,19 +236,20 @@ export function HomePage({ meta, summary, categories, distribution, initialUrl =
             <h1 className="hero-title">
               AI가 추천 근거로 댄 인용,
               <br className="br-d" />{' '}
-              3건 중 1건은 지금 열리지 않거나 낡았습니다
+              날짜를 확인한 {fmtNum(stats.datedAlive)}건 중 {fmtNum(stats.freshnessAlive.old)}건({stats.pctOldOfDated})은 18개월 넘은 옛 글
             </h1>
           </div>
           <div className="hero-grid">
             <div className="hero-lead-text">
               <p className="hero-standfirst">
-                GenRank.com이 이번 주 한국어 질문 {fmtNum(totals.questions)}개로 받은 AI 6곳의 추천 답변에서 인용된 URL <b>{fmtNum(totals.uniqueUrls)}개</b>를
-                실제 HTTP로 호출했습니다. <b>{fmtNum(stats.risk)}개({stats.pctRisk})</b>가 접근 차단·응답 없음·오류·죽은 링크이거나 18개월 넘은
-                오래된 글이었습니다. 살아 있는 {fmtNum(stats.alive)}개 중 발행·수정일을 확인한 건 {fmtNum(stats.datedAlive)}개뿐이고, 그중{' '}
-                {fmtNum(stats.freshnessAlive.old)}개({stats.pctOldOfDated})는 이미 낡았습니다.
+                GenRank.com이 측정 주 {week} 한국어 질문 {fmtNum(totals.questions)}개로 받은 AI 6곳의 추천 답변에서 인용된 URL {fmtNum(stats.totalCollected)}개 중
+                출처 사이트 GenRank.com {fmtNum(stats.excluded)}개를 빼고 <b>{fmtNum(stats.total)}개</b>를 실제 HTTP로 호출했습니다. 정상 응답 {fmtNum(stats.alive)}개 ·
+                죽은 링크 {fmtNum(stats.status.dead || 0)}개 · 차단·확인 못 함 {fmtNum(stats.down)}개. 정상 응답 중 발행·수정일을 확인한 {fmtNum(stats.datedAlive)}개 가운데{' '}
+                <b>{fmtNum(stats.freshnessAlive.old)}개({stats.pctOldOfDated})</b>가 18개월 넘은 옛 글이고, 살아 있는 {fmtNum(stats.alive)}개 중 {fmtNum(stats.freshnessAlive.unknown)}개({stats.pctUnknownOfAlive})는
+                날짜를 확인할 수 없습니다.
               </p>
             </div>
-            <BriefList stats={stats} examples={examples} />
+            <BriefList stats={stats} examples={examples} week={week} />
           </div>
 
           <figure className="figure figure-dist">
@@ -241,10 +258,10 @@ export function HomePage({ meta, summary, categories, distribution, initialUrl =
               title={`인용 ${fmtNum(stats.total)}건은 지금 어떤 상태인가`}
               meta={`실제 HTTP GET · 실측 ${fmtDateTime(checkedAt)} KST`}
             />
-            <StackedBar stats={stats} />
+            <StackedBar stats={stats} periodLabel={`측정 주 ${week} · 실측 ${fmtDateTime(checkedAt)} KST`} />
             <p className="fig-source">
-              출처: GenRank.com API v2 주간 스냅샷 · GeoScope 실제 HTTP GET {fmtNum(stats.total)}건. 분모는 실측 인용 URL {fmtNum(stats.total)}건. ‘접근
-              차단·오류’는 페이지가 사라졌다는 뜻이 아니라 이 검진 환경에서 확인하지 못했다는 뜻입니다.
+              출처: GenRank.com API v2 주간 스냅샷 · GeoScope 실제 HTTP GET {fmtNum(stats.total)}건. 분모는 출처 사이트(GenRank.com) {fmtNum(stats.excluded)}건을 빼고 실제로 검진한 인용 URL{' '}
+              {fmtNum(stats.total)}건. ‘차단·확인 못 함’은 페이지가 사라졌다는 뜻이 아니라 이 검진 환경에서 확인하지 못했다는 뜻입니다.
             </p>
           </figure>
 
@@ -342,9 +359,9 @@ export function CategoryPage({ detail, meta, categoryMeta }) {
             <h1 className="page-title">{detail.name_ko}</h1>
             {detail.name_en && <p className="page-subtitle">{detail.name_en}</p>}
             <p className="page-dek">
-              GenRank.com이 이번 주 이 카테고리에서 AI 6곳에 던진 질문 {fmtNum(questionCount)}개의 답변에서 인용된 URL{' '}
-              <b>{fmtNum(detail.summary.uniqueUrls)}개</b>를 실제 HTTP로 호출했습니다. 정상 응답 {fmtNum(stats.status.alive)}개, 죽은 링크{' '}
-              {fmtNum(stats.status.dead)}개, 18개월 넘은 오래된 페이지 {fmtNum(stats.freshnessAlive.old)}개, 날짜 미상{' '}
+              GenRank.com이 측정 주 {week} 이 카테고리에서 AI 6곳에 던진 질문 {fmtNum(questionCount)}개의 답변에서 인용된 URL{' '}
+              <b>{fmtNum(detail.summary.uniqueUrls)}개</b> 중 출처 사이트 {fmtNum(stats.excluded)}개를 빼고 실제 HTTP로 호출했습니다. 정상 응답 {fmtNum(stats.status.alive)}개, 죽은 링크{' '}
+              {fmtNum(stats.status.dead || 0)}개, 차단·확인 못 함 {fmtNum(stats.down)}개, 18개월 넘은 오래된 페이지 {fmtNum(stats.freshnessAlive.old)}개, 날짜 미상{' '}
               {fmtNum(stats.freshnessAlive.unknown)}개입니다.
             </p>
           </div>
@@ -379,7 +396,7 @@ export function CategoryPage({ detail, meta, categoryMeta }) {
             title={`${detail.name_ko} 인용 ${fmtNum(stats.total)}건의 구성`}
             meta={`실제 HTTP GET · 실측 ${fmtDateTime(detail.checkedAt)} KST`}
           />
-          <StackedBar stats={stats} size="md" />
+          <StackedBar stats={stats} size="md" periodLabel={`측정 주 ${week} · 실측 ${fmtDateTime(detail.checkedAt)} KST`} />
         </figure>
 
         <SummaryLedger stats={stats} week={week} checkedAt={detail.checkedAt} compact questions={questionCount} categories={1} />
@@ -393,7 +410,7 @@ export function CategoryPage({ detail, meta, categoryMeta }) {
             <p className="section-note">위험한 인용(죽음·차단·오래됨)부터 먼저 보입니다. 필터로 좁히고, 검토 필요 목록을 Markdown·CSV로 복사하세요.</p>
           </div>
           <div className="toolbar">
-            <FilterTabs records={records} value={filter} onChange={setFilter} />
+            <FilterTabs records={records} value={filter} onChange={setFilter} panelId="category-citations-panel" />
             <div className="toolbar-right">
               <SortSelect value={sort} onChange={setSort} />
               <CopyActions rows={allRows} scopeLabel={`${displayText(detail.name_ko)} (${detail.key})`} />
@@ -403,7 +420,7 @@ export function CategoryPage({ detail, meta, categoryMeta }) {
             현재 표시: <b>{fmtNum(rows.length)}</b> / {fmtNum(allRows.length)}개 URL · 검토 필요 {fmtNum(attention)}개 · 정렬{' '}
             {sort === 'risk' ? '위험순' : sort === 'oldest' ? '오래된 날짜순' : '도메인 가나다순'}
           </p>
-          <CitationTable rows={rows} showQuestions showModels />
+          <CitationTable rows={rows} showQuestions showModels panelId="category-citations-panel" labelledBy={`filter-tab-${filter}`} />
         </section>
 
         <section className="editorial-section" data-section="category-questions">
@@ -476,8 +493,8 @@ export function QuestionPage({ question, detail, categoryMeta, meta }) {
             <p className="eyebrow eyebrow-accent">질문 검진 · {detail.name_ko} · 측정 주 {week}</p>
             <h1 className="page-title page-title-q">“{displayText(question.text)}”</h1>
             <p className="page-dek">
-              AI 6곳의 답변에서 인용된 URL <b>{fmtNum(detailQuestion.urls.length)}개</b>를 실제 HTTP로 호출했습니다. 정상 응답{' '}
-              {fmtNum(stats.status.alive)}개 · 죽은 링크 {fmtNum(stats.status.dead)}개 · 오래됨(18개월+) {fmtNum(stats.freshnessAlive.old)}개 · 최신(6개월
+              AI 6곳의 답변에서 인용된 URL <b>{fmtNum(detailQuestion.urls.length)}개</b> 중 출처 사이트 {fmtNum(stats.excluded)}개를 빼고 실제 HTTP로 호출했습니다. 정상 응답{' '}
+              {fmtNum(stats.status.alive)}개 · 죽은 링크 {fmtNum(stats.status.dead || 0)}개 · 차단·확인 못 함 {fmtNum(stats.down)}개 · 오래됨(18개월+) {fmtNum(stats.freshnessAlive.old)}개 · 최신(6개월
               이내) {fmtNum(stats.freshnessAlive.fresh)}개 · 날짜 미상 {fmtNum(stats.freshnessAlive.unknown)}개.
             </p>
           </div>
@@ -506,7 +523,7 @@ export function QuestionPage({ question, detail, categoryMeta, meta }) {
             title={`이 질문의 인용 ${fmtNum(stats.total)}건 구성`}
             meta={`실제 HTTP GET · 실측 ${fmtDateTime(detail.checkedAt)} KST`}
           />
-          <StackedBar stats={stats} size="md" />
+          <StackedBar stats={stats} size="md" periodLabel={`측정 주 ${week} · 실측 ${fmtDateTime(detail.checkedAt)} KST`} />
         </figure>
 
         <SummaryLedger stats={stats} week={week} checkedAt={detail.checkedAt} compact questions={1} categories={1} />
@@ -520,7 +537,7 @@ export function QuestionPage({ question, detail, categoryMeta, meta }) {
             <p className="section-note">위험한 인용(죽음·차단·오래됨)부터 먼저 보입니다. 이 질문에서 교체·갱신할 URL만 복사해 작업 목록으로 쓸 수 있습니다.</p>
           </div>
           <div className="toolbar">
-            <FilterTabs records={records} value={filter} onChange={setFilter} />
+            <FilterTabs records={records} value={filter} onChange={setFilter} panelId="question-citations-panel" />
             <div className="toolbar-right">
               <SortSelect value={sort} onChange={setSort} />
               <CopyActions rows={allRows} scopeLabel={`${displayText(question.text)} (${question.slug})`} />
@@ -529,7 +546,7 @@ export function QuestionPage({ question, detail, categoryMeta, meta }) {
           <p className="result-count" data-result-count="1">
             현재 표시: <b>{fmtNum(rows.length)}</b> / {fmtNum(allRows.length)}개 URL · 검토 필요 {fmtNum(attention)}개
           </p>
-          <CitationTable rows={rows} showQuestions={false} showModels />
+          <CitationTable rows={rows} showQuestions={false} showModels panelId="question-citations-panel" labelledBy={`filter-tab-${filter}`} />
         </section>
 
         <section className="editorial-section" data-section="question-models">
@@ -564,10 +581,15 @@ export function QuestionPage({ question, detail, categoryMeta, meta }) {
                         <dd>{fmtNum(statusCounts.freshnessOfAlive.old)}</dd>
                       </div>
                       <div>
-                        <dt>죽음·차단</dt>
+                        <dt>죽음·확인 못함</dt>
                         <dd>
                           {fmtNum(
-                            statusCounts.status.dead + statusCounts.status.blocked + statusCounts.status.timeout + statusCounts.status.error + statusCounts.status.invalid,
+                            statusCounts.status.dead +
+                              statusCounts.status.blocked +
+                              (statusCounts.status.challenge || 0) +
+                              statusCounts.status.timeout +
+                              statusCounts.status.error +
+                              statusCounts.status.invalid,
                           )}
                         </dd>
                       </div>

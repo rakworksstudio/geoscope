@@ -4,23 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!--seo:start-->
-    <title>인용 유통기한 — AI가 추천 근거로 댄 인용 3건 중 1건은 지금 열리지 않거나 낡았습니다</title>
+    <title>인용 유통기한 — AI가 추천 근거로 댄 인용, 날짜를 확인한 2,586건 중 414건(16.0%)은 18개월 넘은 옛 글</title>
     <meta
       name="description"
-      content="AI 6곳이 추천 근거로 댄 인용 URL 4,513개를 실제 HTTP로 실측했습니다. 1,605개(35.6%)가 접근 차단·응답 없음·오류·죽은 링크이거나 18개월 넘은 오래된 글. 내 URL도 1초 만에 검진."
+      content="AI 6곳이 추천 근거로 댄 인용 URL 4,513개 중 출처 사이트 GenRank.com 85개를 빼고 4,428개를 실제 HTTP로 실측. 날짜를 확인한 정상 2,586건 중 18개월 넘은 글 414건(16.0%), 죽은 링크 32건, 차단·확인 못함 766건, 날짜 미상 1,044건. 차단·확인 못함은 열리지 않는다고 세지 않습니다. 내 URL도 1초 만에 검진."
     />
     <link rel="canonical" href="https://geoscope-21z.pages.dev/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="인용 유통기한 · GeoScope" />
-    <meta property="og:title" content="인용 유통기한 — AI가 추천 근거로 댄 인용 3건 중 1건은 지금 열리지 않거나 낡았습니다" />
-    <meta property="og:description" content="AI 추천의 근거로 인용된 URL 4,513개를 실제 HTTP로 검진한 생존·유통기한 실측표." />
+    <meta property="og:title" content="인용 유통기한 — AI가 추천 근거로 댄 인용, 날짜를 확인한 2,586건 중 414건(16.0%)은 18개월 넘은 옛 글" />
+    <meta property="og:description" content="AI 추천의 근거로 인용된 URL 4,428개를 실제 HTTP로 검진한 생존·유통기한 실측표." />
     <meta property="og:url" content="https://geoscope-21z.pages.dev/" />
     <meta property="og:image" content="https://geoscope-21z.pages.dev/og/og-default.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="인용 유통기한 — AI 인용 출처 생존·유통기한 실측" />
-    <meta name="twitter:description" content="AI가 추천 근거로 댄 인용 3건 중 1건은 지금 열리지 않거나 낡았습니다 — 4,513건 실제 HTTP 실측." />
+    <meta name="twitter:description" content="AI가 추천 근거로 댄 인용, 날짜를 확인한 2,586건 중 414건(16.0%)은 18개월 넘은 옛 글 — 4,428건 실제 HTTP 실측." />
     <meta name="twitter:image" content="https://geoscope-21z.pages.dev/og/og-default.png" />
     <!--seo:end-->
     <meta name="theme-color" content="#F6F5F0" />
@@ -31,9 +31,29 @@
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
     />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/hahmlet@5.2.5/index.css" />
+    <script>
+      // v12: hide the hero blocks only until the web fonts are ready (html.font-loading → visibility:hidden).
+      // The DOM is already prerendered, so nothing is re-fetched; this just removes the font-swap CLS.
+      (function () {
+        var root = document.documentElement;
+        root.classList.add('font-loading');
+        var revealed = false;
+        function reveal() {
+          if (revealed) return;
+          revealed = true;
+          root.classList.remove('font-loading');
+        }
+        function waitFonts() {
+          if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(reveal, reveal);
+          else reveal();
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', waitFonts);
+        else waitFonts();
+        setTimeout(reveal, 1500);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"><!--app-html--></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+    <script type="module" src="/src/main.jsx"></script>  </body>
 </html>

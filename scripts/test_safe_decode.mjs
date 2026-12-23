@@ -135,40 +135,52 @@ if (React && renderToStaticMarkup) {
   console.log('WARN react not available — skipped render escaping checks');
 }
 
-// ---------- 6) percent math & buckets are exact on the real snapshot ----------
-ok('pct(1605, 4513) = 35.6%', pct(1605, 4513) === '35.6%', pct(1605, 4513));
+// ---------- 6) percent math & buckets are exact on the real snapshot (v12) ----------
+ok('pct(446, 4428) = 10.1%', pct(446, 4428) === '10.1%', pct(446, 4428));
 ok('pct(x, 0) = —', pct(1, 0) === '—');
 const summary = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/audit/summary.json'), 'utf8'));
 const stats = deriveBuckets(summary);
-ok('total 4513', stats.total === 4513);
-ok('risk 1605 (old 263 + down 1319 + dead 23)', stats.risk === 1605, stats.risk);
-ok('down 1319 (29.2%)', stats.down === 1319 && stats.pctDown === '29.2%', `${stats.down} ${stats.pctDown}`);
-ok('buckets sum to total', stats.parts.reduce((a, p) => a + p.count, 0) === 4513);
+const t12 = summary.totals;
+const S = t12.status;
+ok('measured total = 4428 (4,513 collected − 85 excluded GenRank source-site URLs)', stats.total === 4428 && stats.totalCollected === 4513 && stats.excluded === 85, `${stats.total}/${stats.totalCollected}/${stats.excluded}`);
+ok('excluded URLs never enter the bucket sum', stats.parts.reduce((a, p) => a + p.count, 0) === stats.total);
+ok('buckets sum to measured total', stats.parts.reduce((a, p) => a + p.count, 0) === t12.measured);
 ok('bucket pct sums to 100 ±0.1', Math.abs(stats.parts.reduce((a, p) => a + p.pct, 0) - 100) < 0.1, stats.parts.reduce((a, p) => a + p.pct, 0));
-ok('dated alive 1480', stats.datedAlive === 1480);
-ok('old of dated 17.8%', stats.pctOldOfDated === '17.8%', stats.pctOldOfDated);
-ok('unknown of alive 53.3%', stats.pctUnknownOfAlive === '53.3%', stats.pctUnknownOfAlive);
-ok('alive 3171', stats.alive === 3171);
-ok('down note carries exact breakdown', stats.parts.find((p) => p.key === 'down').note === '차단 864 · 무응답 42 · 오류 406 · 검사 불가 7', stats.parts.find((p) => p.key === 'down').note);
+ok('alive = summary alive', stats.alive === S.alive, `${stats.alive} vs ${S.alive}`);
+ok('down = blocked+challenge+timeout+error+invalid (includes HTTP 202 challenge)', stats.down === S.blocked + S.challenge + S.timeout + S.error + S.invalid, stats.down);
+ok('challenge (HTTP 202) counted as unverified, never as dead', stats.status.challenge === 48 && S.dead === 32, `${S.challenge}/${S.dead}`);
+ok('dead links = summary dead', (stats.status.dead || 0) === S.dead);
+ok('dated alive = fresh+caution+old', stats.datedAlive === t12.freshnessOfAlive.fresh + t12.freshnessOfAlive.caution + t12.freshnessOfAlive.old, stats.datedAlive);
+ok('old of dated pct matches real numbers', stats.pctOldOfDated === pct(t12.freshnessOfAlive.old, stats.datedAlive), stats.pctOldOfDated);
+ok('unknown of alive pct matches real numbers', stats.pctUnknownOfAlive === pct(t12.freshnessOfAlive.unknown, S.alive), stats.pctUnknownOfAlive);
+ok('confirmed = old + dead (separate from unverified)', stats.confirmed === t12.freshnessOfAlive.old + S.dead && stats.pctConfirmed === pct(stats.confirmed, stats.total), `${stats.confirmed} ${stats.pctConfirmed}`);
+ok('down note carries exact breakdown incl. 봇 확인 대기', stats.parts.find((p) => p.key === 'down').note === `차단 ${S.blocked.toLocaleString('ko-KR')} · 봇 확인 대기 ${S.challenge.toLocaleString('ko-KR')} · 무응답 ${S.timeout.toLocaleString('ko-KR')} · 오류 ${S.error.toLocaleString('ko-KR')} · 검사 불가 ${S.invalid.toLocaleString('ko-KR')}`, stats.parts.find((p) => p.key === 'down').note);
+ok('excluded records are not risk', deriveBuckets(summary).risk === t12.freshnessOfAlive.old + stats.down + S.dead);
 
 // ---------- 7) stamp / evidence / basis labels ----------
 ok('stamp old → 만료', stampFor({ status: 'alive', freshness: 'old', ageMonths: 235.7 }).word === '만료');
 ok('stamp dead → 죽음', stampFor({ status: 'dead', httpCode: 404, freshness: 'unknown' }).word === '죽음');
 ok('stamp fresh → 신선', stampFor({ status: 'alive', freshness: 'fresh' }).word === '신선');
 ok('stamp blocked → 차단', stampFor({ status: 'blocked', httpCode: 403, freshness: 'unknown' }).word === '차단');
+ok('stamp challenge → 확인 대기', stampFor({ status: 'challenge', httpCode: 202, freshness: 'unknown' }).word === '확인 대기');
+ok('stamp excluded → 제외', stampFor({ status: 'excluded', freshness: 'unknown' }).word === '제외');
 ok('stamp alive+unknown → 날짜 미상', stampFor({ status: 'alive', freshness: 'unknown' }).word === '날짜 미상');
 const ev = dateEvidence({ dateBasis: 'meta:article:published_time', publishedAt: '2020-05-01T00:00:00.000Z', modifiedAt: null, pathDate: null, effectiveDate: '2020-05-01T00:00:00.000Z' });
-ok('dateEvidence adopts meta published row only', ev[0].adopted === true && ev[1].adopted === false && ev[2].adopted === false && ev[3].adopted === false);
+ok('dateEvidence adopts meta published row only (5 rows)', ev.length === 5 && ev[1].adopted === true && ev[0].adopted === false && ev[2].adopted === false && ev[3].adopted === false && ev[4].adopted === false, JSON.stringify(ev));
 const ev2 = dateEvidence({ dateBasis: 'jsonld:dateModified', publishedAt: '2007-05-01T15:00:00.000Z', modifiedAt: '2007-05-01T15:00:00.000Z', pathDate: null, effectiveDate: '2007-05-01T15:00:00.000Z' });
-ok('dateEvidence (camelCase jsonld:dateModified) adopts modified row', ev2[1].adopted === true && ev2[0].adopted === false, JSON.stringify(ev2));
-const ev3 = dateEvidence({ dateBasis: 'header:last-modified', publishedAt: null, modifiedAt: null, pathDate: null, effectiveDate: '2026-12-21T18:01:55.000Z' });
-ok('dateEvidence header last-modified row adopted', ev3[3].adopted === true && ev3[3].value === '2026-12-21T18:01:55.000Z');
+ok('dateEvidence adopts JSON-LD·meta modified row', ev2[0].adopted === true && ev2[1].adopted === false, JSON.stringify(ev2));
+const ev3 = dateEvidence({ dateBasis: 'header:last-modified', publishedAt: null, modifiedAt: null, pathDate: null, serverModifiedAt: '2026-12-21T18:01:55.000Z', effectiveDate: '2026-12-21T18:01:55.000Z' });
+ok('dateEvidence HTTP Last-Modified row adopted (last row)', ev3[4].adopted === true && ev3[4].value === '2026-12-21T18:01:55.000Z' && ev3[0].adopted === false);
+const ev5 = dateEvidence({ dateBasis: 'naver:se_publishDate', publishedAt: null, modifiedAt: null, naverPublishedAt: '2021-01-01T14:06:00.000Z', pathDate: null, effectiveDate: '2021-01-01T14:06:00.000Z' });
+ok('dateEvidence Naver blog row adopted', ev5[2].adopted === true && ev5[2].value === '2021-01-01T14:06:00.000Z' && ev5.every((r, i) => i === 2 || !r.adopted), JSON.stringify(ev5));
 const ev4 = dateEvidence({ dateBasis: null });
 ok('dateEvidence with no basis → nothing adopted', ev4.every((r) => !r.adopted && !r.value));
 ok('basisLabel lowercase jsonld:datepublished', basisLabel('jsonld:datepublished') === 'JSON-LD 발행일', basisLabel('jsonld:datepublished'));
 ok('basisLabel meta:datemodified', basisLabel('meta:datemodified') === '메타 수정일', basisLabel('meta:datemodified'));
 ok('basisLabel url_path', basisLabel('url_path') === 'URL 경로 날짜');
 ok('basisLabel header:last-modified', basisLabel('header:last-modified') === 'HTTP Last-Modified 헤더');
+ok('basisLabel naver:se_publishDate', basisLabel('naver:se_publishDate') === '네이버 블로그 작성일 (se_publishDate)', basisLabel('naver:se_publishDate'));
+ok('basisLabel naver:blog_date', basisLabel('naver:blog_date') === '네이버 블로그 작성일 (blog_date)', basisLabel('naver:blog_date'));
 
 // ---------- 8) URL display split: scheme keeps exactly one '://' (regression: https://// bug) ----------
 const splitCases = [

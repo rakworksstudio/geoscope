@@ -316,10 +316,19 @@ button {
 
 .hero-standfirst {
   margin: 0;
-  max-width: 62ch;
+  /* 62ch with Pretendard = 620px; px keeps the measure fixed while the web font swaps in (CLS) */
+  max-width: 620px;
   font-size: 16.5px;
   line-height: 1.62;
   color: var(--ink-2);
+}
+/* v12: while the web fonts load (html.font-loading is set by the inline script in index.html),
+   keep the hero blocks unpainted so the font swap causes no layout shift (CLS). Space is reserved. */
+html.font-loading .dateline,
+html.font-loading .hero-lead,
+html.font-loading .hero-grid,
+html.font-loading .hero-lower {
+  visibility: hidden;
 }
 .hero-standfirst b {
   color: var(--ink);
@@ -1557,6 +1566,18 @@ a.url-display:hover .url-host {
   line-height: 1.5;
   color: var(--ink-3);
 }
+.ledger-foot {
+  margin: 14px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+.ledger-foot b {
+  color: var(--ink);
+  font-weight: 600;
+}
 .ledger-compact {
   padding-top: 40px;
 }
@@ -2408,6 +2429,10 @@ a.url-display:hover .url-host {
 }
 .footer-meta a:hover {
   border-bottom-color: var(--ink);
+}
+.footer-source {
+  color: var(--ink-2);
+  font-weight: 500;
 }
 
 /* --------------------------------------------------------------------------

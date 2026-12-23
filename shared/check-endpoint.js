@@ -9,9 +9,11 @@
 //     rejects any hostname that resolves to a private/loopback/link-local/metadata IP.
 //   - Only GET/OPTIONS, fixed 5s timeout, 128KB body cap, 5 redirects max.
 //   - 24h edge cache (Cache API where available) + in-isolate memory cache + request coalescing.
-//   - Best-effort per-IP rate limit (20 checks/min, burst 10) to stay friendly on the free plan.
+//   - GenRank.com hosts (the source site) are answered `excluded` with zero network requests.
+//   - Shared per-IP rate limit via the Cloudflare Workers Rate Limiting binding
+//     (env.CHECK_RATE_LIMITER, 20 requests / 60 s) with the in-isolate bucket as fallback.
 
-import { checkUrl, validateUrl, DEFAULT_TIMEOUT_MS, MAX_URL_LENGTH } from './url-check.js';
+import { checkUrl, validateUrl, isExcludedSourceHost, DEFAULT_TIMEOUT_MS, MAX_URL_LENGTH } from './url-check.js';
 
 export const CHECK_SERVICE = 'geoscope-citation-check';
 export const CHECK_CACHE_SECONDS = 24 * 3600;
@@ -109,7 +111,7 @@ function clientIp(request) {
   );
 }
 
-function consumeRateLimit(ip, nowMs) {
+function consumeMemoryRateLimit(ip, nowMs) {
   const existing = rateBuckets.get(ip);
   if (!existing || nowMs - existing.windowStart >= CHECK_RATE_WINDOW_MS) {
     rateBuckets.set(ip, { windowStart: nowMs, count: 1 });
@@ -122,6 +124,47 @@ function consumeRateLimit(ip, nowMs) {
   }
   existing.count += 1;
   return { allowed: true, remaining: CHECK_RATE_LIMIT - existing.count, retryAfter: 0 };
+}
+
+/**
+ * Per-IP rate limit. Priority:
+ *   1. env.RATE_LIMIT_DO      — Durable Object per IP (exact, shared across isolates)
+ *   2. env.CHECK_RATE_LIMITER — Cloudflare Workers Rate Limiting binding (coarse, shared)
+ *   3. in-isolate memory bucket (unit tests / local dev fallback)
+ */
+async function consumeRateLimit(env, ip, nowMs) {
+  const local = consumeMemoryRateLimit(ip, nowMs);
+  const ns = env && env.RATE_LIMIT_DO;
+  if (ns && typeof ns.idFromName === 'function' && typeof ns.get === 'function') {
+    try {
+      const stub = ns.get(ns.idFromName(`ip:${ip}`));
+      const res = await stub.fetch(`https://rate-limit.internal/limit?limit=${CHECK_RATE_LIMIT}&period=${CHECK_RATE_WINDOW_MS}`);
+      if (res && res.ok) {
+        const verdict = await res.json();
+        if (verdict && verdict.success === true) {
+          const remaining = Number.isFinite(Number(verdict.remaining)) ? Math.max(0, Number(verdict.remaining)) : Math.max(0, local.remaining);
+          return { allowed: true, remaining, retryAfter: 0, shared: true, exact: true };
+        }
+        return { allowed: false, remaining: 0, retryAfter: Math.max(1, Number(verdict?.retryAfter) || 60), shared: true, exact: true };
+      }
+    } catch {
+      // Durable Object unavailable — fall back to the next layer.
+    }
+  }
+  const limiter = env && env.CHECK_RATE_LIMITER;
+  if (limiter && typeof limiter.limit === 'function') {
+    try {
+      const verdict = await limiter.limit({ key: `check:${ip}` });
+      if (verdict && verdict.success === true) {
+        return { allowed: true, remaining: Math.max(0, local.remaining), retryAfter: 0, shared: true, exact: false };
+      }
+      const retryAfter = local.retryAfter || 60;
+      return { allowed: false, remaining: 0, retryAfter, shared: true, exact: false };
+    } catch {
+      // Binding error — fall back to the in-isolate bucket.
+    }
+  }
+  return { ...local, shared: false, exact: false };
 }
 
 function rememberCache(url, result, nowMs) {
@@ -166,6 +209,8 @@ export async function handleCheckUrlRequest(request, options = {}) {
   }
 
   if (url.searchParams.get('health') === '1' || url.pathname === '/api/check-url/health') {
+    const hasDo = !!(env && env.RATE_LIMIT_DO && typeof env.RATE_LIMIT_DO.get === 'function');
+    const hasSharedLimiter = !!(env && env.CHECK_RATE_LIMITER && typeof env.CHECK_RATE_LIMITER.limit === 'function');
     return jsonResponse(
       200,
       {
@@ -175,6 +220,8 @@ export async function handleCheckUrlRequest(request, options = {}) {
         max_url_length: MAX_URL_LENGTH,
         cache_seconds: CHECK_CACHE_SECONDS,
         rate_limit_per_minute: CHECK_RATE_LIMIT,
+        rate_limit_shared: hasDo || hasSharedLimiter,
+        rate_limit_exact: hasDo,
         time: new Date(nowMs).toISOString(),
       },
       { 'Cache-Control': 'no-store', ...corsHeaders(origin) },
@@ -190,12 +237,46 @@ export async function handleCheckUrlRequest(request, options = {}) {
   }
 
   const ip = clientIp(request);
-  const limit = consumeRateLimit(ip, nowMs);
+  const limit = await consumeRateLimit(env, ip, nowMs);
   if (!limit.allowed) {
     return errorResponse(429, 'RATE_LIMITED', '검진 요청이 잠시 많습니다. 잠시 뒤 다시 시도해 주세요.', origin, {
       'Retry-After': String(limit.retryAfter),
       'X-RateLimit-Remaining': '0',
     });
+  }
+
+  // GenRank.com is the source site: answer `excluded` without DNS or HTTP requests.
+  let hostCandidate = '';
+  try {
+    hostCandidate = new URL(rawUrl.trim()).hostname.toLowerCase();
+  } catch {
+    hostCandidate = '';
+  }
+  if (hostCandidate && isExcludedSourceHost(hostCandidate)) {
+    const checkedAt = new Date(nowMs).toISOString();
+    return jsonResponse(
+      200,
+      {
+        ok: true,
+        url: rawUrl.trim(),
+        finalUrl: rawUrl.trim(),
+        checkedAt,
+        status: 'excluded',
+        excluded: true,
+        httpCode: null,
+        redirects: 0,
+        freshness: 'unknown',
+        error: 'EXCLUDED_SOURCE_SITE',
+        message: 'GenRank.com(출처 사이트) 주소는 검진에서 제외합니다.',
+        cache: 'EXCLUDED',
+      },
+      {
+        'Cache-Control': 'public, max-age=600',
+        'X-Check-Cache': 'EXCLUDED',
+        'X-RateLimit-Remaining': String(limit.remaining),
+        ...corsHeaders(origin),
+      },
+    );
   }
 
   const resolveHost = options.resolveHost || createDohResolver(fetchImpl);

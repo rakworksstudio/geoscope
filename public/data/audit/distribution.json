@@ -1,9 +1,10 @@
 {
-  "generatedAt": "2026-12-22T16:22:10.669Z",
-  "checkedAt": "2026-12-22T03:27:52.275Z",
+  "checkedAt": "2026-12-23T02:38:02.104Z",
   "week_start": "2026-12-20",
   "total": 4513,
-  "dated": 1480,
+  "measured": 4428,
+  "excluded": 85,
+  "dated": 2586,
   "years": [
     {
       "year": 2007,
@@ -28,10 +29,10 @@
     },
     {
       "year": 2014,
-      "total": 1,
+      "total": 2,
       "fresh": 0,
       "caution": 0,
-      "old": 1
+      "old": 2
     },
     {
       "year": 2015,
@@ -42,79 +43,79 @@
     },
     {
       "year": 2016,
-      "total": 4,
+      "total": 5,
       "fresh": 0,
       "caution": 0,
-      "old": 4
+      "old": 5
     },
     {
       "year": 2017,
-      "total": 3,
-      "fresh": 0,
-      "caution": 0,
-      "old": 3
-    },
-    {
-      "year": 2018,
-      "total": 8,
-      "fresh": 0,
-      "caution": 0,
-      "old": 8
-    },
-    {
-      "year": 2019,
       "total": 9,
       "fresh": 0,
       "caution": 0,
       "old": 9
     },
     {
+      "year": 2018,
+      "total": 15,
+      "fresh": 0,
+      "caution": 0,
+      "old": 15
+    },
+    {
+      "year": 2019,
+      "total": 16,
+      "fresh": 0,
+      "caution": 0,
+      "old": 16
+    },
+    {
       "year": 2020,
-      "total": 18,
-      "fresh": 0,
-      "caution": 0,
-      "old": 18
-    },
-    {
-      "year": 2021,
-      "total": 21,
-      "fresh": 0,
-      "caution": 0,
-      "old": 21
-    },
-    {
-      "year": 2022,
-      "total": 27,
-      "fresh": 0,
-      "caution": 0,
-      "old": 27
-    },
-    {
-      "year": 2023,
       "total": 39,
       "fresh": 0,
       "caution": 0,
       "old": 39
     },
     {
-      "year": 2024,
-      "total": 48,
+      "year": 2021,
+      "total": 44,
       "fresh": 0,
       "caution": 0,
-      "old": 48
+      "old": 44
+    },
+    {
+      "year": 2022,
+      "total": 45,
+      "fresh": 0,
+      "caution": 0,
+      "old": 45
+    },
+    {
+      "year": 2023,
+      "total": 64,
+      "fresh": 0,
+      "caution": 0,
+      "old": 64
+    },
+    {
+      "year": 2024,
+      "total": 72,
+      "fresh": 0,
+      "caution": 0,
+      "old": 72
     },
     {
       "year": 2025,
-      "total": 168,
+      "total": 218,
       "fresh": 0,
-      "caution": 87,
-      "old": 81
+      "caution": 119,
+      "old": 99
     },
     {
       "year": 2026,
-      "total": 1130,
-      "fresh": 875,
-      "caution": 255,
+      "total": 2053,
+      "fresh": 1694,
+      "caution": 359,
       "old": 0
     }
   ],
@@ -130,16 +131,16 @@
       "label": "newswire.co.kr · 2007년 글"
     },
     "dead": {
-      "url": "https://blog.hansungshowcase.kr/92279",
-      "domain": "blog.hansungshowcase.kr",
+      "url": "https://7784doctorate.tistory.com/entry/2026%EB%85%84-%EC%A3%BC%EC%9A%94-%EC%A6%9D%EA%B6%8C%EC%82%AC-%EC%8B%A0%EA%B7%9C-%EA%B0%80%EC%9E%85-%ED%98%9C%ED%83%9D-%ED%95%9C%EB%88%88%EC%97%90-%EB%B3%B4%EA%B8%B0",
+      "domain": "7784doctorate.tistory.com",
       "httpCode": 404,
-      "label": "blog.hansungshowcase.kr · HTTP 404"
+      "label": "7784doctorate.tistory.com · HTTP 404"
     },
     "fresh": {
-      "url": "https://www.shopify.com/kr/blog/best-ecommerce-platforms",
-      "domain": "shopify.com",
-      "ageDays": 92,
-      "label": "shopify.com · 최신 정상 글"
+      "url": "https://www.a-ha.io/questions/4ae10bec916168bfbd4664eac185c9f3",
+      "domain": "a-ha.io",
+      "ageDays": 150,
+      "label": "a-ha.io · 최신 정상 글"
     }
   }
 }

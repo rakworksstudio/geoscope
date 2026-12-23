@@ -3,8 +3,21 @@ main = "index.js"
 compatibility_date = "2025-06-01"
 workers_dev = true
 
-# The GenRank.com API key is a Worker secret, never a plain-text var:
-#   npx wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml
-#
-# Optional: lock CORS to your GeoScope deployment instead of '*'.
+# Shared per-IP rate limit for /api/check-url: 20 requests / 60 seconds.
+# 1) RATE_LIMIT_DO — one Durable Object per client IP (exact, strongly consistent, free plan).
+# 2) CHECK_RATE_LIMITER — Cloudflare Workers Rate Limiting binding as a second, coarse layer.
+[[durable_objects.bindings]]
+name = "RATE_LIMIT_DO"
+class_name = "RateLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RateLimiter"]
+
+[[ratelimits]]
+name = "CHECK_RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
+
+# Optional: lock CORS to the GeoScope deployment instead of '*'.
 #   npx wrangler secret put ALLOWED_ORIGIN -c worker/wrangler.toml

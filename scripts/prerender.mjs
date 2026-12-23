@@ -1,13 +1,16 @@
 #!/usr/bin/env node
-// GeoScope v11 — real static site generation after `vite build`.
+// GeoScope v12 — real static site generation after `vite build`.
 //
 // Builds the React SSR bundle once, then writes:
-//   dist/index.html                         home (real content inside #root)
+//   dist/index.html                         home (real content inside #root + __INITIAL_DATA__)
 //   dist/c/{category}/index.html            42 category pages
 //   dist/q/{question}/index.html            166 unique question pages
-//   dist/sitemap.xml, dist/robots.txt
+//   dist/404.html                           404 page for unknown paths (HTTP 404, no initial data)
+//   dist/sitemap.xml, dist/robots.txt, dist/_redirects
+//
 // Every page gets a unique <title>, meta description, canonical, og:title/description/image/url,
-// and meaningful first-HTML content (no empty SPA shell).
+// meaningful first-HTML content, and the exact data it was rendered from (window.__INITIAL_DATA__
+// JSON block, XSS-escaped) so the client hydrates without re-fetching or flashing "불러오는 중".
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,17 +31,28 @@ const escHtml = (s) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+const fmt = (n) => Number(n || 0).toLocaleString('ko-KR');
+
+/** JSON that is safe inside a <script type="application/json"> block (no </script> breakout). */
+function serializeForScript(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
 
 function summarize(records) {
-  const status = { alive: 0, dead: 0, blocked: 0, timeout: 0, error: 0, invalid: 0 };
+  const status = { alive: 0, dead: 0, blocked: 0, challenge: 0, timeout: 0, error: 0, invalid: 0, excluded: 0 };
   const freshness = { fresh: 0, caution: 0, old: 0, unknown: 0 };
   for (const r of records) {
     if (!r) continue;
     status[r.status] = (status[r.status] || 0) + 1;
     freshness[r.freshness in freshness ? r.freshness : 'unknown'] += 1;
   }
-  const down = status.blocked + status.timeout + status.error + status.invalid;
-  return { checked: records.length, status, freshness, down };
+  const down = status.blocked + status.challenge + status.timeout + status.error + status.invalid;
+  return { checked: records.length, measured: records.length - status.excluded, excluded: status.excluded, status, freshness, down };
 }
 
 function headBlock({ title, description, canonical, ogImage, ogType = 'website' }) {
@@ -116,17 +130,21 @@ async function main() {
     seoMatch = null;
   }
 
-  function assemble(route, data, seo) {
+  function assemble(route, data, seo, initial = null) {
     const body = renderStaticPage({ route, data });
     let html = template;
     if (seoMatch) {
       html = html.replace(seoMatch[0], `<!--seo:start-->\n    ${headBlock(seo)}\n    <!--seo:end-->`);
     }
+    const rootBlock = `<div id="root">${body}</div>`;
+    const dataBlock = initial
+      ? `${rootBlock}\n    <script id="__INITIAL_DATA__" type="application/json" data-route="${escHtml(initial.route.name)}">${serializeForScript(initial)}</script>`
+      : rootBlock;
     const placeholder = '<div id="root"><!--app-html--></div>';
     if (html.includes(placeholder)) {
-      html = html.replace(placeholder, `<div id="root">${body}</div>`);
+      html = html.replace(placeholder, dataBlock);
     } else {
-      html = html.replace(/<div id="root">[\s\S]*?<\/div>(?=\s*<script)/, `<div id="root">${body}</div>`);
+      html = html.replace(/<div id="root">[\s\S]*?<\/div>(?=\s*<script)/, dataBlock);
     }
     return html;
   }
@@ -139,14 +157,14 @@ async function main() {
     return out;
   }
 
-  // Home
+  // Home — numbers are the v12 re-measurement; unverified URLs are never counted as broken.
   const st = summary.totals.status;
-  const down = st.blocked + st.timeout + st.error + st.invalid;
-  const risk = summary.freshnessOfAlive.old + down + st.dead;
-  const p1 = ((risk / summary.totals.checked) * 100).toFixed(1);
-  const p2 = ((summary.freshnessOfAlive.old / (summary.freshnessOfAlive.fresh + summary.freshnessOfAlive.caution + summary.freshnessOfAlive.old)) * 100).toFixed(1);
-  const homeTitle = '인용 유통기한 — AI가 추천 근거로 댄 인용 3건 중 1건은 지금 열리지 않거나 낡았습니다';
-  const homeDesc = `AI 6곳이 추천 근거로 댄 인용 URL ${summary.totals.uniqueUrls.toLocaleString('ko-KR')}개를 실제 HTTP로 실측했습니다. ${risk.toLocaleString('ko-KR')}개(${p1}%)가 접근 차단·응답 없음·오류·죽은 링크이거나 18개월 넘은 오래된 글. 날짜를 확인한 정상 페이지 중 오래됨 ${p2}%. 내 URL도 1초 만에 검진.`;
+  const fa = summary.freshnessOfAlive;
+  const down = st.blocked + st.challenge + st.timeout + st.error + st.invalid;
+  const dated = fa.fresh + fa.caution + fa.old;
+  const oldPct = dated > 0 ? ((fa.old / dated) * 100).toFixed(1) : '0.0';
+  const homeTitle = `인용 유통기한 — AI가 추천 근거로 댄 인용, 날짜를 확인한 ${fmt(dated)}건 중 ${fmt(fa.old)}건(${oldPct}%)은 18개월 넘은 옛 글`;
+  const homeDesc = `AI 6곳이 추천 근거로 댄 인용 URL ${fmt(summary.totals.uniqueUrls)}개 중 출처 사이트 GenRank.com ${fmt(summary.totals.excluded)}개를 빼고 ${fmt(summary.totals.measured)}개를 실제 HTTP로 실측. 날짜를 확인한 정상 ${fmt(dated)}건 중 18개월 넘은 글 ${fmt(fa.old)}건(${oldPct}%), 죽은 링크 ${fmt(st.dead)}건, 차단·확인 못함 ${fmt(down)}건, 날짜 미상 ${fmt(fa.unknown)}건. 차단·확인 못함은 열리지 않는다고 세지 않습니다. 내 URL도 1초 만에 검진.`;
   const homeHtml = assemble(
     { name: 'home' },
     { meta, summary, categories, distribution },
@@ -157,6 +175,7 @@ async function main() {
       ogImage: `${SITE}/og/og-default.png`,
       ogType: 'website',
     },
+    { route: { name: 'home', key: 'home' }, meta, data: { summary, categories, distribution } },
   );
   writeRoute('/', homeHtml);
 
@@ -167,8 +186,8 @@ async function main() {
     const recs = Object.values(detail.records || {});
     const s = summarize(recs);
     const aliveOld = recs.filter((r) => r.status === 'alive' && r.freshness === 'old').length;
-    const title = `${c.name_ko} AI 인용 출처 유통기한 — 오래됨 ${aliveOld} · 죽음·차단 ${s.down} | 인용 유통기한`;
-    const desc = `${c.name_ko} 질문 ${detail.questions.length}개의 AI 6곳 답변에서 인용된 URL ${detail.summary.uniqueUrls}개를 실제 HTTP로 검진했습니다. 정상 ${s.status.alive} · 오래됨(18개월+) ${aliveOld} · 죽은 링크 ${s.status.dead} · 차단·무응답 ${s.down}. 측정 주 ${detail.week_start}.`;
+    const title = `${c.name_ko} AI 인용 출처 유통기한 — 오래됨 ${aliveOld} · 죽음·확인 못함 ${s.status.dead + s.down} | 인용 유통기한`;
+    const desc = `${c.name_ko} 질문 ${detail.questions.length}개의 AI 6곳 답변에서 인용된 URL ${detail.summary.uniqueUrls}개 중 출처 사이트 ${s.excluded}개를 빼고 실제 HTTP로 검진했습니다. 정상 ${s.status.alive} · 오래됨(18개월+) ${aliveOld} · 죽은 링크 ${s.status.dead} · 차단·확인 못함 ${s.down}. 측정 주 ${detail.week_start}.`;
     const html = assemble(
       { name: 'category', key: c.key },
       { meta, detail },
@@ -179,6 +198,7 @@ async function main() {
         ogImage: ogPathFor(c.key),
         ogType: 'website',
       },
+      { route: { name: 'category', key: c.key }, meta, data: { detail } },
     );
     writeRoute(`/c/${c.key}/`, html);
     urls.push({ loc: `${SITE}/c/${c.key}/`, lastmod: String(detail.checkedAt || '').slice(0, 10), priority: '0.8' });
@@ -193,7 +213,7 @@ async function main() {
       const aliveFresh = { fresh: 0, caution: 0, old: 0, unknown: 0 };
       for (const r of qRecs) if (r.status === 'alive' && aliveFresh[r.freshness] !== undefined) aliveFresh[r.freshness] += 1;
       const qTitle = `“${shorten(q.text, 36)}” AI 인용 출처 유통기한 | ${c.name_ko} | 인용 유통기한`;
-      const qDesc = `AI 6곳이 “${shorten(q.text, 46)}” 답변에서 인용한 URL ${qs.checked}개를 실제 HTTP로 검진했습니다. 정상 ${qs.status.alive} · 오래됨 ${aliveFresh.old} · 주의 ${aliveFresh.caution} · 최신 ${aliveFresh.fresh} · 죽은 링크 ${qs.status.dead} · 날짜 미상 ${aliveFresh.unknown}.`;
+      const qDesc = `AI 6곳이 “${shorten(q.text, 46)}” 답변에서 인용한 URL ${qs.checked}개 중 출처 사이트 ${qs.excluded}개를 빼고 실제 HTTP로 검진했습니다. 정상 ${qs.status.alive} · 오래됨 ${aliveFresh.old} · 주의 ${aliveFresh.caution} · 최신 ${aliveFresh.fresh} · 죽은 링크 ${qs.status.dead} · 차단·확인 못함 ${qs.down} · 날짜 미상 ${aliveFresh.unknown}.`;
       const qHtml = assemble(
         { name: 'question', slug: q.slug },
         { meta, detail, question: q },
@@ -204,11 +224,28 @@ async function main() {
           ogImage: ogPathFor(c.key),
           ogType: 'article',
         },
+        { route: { name: 'question', slug: q.slug }, meta, data: { detail, question: q } },
       );
       writeRoute(`/q/${q.slug}/`, qHtml);
       urls.push({ loc: `${SITE}/q/${q.slug}/`, lastmod: String(detail.checkedAt || '').slice(0, 10), priority: '0.7' });
     }
   }
+
+  // 404 page (served by Cloudflare Pages with HTTP 404 for any unknown path).
+  // No __INITIAL_DATA__: the client renders it fresh so it can show the real requested path.
+  const notFoundHtml = assemble(
+    { name: 'notfound', path: '' },
+    { meta },
+    {
+      title: '404 · 찾을 수 없는 주소 | 인용 유통기한',
+      description: '요청한 주소의 검진표가 없습니다. 인용 유통기한 홈에서 AI 인용 출처의 생존·유통기한을 확인하세요.',
+      canonical: `${SITE}/404.html`,
+      ogImage: `${SITE}/og/og-default.png`,
+      ogType: 'website',
+    },
+    null,
+  );
+  fs.writeFileSync(path.join(DIST, '404.html'), notFoundHtml);
 
   // sitemap.xml
   const sitemap = [
@@ -226,11 +263,20 @@ async function main() {
     ['User-agent: *', 'Allow: /', '', `Sitemap: ${SITE}/sitemap.xml`, ''].join('\n'),
   );
 
-  // Cloudflare Pages SPA fallback for non-prerendered paths (static files take precedence).
-  fs.writeFileSync(path.join(DIST, '_redirects'), '/* /index.html 200\n');
+  // Cloudflare Pages: every valid route is a real prerendered file; unknown paths get
+  // dist/404.html with HTTP 404 (the old `/* /index.html 200` SPA catch-all made unknown
+  // URLs answer 200, so it was removed).
+  fs.writeFileSync(
+    path.join(DIST, '_redirects'),
+    [
+      '# v12: no SPA catch-all. Prerendered routes are real HTML files; unknown paths answer 404',
+      '# with dist/404.html automatically (Cloudflare Pages behaviour).',
+      '',
+    ].join('\n'),
+  );
 
-  console.log(`Prerendered ${urls.length} routes (1 home + ${categories.length} categories + ${urls.length - 1 - categories.length} unique questions).`);
-  console.log(`Wrote dist/sitemap.xml (${urls.length} URLs), dist/robots.txt, dist/_redirects.`);
+  console.log(`Prerendered ${urls.length} routes (1 home + ${categories.length} categories + ${urls.length - 1 - categories.length} unique questions) + 404.html.`);
+  console.log(`Wrote dist/sitemap.xml (${urls.length} URLs), dist/robots.txt, dist/_redirects (no catch-all), dist/404.html.`);
 }
 
 main().catch((err) => {

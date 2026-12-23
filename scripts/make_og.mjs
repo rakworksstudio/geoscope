@@ -66,21 +66,26 @@ async function shot(file, html) {
   await page.screenshot({ path: path.join(OUT, file), type: 'png' });
 }
 
-// default
+// default — v12 numbers from the re-measurement (same source as the home page)
+const ogSt = summary.totals.status;
+const ogFa = summary.freshnessOfAlive;
+const ogDated = ogFa.fresh + ogFa.caution + ogFa.old;
+const ogOldPct = ogDated > 0 ? ((ogFa.old / ogDated) * 100).toFixed(1) : '0.0';
+const ogDown = ogSt.blocked + ogSt.challenge + ogSt.timeout + ogSt.error + ogSt.invalid;
 await shot(
   'og-default.png',
   template({
     left: '인용 유통기한 · GeoScope',
     right: `측정 주 ${meta.latest_week_start}`,
     kicker: 'AI 인용 출처 생존·유통기한 실측 검진',
-    title: 'AI 6곳이 추천 근거로 댄 출처,\n지금 살아 있고 최신 글인가요?',
-    sub: 'GenRank.com 질문 166개 · AI 6곳 답변의 인용 URL 4,513개 실제 HTTP 실측',
-    stats: `정상 <b>${fmt(summary.totals.status.alive)}</b> · 오래됨 <b>${fmt(summary.freshnessOfAlive.old)}</b> · 죽은 링크 <b>${fmt(summary.totals.status.dead)}</b> · 차단·무응답 <b>${fmt(summary.totals.status.blocked + summary.totals.status.timeout)}</b>`,
+    title: `AI가 추천 근거로 댄 인용,\n날짜 확인 ${fmt(ogDated)}건 중 ${fmt(ogFa.old)}건(${ogOldPct}%)은 18개월 넘은 글`,
+    sub: `GenRank.com 질문 ${fmt(summary.totals.questions)}개 · AI 6곳 답변의 인용 URL ${fmt(summary.totals.uniqueUrls)}개 중 출처 사이트 ${fmt(summary.totals.excluded)}개를 빼고 ${fmt(summary.totals.measured)}개 실제 HTTP 실측`,
+    stats: `정상 <b>${fmt(ogSt.alive)}</b> · 오래됨 <b>${fmt(ogFa.old)}</b> · 죽은 링크 <b>${fmt(ogSt.dead)}</b> · 차단·확인 못함 <b>${fmt(ogDown)}</b>`,
   }),
 );
 
 for (const c of cats) {
-  const down = (c.status.blocked || 0) + (c.status.timeout || 0) + (c.status.error || 0) + (c.status.invalid || 0);
+  const down = (c.status.blocked || 0) + (c.status.challenge || 0) + (c.status.timeout || 0) + (c.status.error || 0) + (c.status.invalid || 0);
   await shot(
     `c-${c.key}.png`,
     template({
@@ -89,7 +94,7 @@ for (const c of cats) {
       kicker: `${c.group || '카테고리'} · 질문 ${c.questionCount}개`,
       title: c.name_ko,
       sub: 'AI 6곳 추천 답변에서 인용된 URL을 실제 HTTP로 호출한 생존·유통기한 실측표',
-      stats: `인용 URL <b>${fmt(c.uniqueUrls)}</b> · 정상 <b>${fmt(c.status.alive)}</b> · 오래됨 <b>${fmt(c.freshness.old)}</b> · 죽은 링크 <b>${fmt(c.status.dead)}</b> · 차단·오류 <b>${fmt(down)}</b>`,
+      stats: `인용 URL <b>${fmt(c.measured ?? c.uniqueUrls)}</b> · 정상 <b>${fmt(c.status.alive)}</b> · 오래됨 <b>${fmt(c.freshness.old)}</b> · 죽은 링크 <b>${fmt(c.status.dead)}</b> · 차단·확인 못함 <b>${fmt(down)}</b>`,
     }),
   );
 }
