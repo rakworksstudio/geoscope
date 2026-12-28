@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from './router.jsx';
 import { MiniBar } from './charts.jsx';
+import { SaveCheckButton } from './live.jsx';
 import {
   CHECK_API_URL,
   GENRANK_SITE,
@@ -548,6 +549,7 @@ export function UrlChecker({ initialUrl = '', samples = null }) {
                     <span className="tag tag-action">고칠 액션</span>
                     <b>{actionLine(result)}</b>
                   </p>
+                  <SaveCheckButton result={result} />
                 </div>
               </article>
             )}

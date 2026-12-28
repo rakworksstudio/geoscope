@@ -1,11 +1,12 @@
-# 인용 유통기한 · GeoScope (v12)
+# 인용 유통기한 · GeoScope (v13)
 
 > **AI가 추천 근거로 댄 인용, 날짜를 확인한 2,586건 중 414건(16.0%)은 18개월 넘은 옛 글.**
 
 GenRank.com API v2의 주간 질문·AI 6곳 추천 답변에서 **인용된 URL을 실제 HTTP로 호출**해 생존 상태와 발행·수정일, 페이지 제목을 실측하는 **인용 출처 생존·유통기한 검진 서비스**입니다.
 
 - 라이브: **https://geoscope-21z.pages.dev/**
-- URL 검진 Worker: **https://geoscope-genrank-proxy.henemi-remote.workers.dev** (`/api/check-url` 전용)
+- Worker: **https://geoscope-genrank-proxy.henemi-remote.workers.dev** — `/api/check-url`(URL 실측 검진) · `/api/genrank/overview` · `/api/genrank/question?slug=…`(GenRank.com API v2 라이브 요약) · `/api/health`
+- 시연 영상(공개): **https://www.youtube.com/watch?v=kWQcytvVJFw** (60초, v12 화면 기준)
 - 저장소: `rakworksstudio/geoscope`
 - GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작(참가번호 0049) · GenRank.com과 별도로 운영되는 독립 서비스
 
@@ -13,6 +14,45 @@ GenRank.com API v2의 주간 질문·AI 6곳 추천 답변에서 **인용된 URL
 > - **Claude (Anthropic)** — v11 코드 검토와 수정 목록(1~14번) 작성. 코드 수정은 하지 않았습니다.
 > - **Pickle (개인 AI 비서)** — v10~v12 설계·구현, URL 실측 스크립트, SSG, 테스트, 배포·검증 전반.
 > - **사람(락)** — 요구사항·심사 기준 확인, 예산(0원) 결정, 저장소 공개·제출 여부 결정. AI가 임의로 공개·제출하지 않습니다.
+
+---
+
+## v13 — GenRank.com API v2 라이브 연결 + 내 검진 목록 (2026-12-29)
+
+v12가 GenRank 프록시를 끄고 정적 스냅샷만 쓰면서, 예선 심사위원(Claude·Gemini·JEV·Liquid)이 “코드에서 GenRank.com API 호출을 찾지 못했다”며 예선 기준 **“GenRank.com API를 씀”**에서 막았습니다. v13은 열린 프록시를 되살리지 않고, **고정 allowlist 두 경로만** 서버(Worker)에서 호출하는 라이브 다리를 다시 놓았습니다.
+
+### 1) Worker 라이브 경로 (`shared/genrank-live.js` + `worker/index.js`)
+
+| Worker 경로 | 호출하는 GenRank.com API v2 | 응답 요약 | 캐시 |
+|---|---|---|---|
+| `GET /api/genrank/overview` | `GET https://www.genrank.com/api/v2/runs?language=ko&weeks=2` | 최신 측정 주(`week_start`)·상태(`completed` 등)·질문 수(`questions_total`/`questions_completed`)·방법론 버전·생성 시각·최근 run 목록 | 1시간 |
+| `GET /api/genrank/question?slug=<slug>` | `GET https://www.genrank.com/api/v2/questions/{slug}/results?language=ko` | 질문 원문·측정 주·방법론 버전·AI 응답 수·모델별 인용 수·전체 인용 수(고유 URL 수) | 6시간 |
+
+- **인증**: `Authorization: Bearer $GENRANK_API_KEY`. 키는 **Cloudflare Worker 시크릿**(`wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml`)에서만 읽고, 응답 본문·헤더·캐시 항목·로그·번들·저장소 어디에도 넣지 않습니다.
+- **열린 프록시가 아님**: 임의의 `path`를 받지 않습니다. 위 두 경로 외에는 모두 HTTP 404(`NOT_FOUND`)이고, `slug`는 `^[a-z0-9][a-z0-9-]{0,120}$`만 허용합니다.
+- **캐시·요청 제한**: Workers Cache API(엣지) + isolate 메모리 캐시 + 동시 요청 병합. IP당 60초 20회 제한을 `/api/check-url`과 같은 Durable Object(`RATE_LIMIT_DO`, 버킷 `gr:{ip}`)와 Rate Limiting binding으로 겁니다. 초과 시 HTTP 429 `RATE_LIMITED` + `Retry-After`.
+- **폴백**: GenRank.com API가 5초 안에 응답하지 않거나 오류를 돌려주면 Worker는 502 `GENRANK_UPSTREAM`을 돌려주고, 화면은 기존 v12 실측 스냅샷(측정 주 2026-12-20)을 그대로 보여 줍니다. 날짜·수치를 지어내지 않습니다.
+
+```bash
+curl 'https://geoscope-genrank-proxy.henemi-remote.workers.dev/api/genrank/overview'
+# → {"ok":true,"source":"GenRank.com API v2","endpoint":"/runs?language=ko&weeks=2","week_start":"2026-12-27","status":"completed",...}
+curl 'https://geoscope-genrank-proxy.henemi-remote.workers.dev/api/genrank/question?slug=accommodations-best-general'
+# → {"ok":true,"source":"GenRank.com API v2","response_count":6,"citation_total":25,"unique_citations":23,...}
+curl 'https://geoscope-genrank-proxy.henemi-remote.workers.dev/api/genrank/anything'
+# → HTTP 404 {"ok":false,"code":"NOT_FOUND",...}
+```
+
+### 2) 화면
+
+- **홈·질문 페이지 상단 라이브 스트립**(`src/v11/live.jsx` → `GenrankLiveBar`): 브라우저가 Worker `/api/genrank/overview`(홈) 또는 `/api/genrank/question?slug=…`(질문)를 실제로 호출해 “GenRank.com API v2 연결됨 · 최신 측정 주 … · 측정 완료 (질문 N/N) · 방법론 v7.3 · 확인 시각”을 표시합니다. 스냅샷 측정 주(2026-12-20)와 다르면 “새 측정 주 … 공개 — 이 페이지의 실측표는 측정 주 2026-12-20 스냅샷 기준입니다”를 함께 적습니다. 실패하면 “GenRank.com API v2 연결 실패 — v12 실측 스냅샷 표시 중”으로 폴백합니다.
+- **내 검진 목록**(localStorage `geoscope.mylist.v1`): 홈 검진기 결과의 “＋ 내 검진 목록에 저장”, 질문 페이지의 “＋ 이 질문 저장”으로 이 브라우저에만 쌓이고, 목록에서 URL을 **다시 검진**(`/api/check-url`)하거나 **삭제**할 수 있습니다. 서버로 보내지 않습니다.
+- **index.html 정적 마크업**: JavaScript 없이도 GenRank.com 홈·API 문서·공모전·주요 카테고리 12개·질문 3개 원문 링크가 첫 HTML에 들어가도록 `<noscript>` 블록을 추가했습니다(빌드된 모든 HTML에도 남습니다).
+
+### 3) v12에서 그대로 지킨 것
+
+- `/api/check-url`의 SSRF 차단 31종·DoH 사설 IP 차단·리다이렉트 홉 재검증·24시간 캐시·Durable Object 20회/60초 제한은 변경 없습니다.
+- `functions/data/[[path]].js`의 옛 `/data/*` 경로 404 차단, 모든 쪽 `출처: GenRank.com`, 209개 정적 HTML·고유 title/description/canonical/og:image는 그대로입니다.
+- 4,513건 중 GenRank.com 85건 제외·2,586건 날짜 확인·414건(16.0%) 오래됨 등 v12 실측 수치는 바꾸지 않았습니다.
 
 ---
 
@@ -123,16 +163,19 @@ GenRank.com API v2 (주간 질문·AI 6곳 원문 응답·인용 URL)
         │                    각 HTML에 #__INITIAL_DATA__ JSON (hydrateRoot용)
         │
         └─ Cloudflare Worker  https://geoscope-genrank-proxy.henemi-remote.workers.dev
-                 ├─ /api/check-url?url=...   실시간 URL 생존·유통기한 검진 (SSRF 방어·캐시·DO rate limit)
-                 ├─ /api/health              헬스체크(200, 외부 호출 없음)
-                 └─ 그 밖의 모든 경로 → HTTP 404 (옛 GenRank 프록시 종료, 2026-12-23)
+                 ├─ /api/check-url?url=...         실시간 URL 생존·유통기한 검진 (SSRF 방어·캐시·DO rate limit)
+                 ├─ /api/genrank/overview         GenRank.com API v2 GET /runs?language=ko&weeks=2 (1시간 캐시)
+                 ├─ /api/genrank/question?slug=…   GenRank.com API v2 GET /questions/{slug}/results?language=ko (6시간 캐시)
+                 ├─ /api/health                   헬스체크(200, 외부 호출 없음)
+                 └─ 그 밖의 모든 경로 → HTTP 404 (옛 열린 GenRank 프록시는 종료, 2026-12-23)
 ```
 
-### 사용한 GenRank.com API v2 경로 (정적 스냅샷 생성 시에만 사용)
+### 사용한 GenRank.com API v2 경로
 
 GenRank.com API 문서: https://www.genrank.com/api/v2/docs.md
 
-- `GET /categories`, `GET /categories/{key}/…`, `GET /questions/results`, `GET /questions/{slug}/results`, `GET /models`, `GET /sources` — v12 사이트는 런타임에 GenRank API를 호출하지 않습니다(Worker 프록시 꺼짐). 정적 스냅샷과 `public/data/questions/*.json`만 씁니다.
+- **정적 스냅샷 생성 시(v12, `scripts/audit-citations.mjs`·초기 수집)**: `GET /categories`, `GET /categories/{key}/…`, `GET /questions/results`, `GET /questions/{slug}/results`, `GET /models`, `GET /sources` → `public/data/questions/*.json`·`meta.json` 저장.
+- **런타임 라이브 연결(v13, `shared/genrank-live.js` — Worker 시크릿 키로 서버에서만 호출)**: `GET /runs?language=ko&weeks=2`(최신 측정 주·상태), `GET /questions/{slug}/results?language=ko`(질문의 이번 주 응답·인용 수). 위 allowlist 두 경로 외에는 호출하지 않으며 키는 클라이언트에 내려가지 않습니다.
 
 ### URL 실측 방식 (`shared/url-check.js` + `shared/check-endpoint.js`)
 
@@ -230,9 +273,9 @@ Playwright는 `PW_MODULE`로 모듈 경로를 지정할 수 있고, 없으면 `p
 npx wrangler deploy -c worker/wrangler.toml
 ```
 
-- `worker/index.js`: `/api/check-url`(과 `/api/check-url/health`), `/api/health`만 서빙. **그 밖의 모든 경로는 HTTP 404**. 옛 GenRank API 프록시는 없습니다.
+- `worker/index.js`: `/api/check-url`(과 `/api/check-url/health`)·`/api/genrank/overview`·`/api/genrank/question?slug=…`·`/api/health`만 서빙. **그 밖의 모든 경로는 HTTP 404**. 옛 열린 GenRank API 프록시는 없습니다.
 - `worker/wrangler.toml`: `[[durable_objects.bindings]] RATE_LIMIT_DO`(RateLimiter, `new_sqlite_classes`), `[[ratelimits]] CHECK_RATE_LIMITER`(20/60s).
-- `GENRANK_API_KEY`는 v12부터 Worker가 사용하지 않습니다(프록시 종료). 시크릿은 `wrangler deploy`가 건드리지 않습니다.
+- `GENRANK_API_KEY`는 v13 라이브 경로(`/api/genrank/*`)에서만 Worker 시크릿으로 읽습니다(클라이언트·응답·저장소에 노출 없음, `wrangler deploy`는 시크릿을 건드리지 않음).
 
 ### Cloudflare Pages (`geoscope-21z.pages.dev`)
 
@@ -283,11 +326,12 @@ vite.config.js                base '/' · Vite React
 src/main.jsx                  클라이언트 진입 (#__INITIAL_DATA__ 있으면 hydrateRoot, 없으면 createRoot)
 src/App.jsx                   경로 라우팅 + __INITIAL_DATA__ 이어받기 + 클라이언트 내비게이션 로더
 src/ssr-entry.jsx             React SSR 렌더 엔트리 (renderToString, prerender용)
-src/v11/                      pages.jsx · ui.jsx · charts.jsx · router.jsx · api.js · format.js
+src/v11/                      pages.jsx · ui.jsx · live.jsx(GenRank API v2 라이브 스트립·내 검진 목록) · charts.jsx · router.jsx · api.js · format.js
 src/styles-v11.css            Editorial Data Desk 스타일
 shared/url-check.js           SSRF-safe URL 검사·날짜 우선순위·네이버 블로그·유통기한 판정 (Worker/Node 공용)
 shared/check-endpoint.js      /api/check-url 캐시·병합·rate limit(DO→binding→메모리)·GenRank 제외·DoH resolver
-worker/index.js               Cloudflare Worker 라우터 (/api/check-url · /api/health, 나머지 404)
+shared/genrank-live.js        /api/genrank/* — GenRank.com API v2 allowlist 2경로·키 보호·캐시·rate limit
+worker/index.js               Cloudflare Worker 라우터 (/api/check-url · /api/genrank/* · /api/health, 나머지 404)
 worker/rate-limiter.js        Durable Object IP별 20회/60초 카운터
 worker/wrangler.toml          DO binding + ratelimits binding + migration
 functions/data/[[path]].js    Pages Function — 삭제된 /data/* 경로 404 (보존 캐시보다 먼저 실행)

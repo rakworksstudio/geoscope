@@ -2930,3 +2930,159 @@ a.url-display:hover .url-host {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   v13 — GenRank.com API v2 live bridge strip + "내 검진 목록" (localStorage)
+   -------------------------------------------------------------------------- */
+
+.live-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  margin: 14px 0 18px;
+  padding: 10px 14px;
+  background: var(--paper-2);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.page-live .live-bar {
+  margin: 18px 0 8px;
+}
+.live-dot {
+  flex: none;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-2);
+}
+.live-bar[data-live-state='ok'] .live-dot {
+  background: var(--ok);
+}
+.live-bar[data-live-state='fallback'] .live-dot {
+  background: var(--bad);
+}
+.live-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.live-line,
+.live-note {
+  margin: 0;
+}
+.live-note {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--warn);
+}
+.live-code {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.live-src {
+  flex: none;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.live-src a {
+  text-decoration: underline;
+}
+
+.my-checks {
+  margin-top: 56px;
+}
+.mycheck-list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.mycheck-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.mycheck-main {
+  min-width: 0;
+}
+.mycheck-kicker {
+  margin: 0 0 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+.mycheck-item.tone-ok .mycheck-kicker {
+  color: var(--ok);
+}
+.mycheck-item.tone-warn .mycheck-kicker {
+  color: var(--warn);
+}
+.mycheck-item.tone-bad .mycheck-kicker {
+  color: var(--bad);
+}
+.mycheck-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+a.mycheck-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mycheck-url {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+.mycheck-meta {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.mycheck-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.save-row {
+  margin: 12px 0 0;
+}
+.save-done {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ok);
+}
+.save-link {
+  text-decoration: underline;
+}
+.btn-small {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 720px) {
+  .mycheck-item {
+    flex-direction: column;
+  }
+  .mycheck-actions {
+    flex-wrap: wrap;
+  }
+  .live-src {
+    white-space: normal;
+  }
+}

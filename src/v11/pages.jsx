@@ -18,6 +18,7 @@ import {
   WorstCases,
 } from './ui.jsx';
 import { StackedBar, YearChart } from './charts.jsx';
+import { GenrankLiveBar, MyChecksPanel, SaveQuestionButton } from './live.jsx';
 import {
   GENRANK_CATEGORY_URL,
   GENRANK_QUESTION_URL,
@@ -231,6 +232,7 @@ export function HomePage({ meta, summary, categories, distribution, initialUrl =
               {fmtNum(stats.total)}건
             </span>
           </div>
+          <GenrankLiveBar kind="overview" snapshotWeek={week} />
           <div className="hero-lead">
             <p className="eyebrow eyebrow-accent">AI 인용 출처 생존·유통기한 실측 검진</p>
             <h1 className="hero-title">
@@ -273,6 +275,8 @@ export function HomePage({ meta, summary, categories, distribution, initialUrl =
       </section>
 
       <UrlChecker initialUrl={initialUrl} samples={distribution?.samples} />
+
+      <MyChecksPanel />
 
       <div className="wrap-wide">
         <SummaryLedger source={summary} week={week} checkedAt={checkedAt} questions={totals.questions} categories={totals.categories} />
@@ -512,8 +516,13 @@ export function QuestionPage({ question, detail, categoryMeta, meta }) {
                 GenRank.com에서 이 질문의 AI 6곳 응답 원문 보기 ↗
               </a>
             </p>
+            <SaveQuestionButton slug={question.slug} title={displayText(question.text)} />
           </aside>
         </div>
+      </div>
+
+      <div className="wrap-wide page-live">
+        <GenrankLiveBar kind="question" slug={question.slug} snapshotWeek={week} />
       </div>
 
       <div className="wrap-wide">

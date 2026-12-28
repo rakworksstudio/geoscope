@@ -6,6 +6,7 @@ export const GENRANK_SITE = 'https://www.genrank.com/ko-kr';
 export const GENRANK_CATEGORY_URL = (key) => `https://www.genrank.com/ko-kr/c/${key}`;
 export const GENRANK_QUESTION_URL = (slug) => `https://www.genrank.com/ko-kr/q/${slug}`;
 export const CHECK_API_URL = 'https://geoscope-genrank-proxy.henemi-remote.workers.dev/api/check-url';
+export const GENRANK_LIVE_API_BASE = 'https://geoscope-genrank-proxy.henemi-remote.workers.dev/api/genrank';
 
 export const STATUS_LABELS = {
   alive: '정상',
