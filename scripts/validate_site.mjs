@@ -77,6 +77,17 @@ else {
     'AI 인용 리스크',
     '발견된 날짜 근거 필드',
     '고칠 액션',
+    '조치 요약 복사',
+    '내 질문 찾기',
+    '실시간 HTTP',
+    'data-live-question-check',
+    'CSV 내보내기',
+    'Markdown 내보내기',
+    '다시 검진 필요',
+    'data-genrank-links',
+    'data-genrank-cards',
+    'GenRank.com 홈',
+    'API v2 문서',
   ]) {
     if (!js.includes(needle)) errors.push(`bundle missing expected string: ${needle}`);
   }
@@ -143,6 +154,27 @@ if (homeRoot.includes('%EB%8C%80%EC%B6%9C')) warnings.push('home HTML shows a pe
 if (!metaContent(indexHtml, 'name', 'description').includes('실제 HTTP')) errors.push('home meta description missing');
 if (!indexHtml.includes('rel="canonical" href="https://geoscope-21z.pages.dev/"')) errors.push('home canonical missing');
 if (!indexHtml.includes('property="og:image" content="https://geoscope-21z.pages.dev/og/og-default.png"')) errors.push('home og:image missing');
+// v14: JSON-LD on home + rendered GenRank.com links inside #root (not only in <noscript>)
+if (!indexHtml.includes('application/ld+json')) errors.push('home HTML missing JSON-LD structured data');
+else {
+  const ld = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(indexHtml);
+  let ldOk = false;
+  try {
+    const parsed = JSON.parse(ld[1]);
+    ldOk = parsed['@context'] === 'https://schema.org' && Array.isArray(parsed['@graph']) && parsed['@graph'].some((n) => n['@type'] === 'WebSite') && parsed['@graph'].some((n) => n['@type'] === 'WebPage');
+  } catch {
+    ldOk = false;
+  }
+  if (!ldOk) errors.push('home JSON-LD invalid (WebSite + WebPage graph expected)');
+  else ok.push('home JSON-LD: WebSite + WebPage graph (schema.org)');
+}
+const renderedGrLinks = (homeRoot.match(/<a[^>]+href="https:\/\/www\.genrank\.com/g) || []).length;
+const renderedGrLinksInNoscript = (() => {
+  const m = /<noscript>([\s\S]*?)<\/noscript>/.exec(indexHtml);
+  return m ? (m[1].match(/<a[^>]+href="https:\/\/www\.genrank\.com/g) || []).length : 0;
+})();
+if (renderedGrLinks < 12) errors.push(`home rendered #root has only ${renderedGrLinks} GenRank.com <a> links (need ≥12; noscript has ${renderedGrLinksInNoscript})`);
+else ok.push(`home rendered GenRank.com links: ${renderedGrLinks} <a> inside #root (top strip 5 + question cards 4×2 + footer) — not only noscript`);
 ok.push('home: prerendered content + unique head tags');
 
 // ---------- 2b) URL display regression: scheme must carry one '://' only (was https:////) ----------
@@ -178,6 +210,7 @@ function checkPage(file, kind, expectedSlug) {
   if (!desc || desc.length < 40) errors.push(`${kind}/${expectedSlug}: meta description missing/short`);
   if (!canonical.endsWith(kind === 'c' ? `/c/${expectedSlug}/` : `/q/${expectedSlug}/`)) errors.push(`${kind}/${expectedSlug}: canonical wrong (${canonical})`);
   if (!ogImage.startsWith('https://geoscope-21z.pages.dev/og/')) errors.push(`${kind}/${expectedSlug}: og:image missing`);
+  if (!html.includes('application/ld+json')) errors.push(`${kind}/${expectedSlug}: JSON-LD structured data missing`);
   if (root.length < (kind === 'c' ? 8000 : 3000)) errors.push(`${kind}/${expectedSlug}: prerender content too small (${root.length})`);
   const ogRel = ogImage.replace('https://geoscope-21z.pages.dev/', '');
   if (!exists(path.join(DIST, ogRel))) errors.push(`${kind}/${expectedSlug}: og image file missing ${ogRel}`);

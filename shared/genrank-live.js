@@ -153,8 +153,10 @@ async function writeCache(cache, key, payload, ttl, waitUntil) {
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${ttl}` },
     });
     const put = cache.put(new Request(key, { method: 'GET' }), stored);
-    if (waitUntil && put && typeof put.then === 'function') waitUntil(put);
-    else if (put && typeof put.catch === 'function') put.catch(() => {});
+    if (put && typeof put.catch === 'function') {
+      const safe = put.catch(() => {});
+      if (waitUntil) waitUntil(safe);
+    }
   } catch {
     // cache is best-effort
   }
@@ -183,7 +185,9 @@ async function callGenrank(fetchImpl, apiKey, apiPath, nowMs) {
 }
 
 function summarizeRuns(data, nowMs) {
-  const runs = (Array.isArray(data?.runs) ? data.runs : []).map((r) => ({
+  const runs = (Array.isArray(data?.runs) ? data.runs : [])
+    .filter((r) => r && typeof r === 'object')
+    .map((r) => ({
     week_start: r.week_start || null,
     status: r.status || null,
     trigger_type: r.trigger_type || null,
@@ -214,22 +218,60 @@ function summarizeRuns(data, nowMs) {
   };
 }
 
+export const GENRANK_QUESTION_MAX_CITATIONS = 60;
+
+function hostOfUrl(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Slim summary of GET /questions/{slug}/results?language=ko.
+ * v14: also returns the citation URL list itself (url + citing models + citation title), so the
+ * browser can run a live question check: API v2 citations → real HTTP check of each URL → freshness.
+ * The raw AI response text is still never included.
+ */
 function summarizeQuestion(data, slug, nowMs) {
-  const responses = Array.isArray(data?.responses) ? data.responses : [];
-  const models = Array.isArray(data?.models) ? data.models : [];
+  const rawResponses = Array.isArray(data?.responses) ? data.responses : [];
+  const responses = rawResponses.filter((r) => r && typeof r === 'object');
+  const rawModels = Array.isArray(data?.models) ? data.models : [];
+  const models = rawModels.filter((m) => m && typeof m === 'object');
   const names = new Map(models.map((m) => [m.model_id, m.name || m.model_id]));
   const allCitations = new Set();
+  const citationMap = new Map(); // url -> { url, domain, title, models: [], count }
   const perResponse = responses.map((r) => {
-    const cites = Array.isArray(r?.citations) ? r.citations : [];
-    for (const c of cites) if (c && typeof c.url === 'string') allCitations.add(c.url);
+    const cites = Array.isArray(r?.citations) ? r.citations.filter((c) => c && typeof c === 'object') : [];
+    const modelName = names.get(r?.model_id) || r?.model_id || '';
+    for (const c of cites) {
+      if (!c || typeof c.url !== 'string') continue;
+      allCitations.add(c.url);
+      if (!/^https?:\/\//i.test(c.url)) continue;
+      let entry = citationMap.get(c.url);
+      if (!entry) {
+        entry = {
+          url: c.url.slice(0, 2048),
+          domain: typeof c.domain === 'string' && c.domain ? c.domain.slice(0, 80) : hostOfUrl(c.url),
+          title: typeof c.title === 'string' ? c.title.replace(/\s+/g, ' ').trim().slice(0, 140) : '',
+          models: [],
+          count: 0,
+        };
+        citationMap.set(c.url, entry);
+      }
+      entry.count += 1;
+      if (modelName && !entry.models.includes(modelName)) entry.models.push(modelName);
+    }
     return {
       model_id: r?.model_id || '',
-      name: names.get(r?.model_id) || r?.model_id || '',
+      name: modelName,
       status: r?.status || '',
       citations: cites.length,
       measured_at: r?.measured_at || null,
     };
   });
+  const citationList = [...citationMap.values()];
   return {
     ok: true,
     source: GENRANK_LIVE_SOURCE,
@@ -241,10 +283,12 @@ function summarizeQuestion(data, slug, nowMs) {
     week_start: data?.week_start || data?.meta?.week_start || null,
     methodology_version: data?.methodology_version || data?.meta?.methodology_version || null,
     measured_at: data?.meta?.measured_at || null,
-    model_count: models.length,
-    response_count: responses.length,
+    model_count: rawModels.length,
+    response_count: rawResponses.length,
     citation_total: perResponse.reduce((n, r) => n + r.citations, 0),
     unique_citations: allCitations.size,
+    citations: citationList.slice(0, GENRANK_QUESTION_MAX_CITATIONS),
+    citations_truncated: citationList.length > GENRANK_QUESTION_MAX_CITATIONS,
     responses: perResponse,
   };
 }
@@ -307,6 +351,22 @@ async function cachedJson({ key, ttl, cache, waitUntil, nowMs, origin, limit, bu
  * @param {object} options { env, fetchImpl, cache, waitUntil, now }
  */
 export async function handleGenRankLiveRequest(request, options = {}) {
+  let origin = '*';
+  try {
+    origin = (options.env && options.env.ALLOWED_ORIGIN) || '*';
+  } catch {
+    origin = '*';
+  }
+  try {
+    return await handleGenRankLiveRequestInner(request, options);
+  } catch (err) {
+    // Never let an unexpected exception turn into a CORS-less Cloudflare 1101 page:
+    // answer JSON with CORS so the page can show its snapshot fallback cleanly.
+    return errorResponse(500, 'WORKER_ERROR', 'GenRank API 처리 중 오류가 났습니다. v12 실측 스냅샷을 계속 표시합니다.', origin);
+  }
+}
+
+async function handleGenRankLiveRequestInner(request, options = {}) {
   const env = options.env || {};
   const origin = env.ALLOWED_ORIGIN || '*';
   const fetchImpl = options.fetchImpl || globalThis.fetch;
@@ -337,7 +397,7 @@ export async function handleGenRankLiveRequest(request, options = {}) {
   }
 
   if (path === '/api/genrank/overview') {
-    const key = 'https://geoscope-genrank-live.internal/v1/overview';
+    const key = 'https://geoscope-genrank-live.internal/v2/overview';
     const res = await cachedJson({
       key,
       ttl: GENRANK_OVERVIEW_TTL_SECONDS,
@@ -350,7 +410,11 @@ export async function handleGenRankLiveRequest(request, options = {}) {
       build: async () => {
         const up = await callGenrank(fetchImpl, apiKey, '/runs?language=ko&weeks=2', nowMs);
         if (!up.ok) return { ok: false, httpStatus: up.httpStatus, retryAfter: up.retryAfter, error: up.error };
-        return summarizeRuns(up.data, nowMs);
+        try {
+          return summarizeRuns(up.data, nowMs);
+        } catch (err) {
+          return { ok: false, error: 'summarize', message: String(err?.message || err) };
+        }
       },
     });
     if (res) return res;
@@ -364,7 +428,7 @@ export async function handleGenRankLiveRequest(request, options = {}) {
     if (!GENRANK_SLUG_RE.test(slug)) {
       return errorResponse(400, 'INVALID_SLUG', 'slug 파라미터가 올바르지 않습니다.', origin, { 'X-RateLimit-Remaining': String(limit.remaining) });
     }
-    const key = `https://geoscope-genrank-live.internal/v1/question/${slug}`;
+    const key = `https://geoscope-genrank-live.internal/v2/question/${slug}`;
     const res = await cachedJson({
       key,
       ttl: GENRANK_QUESTION_TTL_SECONDS,
@@ -377,7 +441,11 @@ export async function handleGenRankLiveRequest(request, options = {}) {
       build: async () => {
         const up = await callGenrank(fetchImpl, apiKey, `/questions/${encodeURIComponent(slug)}/results?language=ko`, nowMs);
         if (!up.ok) return { ok: false, httpStatus: up.httpStatus, retryAfter: up.retryAfter, error: up.error };
-        return summarizeQuestion(up.data, slug, nowMs);
+        try {
+          return summarizeQuestion(up.data, slug, nowMs);
+        } catch (err) {
+          return { ok: false, error: 'summarize', message: String(err?.message || err) };
+        }
       },
     });
     if (res) return res;

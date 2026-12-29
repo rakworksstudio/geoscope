@@ -660,3 +660,223 @@ export function buildRowsForRecords(recordMap, occurrences, filter = 'all', minF
   rows.sort((SORTERS[sort] || SORTERS.risk).fn);
   return rows;
 }
+
+// ---------------------------------------------------------------------------
+// v14 — next actions after a check: checklist, action summary copy, and the
+// "내 검진 목록" change tracking / export helpers (pure, unit-tested in
+// scripts/test_v14_features.mjs).
+// ---------------------------------------------------------------------------
+
+export const GENRANK_DOCS_URL = 'https://www.genrank.com/api/v2/docs.md';
+export const GENRANK_CONTEST_URL = 'https://www.genrank.com/ko-kr/contest/submit/dev';
+/** The URL checker caches each result for 24 h on the Worker — older saves are worth re-checking. */
+export const RECHECK_AFTER_MS = 24 * 3600 * 1000;
+
+/** The part of a check result that the "내 검진 목록" remembers. */
+export function slimCheck(result) {
+  if (!result) return null;
+  return {
+    status: result.status || '',
+    freshness: result.freshness || 'unknown',
+    httpCode: result.httpCode ?? null,
+    effectiveDate: result.effectiveDate || null,
+    dateBasis: result.dateBasis || null,
+    ageMonths: result.ageMonths ?? null,
+    checkedAt: result.checkedAt || new Date().toISOString(),
+    pageTitle: result.pageTitle || '',
+    finalUrl: result.finalUrl || result.url || '',
+  };
+}
+
+/** What should the owner do next for this URL — plain, ordered steps. */
+export function actionChecklist(record) {
+  if (!record) return [];
+  const s = record.status;
+  if (s === 'excluded') return ['GenRank.com(출처 사이트) 공식 페이지입니다. 자동 검진하지 않으니 직접 열어 확인하세요.'];
+  if (s === 'dead') {
+    return [
+      '이 URL을 인용한 글·자료에서 링크를 빼거나 살아 있는 다른 출처로 바꾸세요.',
+      '같은 내용의 새 주소가 있으면 그 주소로 리다이렉트하거나 링크를 교체하세요.',
+      '바뀐 주소를 다시 검진해 정상·최신인지 확인하세요.',
+    ];
+  }
+  if (s === 'blocked' || s === 'challenge' || s === 'timeout' || s === 'invalid') {
+    return [
+      '브라우저에서 이 주소를 직접 열어 페이지가 살아 있는지 확인하세요.',
+      '확인되기 전까지는 AI 답변·인용의 근거로 쓰지 마세요.',
+      '계속 열리지 않으면 공식 문서·보도자료처럼 접근되는 출처로 바꾸세요.',
+    ];
+  }
+  if (s === 'error') {
+    return ['잠시 뒤 다시 검진해 일시 오류인지 확인하세요.', '계속 오류면 다른 공식 출처로 바꾸세요.'];
+  }
+  if (record.freshness === 'old') {
+    return [
+      '이 페이지를 최신 내용으로 갱신하거나 새 주소로 새 글을 올리세요.',
+      '이 URL을 인용한 글·자료의 링크를 최신 공식 자료로 바꾸세요.',
+      '바꾼 뒤 다시 검진해 유통기한이 최신인지 확인하세요.',
+    ];
+  }
+  if (record.freshness === 'caution') {
+    return [
+      '수치와 기준일이 아직 맞는지 원문을 확인하세요.',
+      '바뀐 값이 있으면 페이지를 갱신하고 인용 문구의 날짜도 고치세요.',
+      '6개월 안에 다시 검진하세요.',
+    ];
+  }
+  if (record.freshness === 'unknown') {
+    return [
+      '페이지에 발행·수정일을 표기하세요(JSON-LD datePublished/dateModified, article:published_time).',
+      '인용할 때는 발행일이 표시된 공식 출처를 함께 거세요.',
+      '발행일이 있는 공식 페이지로 바꾸는 것이 가장 안전합니다.',
+    ];
+  }
+  return ['지금은 그대로 인용해도 좋습니다.', '6개월 뒤 이 URL을 다시 검진하세요.'];
+}
+
+/** One-click "조치 요약 복사" text for a single URL check result. */
+export function actionSummaryText(result) {
+  if (!result) return '';
+  const url = result.finalUrl || result.url || '';
+  const verdict = result.status === 'alive' ? freshnessLabel(result.freshness) : `${statusLabel(result.status)}${result.httpCode ? ` (HTTP ${result.httpCode})` : ''}`;
+  const when = result.effectiveDate ? `${fmtDate(result.effectiveDate)} · ${basisLabel(result.dateBasis)}${result.ageMonths !== null && result.ageMonths !== undefined ? ` · ${ageLong(result.ageMonths)} 전` : ''}` : '날짜 미상';
+  const lines = [];
+  lines.push('[인용 유통기한 · 조치 요약]');
+  lines.push(`대상 URL: ${url}`);
+  if (result.pageTitle) lines.push(`페이지 제목: ${displayText(result.pageTitle)}`);
+  lines.push(`판정: ${verdict} · HTTP ${result.httpCode ?? '—'} · ${when}`);
+  lines.push(`AI 인용 리스크: ${riskLine(result)}`);
+  const steps = actionChecklist(result);
+  lines.push(steps.length > 1 ? '할 일:' : '할 일:');
+  steps.forEach((s, i) => lines.push(steps.length > 1 ? `${i + 1}. ${s}` : `- ${s}`));
+  lines.push(`검진 시각: ${fmtDateTime(result.checkedAt)} KST`);
+  lines.push(`다시 검진: ${SITE_URL}/?url=${encodeURIComponent(url)}`);
+  lines.push('출처: GenRank.com API v2 · GeoScope 실제 HTTP GET');
+  return lines.join('\n');
+}
+
+/** Human summary of what changed between two checks of the same URL. */
+export function diffChecks(prev, next) {
+  if (!next) return { changed: false, items: [], summary: '' };
+  if (!prev) return { changed: false, items: [], summary: '', first: true };
+  const items = [];
+  const pStatus = prev.status || '';
+  const nStatus = next.status || '';
+  if (pStatus !== nStatus) {
+    items.push({ key: 'status', label: '상태', from: statusLabel(pStatus), to: statusLabel(nStatus), fromRaw: pStatus, toRaw: nStatus });
+  }
+  const pHttp = prev.httpCode ?? null;
+  const nHttp = next.httpCode ?? null;
+  if (pHttp !== nHttp) {
+    items.push({ key: 'http', label: 'HTTP', from: pHttp === null ? '—' : String(pHttp), to: nHttp === null ? '—' : String(nHttp), fromRaw: pHttp, toRaw: nHttp });
+  }
+  if (nStatus === 'alive' && pStatus === 'alive' && (prev.freshness || 'unknown') !== (next.freshness || 'unknown')) {
+    items.push({ key: 'freshness', label: '유통기한', from: freshnessShort(prev.freshness), to: freshnessShort(next.freshness), fromRaw: prev.freshness, toRaw: next.freshness });
+  }
+  const pDate = prev.effectiveDate || null;
+  const nDate = next.effectiveDate || null;
+  if (pDate !== nDate && (pDate || nDate)) {
+    items.push({ key: 'date', label: '발행·수정일', from: pDate ? fmtDate(pDate) : '날짜 미상', to: nDate ? fmtDate(nDate) : '날짜 미상', fromRaw: pDate, toRaw: nDate });
+  }
+  // Lead with the HTTP line, then status/freshness — the order a person reads the change.
+  const order = { http: 0, status: 1, freshness: 2, date: 3 };
+  items.sort((a, b) => order[a.key] - order[b.key]);
+  const summary = items.map((it) => (it.key === 'http' ? `HTTP ${it.from} → ${it.to}` : `${it.label} ${it.from} → ${it.to}`)).join(' · ');
+  return { changed: items.length > 0, items, summary };
+}
+
+/** Saved check older than the Worker's 24 h cache → show the "다시 검진 필요" badge. */
+export function needsRecheck(last, nowMs = Date.now()) {
+  if (!last || !last.checkedAt) return false;
+  const t = Date.parse(last.checkedAt);
+  if (Number.isNaN(t)) return false;
+  return nowMs - t >= RECHECK_AFTER_MS;
+}
+
+/** "3일 전" style elapsed text for a KST-friendly date label. */
+export function elapsedSince(iso, nowMs = Date.now()) {
+  const t = Date.parse(iso || '');
+  if (Number.isNaN(t)) return '';
+  const diff = Math.max(0, nowMs - t);
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return '방금';
+  if (min < 60) return `${min}분 전`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr}시간 전`;
+  const d = Math.floor(hr / 24);
+  return `${d}일 전`;
+}
+
+function itemVerdict(item) {
+  const l = item.last || {};
+  if (item.type !== 'url') return '질문';
+  return l.status === 'alive' ? freshnessLabel(l.freshness) : statusLabel(l.status);
+}
+
+function itemUrlOrPath(item) {
+  if (item.type === 'question') return `${SITE_URL}/q/${item.slug}/`;
+  return item.finalUrl || item.url || '';
+}
+
+/** CSV export of "내 검진 목록" — one row per saved item, opened in a spreadsheet. */
+export function myChecksCsv(items, nowMs = Date.now()) {
+  const header = ['type', 'url_or_question', 'title', 'verdict', 'http_code', 'freshness', 'date', 'date_basis', 'last_checked', 'recheck_due', 'previous_http_code', 'previous_status', 'change', 'action'];
+  const lines = [header.join(',')];
+  for (const item of items || []) {
+    const l = item.last || {};
+    const p = item.prev || null;
+    const d = p ? diffChecks(p, l) : { changed: false, summary: '' };
+    const action = item.type === 'url' ? actionFor({ ...l, url: item.url }) : '질문 페이지에서 인용 URL 검진표 확인';
+    lines.push(
+      [
+        item.type || 'url',
+        itemUrlOrPath(item),
+        item.title || '',
+        itemVerdict(item),
+        l.httpCode ?? '',
+        l.freshness || '',
+        l.effectiveDate || '',
+        l.dateBasis || '',
+        l.checkedAt || '',
+        needsRecheck(l, nowMs) ? 'yes' : 'no',
+        p ? (p.httpCode ?? '') : '',
+        p ? p.status || '' : '',
+        d.summary,
+        action,
+      ]
+        .map(csvCell)
+        .join(','),
+    );
+  }
+  return lines.join('\n') + '\n';
+}
+
+/** Markdown export of "내 검진 목록" — ready to paste into a team doc or client report. */
+export function myChecksMarkdown(items, nowMs = Date.now()) {
+  const list = items || [];
+  const lines = [];
+  lines.push(`# 인용 유통기한 — 내 검진 목록 (${list.length}건)`);
+  lines.push('');
+  lines.push(`- 내보낸 시각: ${fmtDateTime(new Date(nowMs).toISOString())} KST`);
+  lines.push('- 이 브라우저(localStorage)에만 저장된 검진 기록입니다. 출처: GenRank.com API v2 · GeoScope 실제 HTTP GET');
+  lines.push('');
+  if (list.length === 0) lines.push('저장된 검진이 없습니다.');
+  for (const item of list) {
+    const l = item.last || {};
+    if (item.type === 'question') {
+      lines.push(`- [ ] 질문 “${displayText(item.title || item.slug)}” — ${itemUrlOrPath(item)}`);
+      lines.push(`  - 저장: ${fmtDateTime(item.addedAt)} KST`);
+      continue;
+    }
+    const p = item.prev || null;
+    const d = p ? diffChecks(p, l) : null;
+    lines.push(`- [ ] ${item.finalUrl || item.url}`);
+    if (item.title) lines.push(`  - 페이지 제목: ${displayText(item.title)}`);
+    lines.push(`  - 판정: ${itemVerdict(item)} · HTTP ${l.httpCode ?? '—'}${l.effectiveDate ? ` · ${fmtDate(l.effectiveDate)}` : ' · 날짜 미상'}`);
+    lines.push(`  - 마지막 검진: ${fmtDateTime(l.checkedAt)} KST${needsRecheck(l, nowMs) ? ' (다시 검진 필요)' : ''}`);
+    if (d && d.changed) lines.push(`  - 지난 검진 대비: ${d.summary}`);
+    lines.push(`  - 할 일: ${actionFor({ ...l, url: item.url })}`);
+  }
+  lines.push('');
+  return lines.join('\n');
+}

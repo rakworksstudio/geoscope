@@ -55,7 +55,40 @@ function summarize(records) {
   return { checked: records.length, measured: records.length - status.excluded, excluded: status.excluded, status, freshness, down };
 }
 
-function headBlock({ title, description, canonical, ogImage, ogType = 'website' }) {
+const SITE_NAME = '인용 유통기한 · GeoScope';
+
+function websiteNode() {
+  return {
+    '@type': 'WebSite',
+    '@id': `${SITE}/#website`,
+    name: SITE_NAME,
+    url: `${SITE}/`,
+    inLanguage: 'ko',
+    publisher: { '@type': 'Organization', name: 'GeoScope', url: `${SITE}/` },
+  };
+}
+
+function webpageNode({ canonical, title, description, extra = {} }) {
+  return {
+    '@type': 'WebPage',
+    '@id': `${canonical}#webpage`,
+    url: canonical,
+    name: title,
+    description,
+    inLanguage: 'ko',
+    isPartOf: { '@id': `${SITE}/#website` },
+    ...extra,
+  };
+}
+
+function breadcrumbNode(items) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: it.url })),
+  };
+}
+
+function headBlock({ title, description, canonical, ogImage, ogType = 'website', jsonLd = null }) {
   const t = escHtml(title);
   const d = escHtml(description);
   const img = escHtml(ogImage);
@@ -76,6 +109,9 @@ function headBlock({ title, description, canonical, ogImage, ogType = 'website' 
     `    <meta name="twitter:title" content="${t}" />`,
     `    <meta name="twitter:description" content="${d}" />`,
     `    <meta name="twitter:image" content="${img}" />`,
+    ...(jsonLd
+      ? [`    <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [websiteNode(), ...(Array.isArray(jsonLd) ? jsonLd : [jsonLd])] }).replace(/</g, '\\u003c')}</script>`]
+      : []),
   ].join('\n    ');
 }
 
@@ -164,18 +200,20 @@ async function main() {
   const dated = fa.fresh + fa.caution + fa.old;
   const oldPct = dated > 0 ? ((fa.old / dated) * 100).toFixed(1) : '0.0';
   const homeTitle = `인용 유통기한 — AI가 추천 근거로 댄 인용, 날짜를 확인한 ${fmt(dated)}건 중 ${fmt(fa.old)}건(${oldPct}%)은 18개월 넘은 옛 글`;
-  const homeDesc = `AI 6곳이 추천 근거로 댄 인용 URL ${fmt(summary.totals.uniqueUrls)}개 중 출처 사이트 GenRank.com ${fmt(summary.totals.excluded)}개를 빼고 ${fmt(summary.totals.measured)}개를 실제 HTTP로 실측. 날짜를 확인한 정상 ${fmt(dated)}건 중 18개월 넘은 글 ${fmt(fa.old)}건(${oldPct}%), 죽은 링크 ${fmt(st.dead)}건, 차단·확인 못함 ${fmt(down)}건, 날짜 미상 ${fmt(fa.unknown)}건. 차단·확인 못함은 열리지 않는다고 세지 않습니다. 내 URL도 1초 만에 검진.`;
+  const homeDesc = `AI 6곳이 추천 근거로 댄 인용 URL ${fmt(summary.totals.uniqueUrls)}개 중 출처 사이트 GenRank.com ${fmt(summary.totals.excluded)}개를 빼고 ${fmt(summary.totals.measured)}개를 실제 HTTP로 실측. 날짜를 확인한 정상 ${fmt(dated)}건 중 18개월 넘은 글 ${fmt(fa.old)}건(${oldPct}%), 죽은 링크 ${fmt(st.dead)}건, 차단·확인 못함 ${fmt(down)}건, 날짜 미상 ${fmt(fa.unknown)}건. 차단·확인 못함은 열리지 않는다고 세지 않습니다. 내 URL·내 질문의 인용 유통기한을 3초 안에 검진하고 조치 요약·변화 비교·CSV 내보내기로 이어집니다.`;
+  const homeQuestions = (questionsIndex.questions || []).map((q) => ({ slug: q.slug, questionText: q.questionText, categoryName: q.categoryName, categoryKey: q.categoryKey, measured: q.measured }));
   const homeHtml = assemble(
     { name: 'home' },
-    { meta, summary, categories, distribution },
+    { meta, summary, categories, distribution, questions: homeQuestions },
     {
       title: homeTitle,
       description: homeDesc,
       canonical: `${SITE}/`,
       ogImage: `${SITE}/og/og-default.png`,
       ogType: 'website',
+      jsonLd: [webpageNode({ canonical: `${SITE}/`, title: homeTitle, description: homeDesc, extra: { about: { '@type': 'Thing', name: 'AI 추천 답변 인용 출처의 생존·유통기한' } } })],
     },
-    { route: { name: 'home', key: 'home' }, meta, data: { summary, categories, distribution } },
+    { route: { name: 'home', key: 'home' }, meta, data: { summary, categories, distribution, questions: homeQuestions } },
   );
   writeRoute('/', homeHtml);
 
@@ -197,6 +235,13 @@ async function main() {
         canonical: `${SITE}/c/${c.key}/`,
         ogImage: ogPathFor(c.key),
         ogType: 'website',
+        jsonLd: [
+          webpageNode({ canonical: `${SITE}/c/${c.key}/`, title, description: desc }),
+          breadcrumbNode([
+            { name: '인용 유통기한', url: `${SITE}/` },
+            { name: c.name_ko, url: `${SITE}/c/${c.key}/` },
+          ]),
+        ],
       },
       { route: { name: 'category', key: c.key }, meta, data: { detail } },
     );
@@ -223,6 +268,19 @@ async function main() {
           canonical: `${SITE}/q/${q.slug}/`,
           ogImage: ogPathFor(c.key),
           ogType: 'article',
+          jsonLd: [
+            webpageNode({
+              canonical: `${SITE}/q/${q.slug}/`,
+              title: qTitle,
+              description: qDesc,
+              extra: { mainEntity: { '@type': 'Question', name: q.text, text: q.text } },
+            }),
+            breadcrumbNode([
+              { name: '인용 유통기한', url: `${SITE}/` },
+              { name: c.name_ko, url: `${SITE}/c/${c.key}/` },
+              { name: shorten(q.text, 36), url: `${SITE}/q/${q.slug}/` },
+            ]),
+          ],
         },
         { route: { name: 'question', slug: q.slug }, meta, data: { detail, question: q } },
       );

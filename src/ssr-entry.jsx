@@ -13,7 +13,7 @@ export function renderStaticPage({ route, data }) {
   const footerSummary = data.summary || data.detail || null;
   let content;
   if (route.name === 'home') {
-    content = <HomePage meta={meta} summary={data.summary} categories={data.categories || []} distribution={data.distribution} />;
+    content = <HomePage meta={meta} summary={data.summary} categories={data.categories || []} distribution={data.distribution} questions={data.questions || []} />;
   } else if (route.name === 'category') {
     const categoryMeta = (meta?.curated || []).find((c) => c.key === data.detail.key) || null;
     content = <CategoryPage detail={data.detail} meta={meta} categoryMeta={categoryMeta} />;

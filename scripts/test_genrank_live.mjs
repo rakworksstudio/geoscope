@@ -149,6 +149,41 @@ const runsBody = {
   check('question → 200, allowlisted upstream path called once', res.status === 200 && fetchImpl.calls.length === 1 && fetchImpl.calls[0].url === qUrl, `${res.status} ${fetchImpl.calls.map((c) => c.url)}`);
   check('question → summary fields (week, model/response count, citations)', body.ok === true && body.week_start === '2026-12-27' && body.response_count === 2 && body.model_count === 2 && body.citation_total === 5 && body.unique_citations === 4, raw.slice(0, 300));
   check('question → per-response names and counts only, raw AI response text excluded', body.responses[0].name === 'Claude Haiku 5.5' && body.responses[0].citations === 2 && !raw.includes('RAW_AI_TEXT_MUST_NOT_LEAK') && !raw.includes(FAKE_KEY));
+  // v14: the citation URL list itself (so the page can run a live question check)
+  const citeB = body.citations?.find((c) => c.url === 'https://b.example/2');
+  const citeA = body.citations?.find((c) => c.url === 'https://a.example/1');
+  check('question → v14 citation URL list with citing models + count (unique URLs, API order)', Array.isArray(body.citations) && body.citations.length === 4 && citeB && citeB.models.join(',') === 'Claude Haiku 5.5,GPT-6 Luna' && citeB.count === 2 && citeA && citeA.models.join(',') === 'Claude Haiku 5.5' && body.citations_truncated === false, JSON.stringify(body.citations));
+  check('question → citation list still excludes the API key and raw AI response text', !JSON.stringify(body.citations).includes(FAKE_KEY) && !raw.includes('RAW_AI_TEXT_MUST_NOT_LEAK'));
+}
+
+// ---------- 4b) v14: citation list cap + malformed upstream rows are tolerated ----------
+{
+  resetGenRankLiveState();
+  const slug = 'v14-citation-cap';
+  const qUrl = `${GENRANK_API_BASE}/questions/${slug}/results?language=ko`;
+  const many = Array.from({ length: 70 }, (_, i) => ({ url: `https://c${i}.example/p`, title: `  제목   ${i}  `, domain: `c${i}.example` }));
+  const qBody = {
+    meta: { methodology_version: '7.3' },
+    question: { slug, text: '질문', status: 'active' },
+    week_start: '2026-12-27',
+    models: [{ model_id: 'm1', name: 'GPT-6 Luna' }, null, 'not-an-object'],
+    responses: [
+      { model_id: 'm1', status: 'ok', response_text: 'RAW_AI_TEXT_MUST_NOT_LEAK', citations: many },
+      null,
+      { model_id: 'm1', status: 'ok', citations: [null, { url: 'not-a-url' }, { url: 'https://c0.example/p' }] },
+    ],
+  };
+  const fetchImpl = mockFetch({ [qUrl]: qBody });
+  const res = await handleGenRankLiveRequest(new Request(`https://worker.test/api/genrank/question?slug=${slug}`, { headers: { 'CF-Connecting-IP': '198.51.100.14' } }), {
+    env: { GENRANK_API_KEY: FAKE_KEY },
+    fetchImpl,
+    now: () => Date.parse('2026-12-29T00:00:00Z'),
+  });
+  const body = await res.json();
+  const raw = JSON.stringify(body);
+  check('question → malformed upstream rows (null model/response/citation, non-http url) do not throw', res.status === 200 && body.ok === true, raw.slice(0, 200));
+  check('question → citation list capped at 60 + citations_truncated=true', body.citations.length === 60 && body.citations_truncated === true && body.citations[0].title === '제목 0' && !body.citations.some((c) => !/^https?:\/\//.test(c.url)), `${body.citations.length} ${body.citations_truncated}`);
+  check('question → unique_citations counts every citation url string (70 http + 1 non-http); raw text/key not leaked', body.unique_citations === 71 && !raw.includes('RAW_AI_TEXT_MUST_NOT_LEAK') && !raw.includes(FAKE_KEY), `${body.unique_citations}`);
 }
 
 // ---------- 5) validation: bad slug, unknown path, method, missing key, upstream error ----------

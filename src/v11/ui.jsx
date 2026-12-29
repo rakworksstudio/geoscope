@@ -4,10 +4,16 @@ import { MiniBar } from './charts.jsx';
 import { SaveCheckButton } from './live.jsx';
 import {
   CHECK_API_URL,
+  GENRANK_CATEGORY_URL,
+  GENRANK_CONTEST_URL,
+  GENRANK_DOCS_URL,
+  GENRANK_QUESTION_URL,
   GENRANK_SITE,
   SORTERS,
+  actionChecklist,
   actionFor,
   actionLine,
+  actionSummaryText,
   ageLabel,
   ageLong,
   basisLabel,
@@ -120,7 +126,8 @@ export function SiteFooter({ meta, summary }) {
         <div className="footer-meta">
           <p className="footer-source">
             출처: GenRank.com · <a href={GENRANK_SITE} target="_blank" rel="noopener noreferrer">GenRank.com</a> API v2 원문 ·{' '}
-            <a href="https://www.genrank.com/api/v2/docs.md" target="_blank" rel="noopener noreferrer">API 문서 ↗</a>
+            <a href={GENRANK_DOCS_URL} target="_blank" rel="noopener noreferrer">API 문서 ↗</a> ·{' '}
+            <a href={GENRANK_CONTEST_URL} target="_blank" rel="noopener noreferrer">공모전 ↗</a>
           </p>
           <p>
             측정 주 <span className="mono">{week}</span> · 실측 <span className="mono">{fmtDateTime(checkedAt)}</span> KST
@@ -301,7 +308,7 @@ function sampleList(samples) {
   return out;
 }
 
-export function UrlChecker({ initialUrl = '', samples = null }) {
+export function UrlChecker({ initialUrl = '', samples = null, questions = [] }) {
   const [value, setValue] = useState(initialUrl);
   const touchedRef = useRef(false);
   const [phase, setPhase] = useState('idle'); // idle | loading | error | done
@@ -376,18 +383,17 @@ export function UrlChecker({ initialUrl = '', samples = null }) {
   const evidence = result ? dateEvidence(result) : [];
 
   return (
-    <section className="checker" id="check" aria-labelledby="checker-title" data-checker="1">
+    <section className="checker checker-top" id="check" aria-labelledby="checker-title" data-checker="1">
       <div className="wrap-wide checker-grid">
         <div className="checker-intro">
-          <p className="eyebrow eyebrow-light">LIVE · URL 검진기</p>
+          <p className="eyebrow eyebrow-light">3초 검진 · LIVE URL CHECKER</p>
           <h2 id="checker-title">
-            내가 가진 URL{' '}
-            <br />
-            한 개도 지금 검진
+            <span className="h2-line">AI 답변에 인용된 내 URL,</span>{' '}
+            <span className="h2-line">지금 살아 있고 최신인가</span>
           </h2>
           <p className="checker-lede">
-            블로그 글, 상품 페이지, 보도자료 주소를 넣으면 지금 살아 있는지, 마지막 표기가 언제인지 실제 HTTP로 확인합니다. 결과는 아래에
-            바로 찍힙니다.
+            마케터·에디터·PR 담당자가 AI 답변·보도자료에 내 사이트가 오래된 채 인용됐거나 죽은 링크가 됐는지, URL 하나로 3초 안에 확인합니다. 지금 상태와 마지막
+            표기일을 실제 HTTP로 읽습니다.
           </p>
           <p className="checker-note">
             http·https 공개 URL만 검사합니다. 내부·사설 IP와 표준 포트 외 주소는 차단하며, 5초 안에 응답이 없으면 ‘응답 없음’으로 기록합니다.
@@ -549,14 +555,177 @@ export function UrlChecker({ initialUrl = '', samples = null }) {
                     <span className="tag tag-action">고칠 액션</span>
                     <b>{actionLine(result)}</b>
                   </p>
-                  <SaveCheckButton result={result} />
+                  <div className="result-next" data-next-actions="1">
+                    <p className="next-title">다음 할 일</p>
+                    <ol className="next-list">
+                      {actionChecklist(result).map((s, i) => (
+                        <li key={i}>{s}</li>
+                      ))}
+                    </ol>
+                    <div className="next-actions">
+                      <ActionSummaryCopyButton result={result} />
+                      <SaveCheckButton result={result} />
+                    </div>
+                  </div>
                 </div>
               </article>
             )}
           </div>
+          {questions && questions.length > 0 && <QuestionFinder questions={questions} />}
         </div>
       </div>
     </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// v14 — rendered GenRank.com links (top strip + question cards) and the
+// question finder inside the first-screen checker.
+// ---------------------------------------------------------------------------
+
+export function GenrankSourceLinks({ className = '' }) {
+  return (
+    <nav className={`gr-links ${className}`.trim()} aria-label="GenRank.com 원문 링크" data-genrank-links="1">
+      <span className="gr-links-label">GenRank.com 원문</span>
+      <a href={GENRANK_SITE} target="_blank" rel="noopener noreferrer">
+        GenRank.com 홈 ↗
+      </a>
+      <a href={GENRANK_DOCS_URL} target="_blank" rel="noopener noreferrer">
+        API v2 문서 ↗
+      </a>
+      <a href={GENRANK_CONTEST_URL} target="_blank" rel="noopener noreferrer">
+        개발·영상 공모전 2027 ↗
+      </a>
+      <a href="https://www.genrank.com/ko-kr/c/software-ai" target="_blank" rel="noopener noreferrer">
+        AI 및 자동화 카테고리 ↗
+      </a>
+      <a href="https://www.genrank.com/ko-kr/q/ai-assistants-best-general" target="_blank" rel="noopener noreferrer">
+        한국어 AI 챗봇 질문 ↗
+      </a>
+    </nav>
+  );
+}
+
+export function GenrankQuestionCards({ examples }) {
+  const picks = [];
+  for (const key of ['old', 'dead', 'blocked']) {
+    for (const it of examples?.[key] || []) {
+      if (!it.questionSlug || !it.categoryKey) continue;
+      if (!picks.some((p) => p.questionSlug === it.questionSlug)) picks.push(it);
+    }
+  }
+  const cards = picks.slice(0, 4);
+  if (cards.length === 0) return null;
+  return (
+    <section className="gr-cards" data-genrank-cards="1" aria-labelledby="gr-cards-title">
+      <div className="wrap-wide">
+        <div className="section-head">
+          <div>
+            <p className="eyebrow">GENRANK.COM QUESTIONS</p>
+            <h2 id="gr-cards-title">GenRank.com에서 AI가 답한 질문, 원문으로 바로 가기</h2>
+          </div>
+          <p className="section-note">이번 실측에서 인용 문제가 나온 질문입니다. 질문 원문과 카테고리 원문은 GenRank.com으로, 인용 URL 검진표와 실시간 질문 검진은 이 사이트에서 엽니다.</p>
+        </div>
+        <ul className="gr-card-list">
+          {cards.map((it) => (
+            <li className="gr-card" key={it.questionSlug} data-question-slug={it.questionSlug}>
+              <p className="gr-card-cat">{it.categoryName}</p>
+              <p className="gr-card-q">“{displayText(it.questionText)}”</p>
+              <p className="gr-card-links">
+                <Link href={`/q/${it.questionSlug}/`} className="question-link">
+                  이 질문의 인용 검진표 · 실시간 검진 →
+                </Link>
+              </p>
+              <p className="gr-card-ext">
+                <a href={GENRANK_QUESTION_URL(it.questionSlug)} target="_blank" rel="noopener noreferrer">
+                  GenRank.com 질문 원문 ↗
+                </a>
+                <a href={GENRANK_CATEGORY_URL(it.categoryKey)} target="_blank" rel="noopener noreferrer">
+                  {it.categoryName} 카테고리 원문 ↗
+                </a>
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** “내 질문 찾기” — type part of a question or category name → jump to its live question check. */
+export function QuestionFinder({ questions }) {
+  const [q, setQ] = useState('');
+  const list = questions || [];
+  const needle = q.trim().toLowerCase();
+  const hits = useMemo(() => {
+    if (!needle) return [];
+    return list
+      .filter((x) => `${x.questionText || ''} ${x.categoryName || ''} ${x.slug || ''}`.toLowerCase().includes(needle))
+      .slice(0, 6);
+  }, [needle, list]);
+  return (
+    <form className="qfinder" data-question-finder="1" onSubmit={(e) => e.preventDefault()} aria-label="내 질문 찾기">
+      <label htmlFor="qfinder-input" className="qfinder-label">
+        또는 내 질문 찾기 <span>질문 {fmtNum(list.length)}개 · 제목이나 카테고리로 검색</span>
+      </label>
+      <div className="qfinder-field">
+        <input
+          id="qfinder-input"
+          type="search"
+          placeholder="예: 유산균, 호텔, 신용카드"
+          autoComplete="off"
+          spellCheck="false"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          data-qfinder-input="1"
+        />
+      </div>
+      {needle ? (
+        hits.length > 0 ? (
+          <ul className="qfinder-hits" data-qfinder-hits="1">
+            {hits.map((h) => (
+              <li key={h.slug} data-qfinder-slug={h.slug}>
+                <Link href={`/q/${h.slug}/`}>{displayText(h.questionText)}</Link>
+                <span className="qfinder-cat">{h.categoryName}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="qfinder-none" data-qfinder-none="1">
+            “{q.trim()}”에 맞는 질문이 없습니다.
+          </p>
+        )
+      ) : (
+        <p className="qfinder-hint">질문을 고르면 그 질문의 인용 URL을 GenRank.com API v2에서 다시 받아 실시간으로 검진합니다.</p>
+      )}
+    </form>
+  );
+}
+
+export function ActionSummaryCopyButton({ result }) {
+  const [msg, setMsg] = useState('');
+  if (!result) return null;
+  return (
+    <span className="copy-inline" data-action-summary="1">
+      <button
+        type="button"
+        className="btn btn-solid btn-small"
+        data-copy-action-summary="1"
+        onClick={async () => {
+          try {
+            await copyText(actionSummaryText(result));
+            setMsg('조치 요약 복사됨');
+          } catch {
+            setMsg('복사하지 못했습니다');
+          }
+        }}
+      >
+        조치 요약 복사
+      </button>
+      <span className="copy-message" role="status" data-action-copy-message="1">
+        {msg}
+      </span>
+    </span>
   );
 }
 

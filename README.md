@@ -1,19 +1,81 @@
-# 인용 유통기한 · GeoScope (v13)
+# 인용 유통기한 · GeoScope (v14)
 
 > **AI가 추천 근거로 댄 인용, 날짜를 확인한 2,586건 중 414건(16.0%)은 18개월 넘은 옛 글.**
+> **AI 추천 답변에 인용된 내 URL, 지금 살아 있고 최신인가 — 3초 검진 → 조치 요약 → 다시 검진하며 변한 것만 챙기는 인용 유통기한 추적 도구.**
 
-GenRank.com API v2의 주간 질문·AI 6곳 추천 답변에서 **인용된 URL을 실제 HTTP로 호출**해 생존 상태와 발행·수정일, 페이지 제목을 실측하는 **인용 출처 생존·유통기한 검진 서비스**입니다.
+GenRank.com API v2의 주간 질문·AI 6곳 추천 답변에서 **인용된 URL을 실제 HTTP로 호출**해 생존 상태와 발행·수정일, 페이지 제목을 실측하는 **인용 출처 생존·유통기한 검진 서비스**입니다. v14부터는 첫 화면이 실측 보고서가 아니라 **내 URL·내 질문을 3초 안에 검진하는 도구**이고, 결과를 본 뒤 바로 할 다음 행동(조치 요약 복사, 내 검진 목록에 저장 → 다시 검진하며 변화 비교, CSV·Markdown 내보내기)까지 한 화면에서 끝납니다.
 
 - 라이브: **https://geoscope-21z.pages.dev/**
-- Worker: **https://geoscope-genrank-proxy.henemi-remote.workers.dev** — `/api/check-url`(URL 실측 검진) · `/api/genrank/overview` · `/api/genrank/question?slug=…`(GenRank.com API v2 라이브 요약) · `/api/health`
+- Worker: **https://geoscope-genrank-proxy.henemi-remote.workers.dev** — `/api/check-url`(URL 실측 검진) · `/api/genrank/overview` · `/api/genrank/question?slug=…`(GenRank.com API v2 라이브 요약 + 인용 URL 목록) · `/api/health`
 - 시연 영상(공개): **https://www.youtube.com/watch?v=kWQcytvVJFw** (60초, v12 화면 기준)
 - 저장소: `rakworksstudio/geoscope`
 - GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작(참가번호 0049) · GenRank.com과 별도로 운영되는 독립 서비스
 
+## 빠른 시작 (5줄)
+
+```bash
+npm ci                                           # 1) 설치 (Node 20+, Playwright는 E2E·OG 재생성 때만 필요)
+npm run build                                    # 2) 집계 + Vite 빌드 + 209개 정적 HTML 프리렌더(홈 1 + 카테고리 42 + 질문 166)
+npm run preview                                  # 3) 로컬 미리보기 → http://localhost:4173
+npm run test:url && npm run test:decode && npm run test:live && npm run test:v14 && npm run validate   # 4) 테스트 (111 · 141 · 31 · 34 · 17묶음)
+npx wrangler deploy -c worker/wrangler.toml      # 5) Worker 배포. 시크릿 GENRANK_API_KEY는 `npx wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml` (값은 Cloudflare Worker 시크릿에만 저장). Pages는 main 푸시로 자동배포(빌드 명령 `npm run build`, 출력 `dist`, 환경변수 불필요)
+```
+
+- **환경변수**: `GENRANK_API_KEY` — Worker 시크릿으로만 존재(클라이언트·응답·저장소·번들에 없음). 로컬 Worker 개발은 `worker/.dev.vars`에 `GENRANK_API_KEY=…` 또는 `wrangler dev -c worker/wrangler.toml --var GENRANK_API_KEY:…`. 선택: `ALLOWED_ORIGIN`, CI 배포용 `CLOUDFLARE_API_TOKEN`.
+- **배포 순서**: `worker/` 변경 시 `npx wrangler deploy -c worker/wrangler.toml` → `main` 푸시(Cloudflare Pages 자동 배포 `npm run build` → `dist`).
+- 상세 실행·배포·검증 방법은 아래 [4. 로컬 실행](#4-로컬-실행) · [5. 배포](#5-배포)에 있습니다.
+
+
 > **AI 도구 사용 고지** — 이 저장소의 코드·실측·문서는 AI 도구의 도움으로 만들었습니다.
 > - **Claude (Anthropic)** — v11 코드 검토와 수정 목록(1~14번) 작성. 코드 수정은 하지 않았습니다.
-> - **Pickle (개인 AI 비서)** — v10~v12 설계·구현, URL 실측 스크립트, SSG, 테스트, 배포·검증 전반.
+> - **Pickle (개인 AI 비서)** — v10~v14 설계·구현, URL 실측 스크립트, SSG, 테스트, 배포·검증 전반.
 > - **사람(락)** — 요구사항·심사 기준 확인, 예산(0원) 결정, 저장소 공개·제출 여부 결정. AI가 임의로 공개·제출하지 않습니다.
+
+---
+
+## v14 — 도구 우선 첫 화면 · 결과→다음 행동 · API v2 인용 URL 실시간 질문 검진 (2026-12-29)
+
+v13 예선 심사(50.3/80)의 감점을 정조준한 개선: **사용자와 문제 2.5(최대 감점)** · **핵심 기능 “결과 → 다음 행동”** · **데이터의 새 쓰임 “핵심 결과를 API 응답으로”** · **GenRank.com 링크가 `noscript`에만 보인다** · **README 실행 방법 0.5/3** · 검색 노출(JSON-LD).
+
+### 1) 첫 화면 = 실측 보고서가 아니라 3초 검진 도구 (`src/v11/pages.jsx` · `ui.jsx`)
+
+- 홈 첫 화면 순서를 **데이터라인 → GenRank API v2 라이브 스트립 → 상단 GenRank.com 링크 줄 → URL 검진기(잉크 밴드)**로 바꿨습니다. 1440×900에서 입력창이 첫 화면 안(y≈350px), 375×812에서도 첫 화면 안(입력창 아래 끝 < 812px)에 바로 보입니다.
+- 검진기 제목: **“AI 답변에 인용된 내 URL, 지금 살아 있고 최신인가”** — 사용 순간을 첫 문장에 명시: “마케터·에디터·PR 담당자가 AI 답변·보도자료에 내 사이트가 오래된 채 인용됐거나 죽은 링크가 됐는지, URL 하나로 3초 안에 확인”.
+- 같은 검진기 안에 **“내 질문 찾기”** 입력창(질문 166개를 제목·카테고리로 검색 → 질문 페이지 → 그 질문의 API v2 실시간 검진으로 이동).
+- 실측 보고서(헤드라인·스택드 바·연도 차트·최악 사례·8칸 숫자·예시 목록·카테고리 디렉터리·방법론)는 도구 아래 `hero-report` 섹션에 **그대로 보존**했습니다(수치·문구 변경 없음).
+
+### 2) 결과 → 다음 행동 (`ui.jsx` · `live.jsx` · `format.js`)
+
+- **다음 할 일 체크리스트**: 검진 결과 카드 아래 판정별 2~3단계(오래됨 → 갱신·링크 교체·재검진, 죽은 링크 → 제거·리다이렉트, 차단 → 직접 확인 전 인용 보류, 최신 → 유지)를 바로 보여 줍니다.
+- **원클릭 “조치 요약 복사”**: `[인용 유통기한 · 조치 요약]` + 대상 URL·판정·날짜 근거·AI 인용 리스크·할 일 번호 목록·다시 검진 링크(`/?url=…`)를 클립보드로.
+- **내 검진 목록(localStorage `geoscope.mylist.v1`) 강화**: 저장 시 상태·HTTP·유통기한·발행일·검진 시각 기록. **다시 검진**하면 지난 검진과 비교해 “지난 검진 대비: HTTP 404 → 200 · 상태 죽은 링크 → 정상 · 유통기한 오래됨 → 최신 · 발행·수정일 2007.05.01 → 2026.12.01”처럼 표시하고 **변화 있음** 배지를 답니다. 24시간(Worker 캐시 TTL)이 지난 항목에는 **다시 검진 필요** 배지.
+- **전체 다시 검진**(요청 제한 429 시 `Retry-After`만큼 기다려 재시도), **개별 삭제**.
+- **CSV / Markdown 내보내기**(다운로드 파일 `geoscope-my-checks-YYYY-MM-DD.csv|.md`): 판정·HTTP·날짜·마지막 검진·다시 검진 필요·이전 값·변화·할 일 컬럼. 팀·클라이언트에 바로 공유합니다.
+
+### 3) 데이터의 새 쓰임 — API v2 응답이 핵심 검진 결과를 만든다 (`shared/genrank-live.js` · `live.jsx`)
+
+- `/api/genrank/question?slug=…` 응답에 **인용 URL 목록**(`citations`: url · domain · title · 인용 AI 목록 · 인용 횟수, 최대 60개, `citations_truncated`)을 추가했습니다. 원문 AI 텍스트와 키는 여전히 내려가지 않습니다.
+- 질문 페이지의 **LIVE QUESTION CHECK** 패널: ① GenRank.com API v2에서 방금 받은 인용 URL 목록(응답 수·인용 수·측정 주·확인 시각) → ② 각 인용 URL에 Worker `/api/check-url` 실제 HTTP GET → ③ 유통기한 판정(정상·최신·주의·오래됨·날짜 미상·죽은 링크·차단·확인 못함). 행마다 **실시간 HTTP** / **v12 스냅샷** 출처 배지.
+- 자동 실행은 최대 20건(IP당 분당 20회 제한), 초과분은 “남은 N건 계속 검진” 버튼. 검진이 실패·요청 제한(429)된 인용만 v12 실측 스냅샷(측정 주 2026-12-20)으로 대체하고 그 사실을 행에 표시합니다. API 조회 자체가 실패하면(502 등) 실시간 검진 없이 v12 스냅샷으로 표시 + 실패 코드 안내.
+- 업스트림에 null 모델·null 응답 같은 비정상 행이 섞여도(예: `financial-loans-transactional-general-2`에서 v13 Worker가 1101 오류를 냄) 요약이 중단되지 않도록 방어하고, 예상 밖 예외도 CORS 헤더가 있는 JSON 500(`WORKER_ERROR`)으로 바꿔 화면이 스냅샷 폴백을 유지하게 했습니다.
+
+### 4) 렌더되는 화면의 GenRank.com 링크 (`ui.jsx` · `index.html`)
+
+- 상단 `GenrankSourceLinks`(렌더되는 `<a>`): GenRank.com 홈 · API v2 문서 · 개발·영상 공모전 2027 · AI 및 자동화 카테고리 · 한국어 AI 챗봇 질문.
+- 홈 **GenRank.com 질문 카드 4장**: 실제 실측에서 문제 인용이 나온 질문 — 이 사이트의 질문 검진표 링크 + GenRank.com 질문 원문 + 카테고리 원문 링크.
+- 하단 footer에 GenRank.com · API 문서 · 공모전 링크. 홈 `#root` 안에 GenRank.com `<a>` 링크 38개(빌드 검증). `noscript` 링크는 그대로 유지.
+
+### 5) 검색 노출 — JSON-LD 구조화 데이터 (`scripts/prerender.mjs`)
+
+- 모든 209개 페이지 head에 `<script type="application/ld+json">`: WebSite(홈) + WebPage(각 쪽) + BreadcrumbList(카테고리·질문) + 질문 페이지 `mainEntity: Question`.
+- 기존 `<title>`·`meta description`·`canonical`·`og:*`·`twitter:*`·`sitemap.xml` 209 URL·정적 HTML 유지.
+
+### 6) 테스트 (v14 추가)
+
+- `npm run test:live` **31/31**: `/api/genrank/question`의 `citations` 목록(모델별 중복 제거·카운트·제목 정리), 60개 상한 + `citations_truncated`, null 모델/응답/인용·비http URL 내성, 키·원문 텍스트 비노출.
+- `npm run test:v14` **34/34**: 판정별 체크리스트, 조치 요약 텍스트, 검진 간 변화(diff) 요약, 24시간 재검진 배지, CSV/Markdown 내보내기(이스케이프 포함).
+- `npm run e2e:v11` 로컬 **157/157**: 도구 우선 첫 화면(데스크톱·모바일), 렌더 GenRank 링크, 질문 찾기, 조치 요약 복사, 내 검진 목록 저장→변화→배지→CSV/MD 다운로드→전체 재검진→삭제, 질문 실시간 검진(API v2 → HTTP → 판정, 429 스냅샷 폴백, API 실패 폴백).
+- `npm run validate` **17묶음**: 번들 v14 문구, 홈 JSON-LD, 렌더 GenRank 링크 수, 모든 쪽 JSON-LD, 시크릿 스캔 0.
 
 ---
 
@@ -118,11 +180,11 @@ v11 첫 화면의 “3건 중 1건은 지금 열리지 않거나 낡았습니다
 
 ## 1. 누구를 위한 무엇인가
 
-AI 추천을 믿고 사기 전에 확인하는 사람, 그리고 AI가 인용할 글을 쓰기 전에 자기 글의 링크 상태를 확인하는 사람을 위한 도구입니다.
+AI 추천에 내 사이트·문서가 오래된 채 인용됐거나 죽은 링크가 됐는지 바로 점검하려는 **마케터·에디터·PR 담당자**, 그리고 AI가 인용할 글을 쓰기 전에 자기 링크 상태를 확인하는 사람을 위한 **인용 유통기한 추적·재방문 비교 도구**입니다. 단순 통계 대시보드가 아니라, "AI 답변의 인용이 유통기한을 넘기면 알려 주고, 다시 검진했을 때 무엇이 달라졌는지 보여 주는" 도구입니다.
 
-- 홈 첫 화면에서 ① **내가 가진 URL 한 개를 즉시 실시간 검진**(Worker `/api/check-url`)하거나 ② **42개 카테고리 / 166개 질문의 인용 URL 전체 검진표**를 열 수 있습니다.
-- 카테고리·질문마다 별도 정적 URL(`/c/{category-key}/`, `/q/{question-slug}/`)이 있고, 검진표에서 **낡거나 위험한 인용만 필터**한 뒤 **Markdown 체크리스트 / CSV / 공유 링크를 복사**해 교체·갱신 작업 목록으로 바로 쓸 수 있습니다.
-- 질문 페이지에서는 **AI 6곳별로 어떤 URL을 근거로 댔는지**, 그 URL이 지금 정상인지·오래됐는지·죽었는지·차단됐는지와 원문 응답 발췌를 함께 봅니다.
+- 홈 첫 화면(도구 우선): ① **내 URL 한 개를 3초 안에 즉시 검진**(Worker `/api/check-url`) → 결과 아래 **다음 할 일 + 조치 요약 복사 + 내 검진 목록에 저장**, ② **내 질문 찾기**(166개 질문 검색 → 질문 페이지의 **API v2 실시간 질문 검진**).
+- **내 검진 목록**(이 브라우저에만 저장): 다시 검진하며 **이전 검진 대비 변화**(HTTP 상태·유통기한·발행일)와 **다시 검진 필요** 배지 확인 → **CSV / Markdown 내보내기**로 팀·클라이언트 공유.
+- 질문 페이지: **GenRank.com API v2에서 방금 받은 인용 URL 목록**에 각각 실제 HTTP 검진을 돌려 유통기한 판정(실시간 HTTP / v12 스냅샷 출처 배지) + 42개 카테고리 / 166개 질문의 인용 URL 검진표(**낡거나 위험** 필터 → Markdown / CSV / 공유 링크 복사) + **AI 6곳별 인용 출처와 원문 응답 발췌**.
 - 모든 카테고리·질문에 GenRank.com 원본 페이지 링크(`https://www.genrank.com/ko-kr/c/{key}`, `https://www.genrank.com/ko-kr/q/{slug}`)와 측정 주(`2026-12-20`), 실측 시각(`checkedAt`)을 표시합니다.
 
 ---
@@ -175,7 +237,7 @@ GenRank.com API v2 (주간 질문·AI 6곳 원문 응답·인용 URL)
 GenRank.com API 문서: https://www.genrank.com/api/v2/docs.md
 
 - **정적 스냅샷 생성 시(v12, `scripts/audit-citations.mjs`·초기 수집)**: `GET /categories`, `GET /categories/{key}/…`, `GET /questions/results`, `GET /questions/{slug}/results`, `GET /models`, `GET /sources` → `public/data/questions/*.json`·`meta.json` 저장.
-- **런타임 라이브 연결(v13, `shared/genrank-live.js` — Worker 시크릿 키로 서버에서만 호출)**: `GET /runs?language=ko&weeks=2`(최신 측정 주·상태), `GET /questions/{slug}/results?language=ko`(질문의 이번 주 응답·인용 수). 위 allowlist 두 경로 외에는 호출하지 않으며 키는 클라이언트에 내려가지 않습니다.
+- **런타임 라이브 연결(v13~v14, `shared/genrank-live.js` — Worker 시크릿 키로 서버에서만 호출)**: `GET /runs?language=ko&weeks=2`(최신 측정 주·상태), `GET /questions/{slug}/results?language=ko`(질문의 최신 응답·인용 URL 목록 → 질문 페이지 실시간 검진의 입력). 위 allowlist 두 경로 외에는 호출하지 않으며 키는 클라이언트에 내려가지 않습니다.
 
 ### URL 실측 방식 (`shared/url-check.js` + `shared/check-endpoint.js`)
 
@@ -213,6 +275,7 @@ GenRank.com API 문서: https://www.genrank.com/api/v2/docs.md
 - `vite build` 후 `scripts/prerender.mjs`가 React SSR(`renderToString`)로 **209개 정적 HTML**을 생성합니다: 홈 1 + 카테고리 42 + 질문 166. 별도로 `dist/404.html`(초기 데이터 없음).
 - 각 HTML의 `<div id="root">` 안에 실제 검진 요약·인용 URL 표(또는 질문의 AI 6곳별 인용)·측정 주·GenRank 링크가 들어 있고, 페이지마다 고유 `<title>`, `<meta name="description">`, `<link rel="canonical">`, `og:title`, `og:description`, `og:image`, `twitter:card`가 있습니다.
 - 각 HTML에는 그 쪽을 그린 데이터와 같은 `#__INITIAL_DATA__` JSON이 들어 있어, 브라우저가 `hydrateRoot`로 그대로 이어받습니다(재요청·“불러오는 중” 없음).
+- 모든 HTML head에 JSON-LD(`schema.org`: WebSite · WebPage · BreadcrumbList · 질문 `Question`)가 들어 있습니다(v14).
 - `dist/sitemap.xml` 209 URL, `dist/robots.txt`(`Allow: /`, noindex 없음), `dist/og/og-default.png` + 카테고리별 `dist/og/c-{key}.png`(1200×630 실제 PNG).
 - Cloudflare Pages: 정적 생성 파일이 모든 유효 경로를 서빙하고, 없는 경로는 `dist/404.html`로 **HTTP 404**를 돌려줍니다(`_redirects`에 catch-all 없음).
 - 하단 고지: 모든 쪽에 `출처: GenRank.com`.
@@ -255,8 +318,10 @@ PW_MODULE=/path/to/playwright npm run og
 ```bash
 npm run test:url     # URL 검진·SSRF·Worker 라우팅·DO rate limit·날짜 우선순위·네이버 파싱 단위 테스트 (111)
 npm run test:decode  # safeDecodeUrl 파괴 검사 + URL 표시·버킷·dateEvidence 회귀 (141)
+npm run test:live    # GenRank.com API v2 라이브 브리지 — allowlist·키 비노출·캐시·rate limit·citations 목록 (31)
+npm run test:v14     # 조치 체크리스트·조치 요약·검진 변화 diff·재검진 배지·CSV/Markdown 내보내기 (34)
 npm run agg          # 실측 citation-audit.json → audit/distribution.json (연도 분포·실측 샘플)
-npm run validate     # 빌드·SSG·출처 문구 전수·실측 정합성·분포 정합성·시크릿 스캔 (14 묶음)
+npm run validate     # 빌드·SSG·출처 문구 전수·JSON-LD·렌더 GenRank 링크·실측 정합성·시크릿 스캔 (17묶음)
 npm run e2e:v11      # 로컬 dist E2E (Playwright, 133검사 · CLS·접근성·미리보기·스크린샷 raw/v11-shots/)
 V11_URL=https://geoscope-21z.pages.dev/ npm run e2e:v11   # 라이브 E2E + 실제 Worker 호출
 ```

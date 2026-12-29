@@ -118,6 +118,15 @@ const DWPCT12 = ((DOWN12 / T12.measured) * 100).toFixed(1);
 const nf = (n) => Number(n || 0).toLocaleString('ko-KR');
 const HEADLINE12 = `AI가 추천 근거로 댄 인용, 날짜를 확인한 ${nf(DATED12)}건 중 ${nf(FA12.old)}건(${OLDPCT12}%)은 18개월 넘은 옛 글`;
 
+// v14: snapshot records for one question (for live-question-check expectations)
+const QIDX = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/audit/questions-index.json'), 'utf8'));
+function snapshotForQuestion(slug) {
+  const hit = QIDX.questions.find((q) => q.slug === slug);
+  const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/audit', `${hit.categoryKey}.json`), 'utf8'));
+  const dq = (d.questions || []).find((x) => x.slug === slug);
+  return { records: d.records || {}, urls: dq?.urls || [], week: d.week_start, checkedAt: d.checkedAt };
+}
+
 // ---------- 1) Static HTML (SSG) checks without JS ----------
 async function rawHtml(pathname) {
   const res = await fetch(BASE + pathname, { headers: { 'User-Agent': 'GeoScope-E2E/1.0' } });
@@ -274,6 +283,8 @@ async function newPage(viewport, extra = {}) {
   page.on('console', (m) => {
     if (m.type() === 'error') {
       if (page.__expectBadRequest) return;
+      if (page.__expectRateLimited && /status of 429/.test(m.text())) return;
+      if (page.__expectBadGateway && /status of 502/.test(m.text())) return;
       if (page.__expectNotFound && /404/.test(m.text())) return;
       errors.console.push(`[${tag}] ${m.text()}`);
       if (/CORS|Access-Control|preflight/i.test(m.text())) errors.cors.push(`[${tag}] ${m.text()}`);
@@ -284,6 +295,8 @@ async function newPage(viewport, extra = {}) {
     const u = r.url();
     if (r.status() >= 400 && !u.includes('favicon')) {
       if (page.__expectBadRequest && /127\.0\.0\.1|169\.254\.169\.254/.test(u)) return;
+      if (page.__expectRateLimited && r.status() === 429 && /api\/check-url/.test(u)) return;
+      if (page.__expectBadGateway && r.status() === 502 && /api\/genrank\/question/.test(u)) return;
       if (page.__expectNotFound && r.status() === 404 && /this-route-does-not-exist/.test(u)) return;
       errors.http.push(`[${tag}] ${r.status()} ${u}`);
     }
@@ -452,9 +465,25 @@ async function installMockCheck(page, opts = {}) {
 
 // ===== Desktop home =====
 {
-  const { ctx, page } = await newPage({ width: 1440, height: 900 });
+  const { ctx, page } = await newPage({ width: 1440, height: 900 }, { permissions: ['clipboard-read', 'clipboard-write'] });
   await installMockCheck(page);
   await goto(page, '/', 700);
+  // v14: tool-first first screen + rendered GenRank.com links
+  const firstView = await page.evaluate(() => {
+    const r = document.querySelector('#check-url').getBoundingClientRect();
+    const root = document.getElementById('root');
+    return {
+      top: Math.round(r.top),
+      bottom: Math.round(r.bottom),
+      vh: window.innerHeight,
+      renderedGrLinks: root.querySelectorAll('[data-genrank-links] a[href^="https://www.genrank.com"]').length,
+      renderedGrCards: root.querySelectorAll('[data-genrank-cards] a[href^="https://www.genrank.com"]').length,
+      qfinder: !!root.querySelector('[data-question-finder]'),
+    };
+  });
+  note('v14 home: 첫 화면(1440×900)에 URL 검진 입력창이 바로 보임 (도구 우선)', firstView.top > 0 && firstView.bottom <= firstView.vh, JSON.stringify(firstView));
+  note('v14 home: 렌더되는 화면에 GenRank.com 링크 (상단 스트립 5 + 질문 카드 8+)', firstView.renderedGrLinks >= 5 && firstView.renderedGrCards >= 8, JSON.stringify(firstView));
+  note('v14 home: 내 질문 찾기 입력창이 첫 화면 검진기 안에 있음', firstView.qfinder);
   const h1 = page.locator('h1').first();
   note('home desktop: H1 visible with v12 headline', (await h1.innerText()).replace(/\s+/g, ' ').includes(HEADLINE12), await h1.innerText());
   const typo = await h1.evaluate((el) => {
@@ -480,7 +509,7 @@ async function installMockCheck(page, opts = {}) {
   note(`home desktop: stacked bar counts match measured ${nf(T12.measured)} (${expectBuckets})`, segs.map((s) => s.count).join(',') === expectBuckets, segs.map((s) => s.count).join(','));
   note('home desktop: stacked bar pct sums to 100 (±0.1)', Math.abs(segs.reduce((a, s) => a + s.pct, 0) - 100) < 0.1, segs.reduce((a, s) => a + s.pct, 0));
   const barBox = await page.locator('.stack-bar').boundingBox();
-  note('home desktop: stacked bar visible in first viewport (above fold)', barBox && barBox.y + barBox.height < 900, JSON.stringify(barBox));
+  note('v14 home: 실측 보고서(스택드 바)는 검진 도구 아래 report 섹션에 그대로 유지', !!barBox && barBox.height > 40 && barBox.y > firstView.bottom, JSON.stringify(barBox));
   await page.hover('.stack-seg[data-bucket="unknown"]');
   await page.waitForTimeout(120);
   const readout = await page.locator('[data-stack-readout]').innerText();
@@ -536,6 +565,30 @@ async function installMockCheck(page, opts = {}) {
     JSON.stringify({ text: chipRes.resultUrl, href: chipRes.resultUrlHref }),
   );
 
+  // v14: result → next actions + one-click action summary copy
+  const nextInfo = await page.evaluate(() => {
+    const nx = document.querySelector('[data-next-actions]');
+    return { items: nx ? nx.querySelectorAll('.next-list li').length : 0, hasCopy: !!document.querySelector('[data-copy-action-summary]'), text: nx?.innerText || '' };
+  });
+  await page.click('[data-copy-action-summary]');
+  await page.waitForTimeout(250);
+  const actionCopy = await page.evaluate(() => navigator.clipboard.readText());
+  note('v14 URL 검진: 결과 아래 “다음 할 일” 체크리스트', nextInfo.hasCopy && nextInfo.items >= 2 && nextInfo.text.includes('최신 내용으로 갱신'), JSON.stringify(nextInfo).slice(0, 200));
+  note(
+    'v14 URL 검진: “조치 요약 복사” → 클립보드에 URL·판정·할 일·다시 검진 링크',
+    actionCopy.includes('[인용 유통기한 · 조치 요약]') && actionCopy.includes('대상 URL: https://www.newswire.co.kr/newsRead.php?no=246361') && actionCopy.includes('할 일:') && actionCopy.includes('다시 검진: https://geoscope-21z.pages.dev/?url='),
+    actionCopy.slice(0, 200),
+  );
+
+  // v14: question finder — type → question links → navigate to the question page
+  await page.fill('[data-qfinder-input]', '유산균');
+  await page.waitForTimeout(200);
+  const qf = await page.evaluate(() => {
+    const hits = [...document.querySelectorAll('[data-qfinder-hits] li')];
+    return { n: hits.length, firstHref: hits[0]?.querySelector('a')?.getAttribute('href') || '', text: hits[0]?.innerText || '' };
+  });
+  note('v14 home: 내 질문 찾기 → “유산균” 입력 → 질문 링크 표시', qf.n >= 1 && qf.firstHref.startsWith('/q/') && qf.text.includes('유산균'), JSON.stringify(qf));
+
   // URL checker — Enter key submit, fresh result
   await installMockCheck(page);
   await page.fill('#check-url', 'https://example.com/fresh-post');
@@ -562,6 +615,71 @@ async function installMockCheck(page, opts = {}) {
   const errTxt = await page.locator('[data-check-error="1"]').innerText();
   page.__expectBadRequest = false;
   note('URL 검진 내부 IP: 차단 안내 표시', errTxt.includes('사설') || errTxt.includes('검사하지'), errTxt);
+
+  // v14: “내 검진 목록” — save → change shown after re-check → 다시 검진 필요 badge → CSV/MD export → 전체 다시 검진 → ├ì제
+  await page.click('[data-sample="old"]');
+  await page.waitForSelector('[data-check-result="1"][data-freshness="old"]', { timeout: 10000 });
+  await page.click('[data-save-check] button');
+  await page.waitForSelector('[data-mycheck-type="url"]', { timeout: 3000 });
+  note('v14 내 검진 목록: 저장 → 목록에 1건', (await page.locator('[data-mycheck-count]').getAttribute('data-mycheck-count')) === '1');
+  const savedOne = await page.evaluate(() => JSON.parse(localStorage.getItem('geoscope.mylist.v1') || '[]'));
+  note('v14 내 검진 목록: 저장 시 상태·날짜·HTTP 기록', savedOne.length === 1 && savedOne[0].last?.status === 'alive' && savedOne[0].last?.freshness === 'old' && !!savedOne[0].last?.checkedAt && savedOne[0].last?.httpCode === 200, JSON.stringify(savedOne).slice(0, 250));
+
+  // change the mock answer for the saved URL: old → fresh on the next check
+  await page.route('**/api/check-url*', async (route) => {
+    const u = new URL(route.request().url());
+    const target = u.searchParams.get('url') || '';
+    const headers = { 'access-control-allow-origin': '*' };
+    if (target === savedOne[0].url) {
+      return route.fulfill({
+        status: 200,
+        headers,
+        contentType: 'application/json',
+        body: JSON.stringify({ ...MOCK_OK, url: target, finalUrl: target, checkedAt: new Date().toISOString(), status: 'alive', httpCode: 200, freshness: 'fresh', effectiveDate: '2026-12-01T00:00:00.000Z', publishedAt: '2026-12-01T00:00:00.000Z', dateBasis: 'meta:article:published_time', ageDays: 28, ageMonths: 0.9, pageTitle: '갱신된 최신 글' }),
+      });
+    }
+    return route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(MOCK_OK) });
+  });
+  await page.click('[data-mychecks] li[data-mycheck-type="url"] .mycheck-actions button:first-child');
+  await page.waitForSelector('[data-mychecks] [data-changed-badge="1"]', { timeout: 10000 });
+  const changed = await page.evaluate(() => {
+    const li = document.querySelector('[data-mychecks] [data-mycheck-type="url"]');
+    return { changed: li.dataset.changed, text: li.querySelector('[data-mycheck-change]')?.textContent || '', badge: li.querySelector('[data-changed-badge]')?.textContent || '' };
+  });
+  note('v14 내 검진 목록: 다시 검진 → 이전 검진 대비 변화 표시 (유통기한·날짜)', changed.changed === '1' && changed.text.includes('지난 검진 대비') && changed.text.includes('오래됨 → 최신') && changed.text.includes('2020.05.01 → 2026.12.01'), JSON.stringify(changed));
+  note('v14 내 검진 목록: “변화 있음” 배지', changed.badge.includes('변화 있음'), changed.badge);
+
+  // re-check due badge: age the saved check by 2 days and reload
+  await page.evaluate(() => {
+    const list = JSON.parse(localStorage.getItem('geoscope.mylist.v1') || '[]');
+    list[0].last.checkedAt = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString();
+    localStorage.setItem('geoscope.mylist.v1', JSON.stringify(list));
+  });
+  await goto(page, '/', 500);
+  const dueInfo = await page.evaluate(() => {
+    const li = document.querySelector('[data-mychecks] [data-mycheck-type="url"]');
+    return { due: li?.dataset.needsRecheck, badge: li?.querySelector('[data-recheck-badge]')?.textContent || '', summary: document.querySelector('[data-mychecks-summary]')?.textContent || '' };
+  });
+  note('v14 내 검진 목록: 24시간 지난 항목에 “다시 검진 필요” 배지', dueInfo.due === '1' && dueInfo.badge.includes('다시 검진 필요') && dueInfo.summary.includes('다시 검진 필요 1건'), JSON.stringify(dueInfo));
+
+  // CSV / Markdown export (real downloads)
+  const [csvDl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('[data-mychecks-export="csv"]')]);
+  const csvPath = await csvDl.path();
+  const csvText = csvPath ? fs.readFileSync(csvPath, 'utf8') : '';
+  const [mdDl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('[data-mychecks-export="markdown"]')]);
+  const mdPath = await mdDl.path();
+  const mdText = mdPath ? fs.readFileSync(mdPath, 'utf8') : '';
+  note('v14 내 검진 목록: CSV 내보내기 다운로드 (헤더 + 상태/변화/할 일)', /^geoscope-my-checks-\d{4}-\d{2}-\d{2}\.csv$/.test(csvDl.suggestedFilename()) && csvText.startsWith('type,url_or_question,title,verdict') && csvText.includes('newswire.co.kr') && csvText.includes('유통기한 오래됨 → 최신'), csvText.slice(0, 200));
+  note('v14 내 검진 목록: Markdown 내보내기 다운로드 (체크리스트 + 변화)', /\.md$/.test(mdDl.suggestedFilename()) && mdText.includes('# 인용 유통기한 — 내 검진 목록') && mdText.includes('지난 검진 대비:') && mdText.includes('- [ ] https://'), mdText.slice(0, 200));
+
+  // 전체 다시 검진 + 삭제
+  await page.click('[data-mychecks-recheck-all]');
+  await page.waitForFunction(() => /다시 검진 완료/.test(document.querySelector('[data-mychecks-message]')?.textContent || ''), null, { timeout: 10000 });
+  const afterAll = await page.evaluate(() => document.querySelector('[data-mychecks] [data-mycheck-type="url"]')?.dataset.needsRecheck);
+  note('v14 내 검진 목록: 전체 다시 검진 → “1건 다시 검진 완료” + 다시 검진 필요 해제', afterAll === '0', afterAll);
+  await page.click('[data-mycheck-type="url"] .mycheck-actions button:last-child');
+  await page.waitForTimeout(200);
+  note('v14 내 검진 목록: 개별 삭제 → 빈 목록 안내', (await page.locator('[data-mychecks-empty]').count()) === 1);
 
   await goto(page, '/', 400);
   const audit = await designAudit(page);
@@ -696,6 +814,11 @@ for (const [label, viewport, isMobile] of [
   await shot(page, 'category-desktop-top', false);
 
   // SPA navigation: click first question link in question table
+  // (v14 question pages call the GenRank live API and auto-run live HTTP checks — mock both here)
+  await page.route('**/api/genrank/question*', (route) =>
+    route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ ok: true, source: 'GenRank.com API v2', slug: 'mock', response_count: 6, citation_total: 0, unique_citations: 0, citations: [], responses: [], week_start: '2026-12-27', fetchedAt: '2026-12-29T00:00:00.000Z' }) }),
+  );
+  await page.route('**/api/check-url*', (route) => route.abort());
   const qLink = page.locator('[data-question-table] a.question-link').first();
   const expectedHref = await qLink.getAttribute('href');
   await qLink.click();
@@ -709,9 +832,85 @@ for (const [label, viewport, isMobile] of [
 // ===== Desktop question page =====
 {
   const qSlug = 'health-vitamins-best-probiotics';
+  const snap = snapshotForQuestion(qSlug);
+  const SNAP_URL = snap.urls.find((u) => snap.records[u]) || snap.urls[0];
+  const NEW_FRESH = 'https://live-check.test/new-fresh';
+  const NEW_DEAD = 'https://live-check.test/new-dead';
   const { ctx, page } = await newPage({ width: 1440, height: 900 }, { permissions: ['clipboard-read', 'clipboard-write'] });
+  page.__expectRateLimited = true;
+  // v14: deterministic API v2 question response (3 citations: 1 snapshot + 2 new) and live HTTP answers
+  await page.route('**/api/genrank/question*', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        ok: true,
+        source: 'GenRank.com API v2',
+        endpoint: `/questions/${qSlug}/results?language=ko`,
+        fetchedAt: '2026-12-29T00:30:00.000Z',
+        slug: qSlug,
+        question: '장 건강에 좋은 유산균 추천해 줘',
+        week_start: '2026-12-27',
+        methodology_version: '7.3',
+        model_count: 6,
+        response_count: 6,
+        citation_total: 4,
+        unique_citations: 3,
+        citations: [
+          { url: SNAP_URL, domain: 'snap.test', title: '스냅샷에 있던 인용', models: ['GPT-6 Luna', 'Naver AI Tab'], count: 2 },
+          { url: NEW_FRESH, domain: 'live-check.test', title: '새로 인용된 최신 글', models: ['Claude Haiku 5.5'], count: 1 },
+          { url: NEW_DEAD, domain: 'live-check.test', title: '죽은 새 인용', models: ['Gemini 3.5 Flash-Lite'], count: 1 },
+        ],
+        citations_truncated: false,
+        responses: [{ model_id: 'm1', name: 'Claude Haiku 5.5', status: 'ok', citations: 1, measured_at: null }],
+      }),
+    }),
+  );
+  await page.route('**/api/check-url*', async (route) => {
+    const u = new URL(route.request().url());
+    const target = u.searchParams.get('url') || '';
+    const headers = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+    if (target === SNAP_URL) {
+      return route.fulfill({ status: 429, headers: { ...headers, 'retry-after': '4' }, body: JSON.stringify({ ok: false, code: 'RATE_LIMITED', error: '요청 제한' }) });
+    }
+    if (target === NEW_FRESH) {
+      return route.fulfill({ status: 200, headers, body: JSON.stringify({ ...MOCK_OK, url: target, finalUrl: target, pageTitle: '새로 인용된 최신 글', status: 'alive', httpCode: 200, freshness: 'fresh', effectiveDate: '2026-12-01T00:00:00.000Z', ageMonths: 0.9, dateBasis: 'meta:article:published_time' }) });
+    }
+    if (target === NEW_DEAD) {
+      return route.fulfill({ status: 200, headers, body: JSON.stringify({ ...MOCK_OK, url: target, finalUrl: target, pageTitle: null, status: 'dead', httpCode: 404, freshness: 'unknown', effectiveDate: null, ageMonths: null, dateBasis: null }) });
+    }
+    return route.fulfill({ status: 200, headers, body: JSON.stringify(MOCK_OK) });
+  });
   await goto(page, `/q/${qSlug}/`, 700);
-  note('question: H1 contains question text', (await page.locator('h1').innerText()).includes('장 건강에 좋은 유산균 추천해 줘'));
+  await page.waitForSelector('[data-live-question-check][data-live-phase="ok"]', { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelectorAll('[data-live-question-check] [data-live-cite-url]').length === 3 && document.querySelectorAll('[data-live-cite-source="live"]').length === 2, null, { timeout: 10000 });
+  const lq = await page.evaluate(() => {
+    const root = document.querySelector('[data-live-question-check]');
+    const rows = [...root.querySelectorAll('[data-live-cite-url]')].map((li) => ({ url: li.dataset.liveCiteUrl, src: li.dataset.liveCiteSource, status: li.dataset.liveStatus, fresh: li.dataset.liveFreshness, badge: li.querySelector('[data-src-badge]')?.textContent || '' }));
+    return {
+      source: root.dataset.liveSource,
+      phase: root.dataset.livePhase,
+      rows,
+      step1: root.querySelector('[data-live-step="api"]')?.innerText || '',
+      progress: root.querySelector('[data-live-progress]')?.innerText || '',
+      judged: root.querySelector('[data-live-judged]')?.innerText || '',
+      message: root.querySelector('[data-live-message]')?.innerText || '',
+      continueBtn: !!root.querySelector('[data-live-continue]'),
+    };
+  });
+  note('v14 질문 실시간 검진: API v2 응답 기반 (data-live-source=api-v2 · 응답 6 · 고유 URL 3)', lq.source === 'api-v2' && lq.phase === 'ok' && lq.step1.includes('응답 6') && lq.step1.includes('고유 URL 3'), lq.step1.replace(/\s+/g, ' ').slice(0, 160));
+  const rowSnap = lq.rows.find((r) => r.url === SNAP_URL);
+  const rowFresh = lq.rows.find((r) => r.url === NEW_FRESH);
+  const rowDead = lq.rows.find((r) => r.url === NEW_DEAD);
+  note('v14 질문 실시간 검진: API v2 인용 URL 3개가 그대로 행으로 렌더', lq.rows.length === 3 && !!rowSnap && !!rowFresh && !!rowDead, JSON.stringify(lq.rows).slice(0, 300));
+  note('v14 질문 실시간 검진: 새 인용 2건은 실시간 HTTP 결과(최신/죽은 링크) + “실시간 HTTP” 배지', rowFresh?.src === 'live' && rowFresh?.status === 'alive' && rowFresh?.fresh === 'fresh' && rowFresh?.badge === '실시간 HTTP' && rowDead?.src === 'live' && rowDead?.status === 'dead' && rowDead?.badge === '실시간 HTTP', JSON.stringify({ rowFresh, rowDead }));
+  note('v14 질문 실시간 검진: 요청 제한에 걸린 인용은 v12 스냅샷 폴백 + “v12 스냅샷” 배지', rowSnap?.src === 'snapshot' && rowSnap?.badge === 'v12 스냅샷' && rowSnap?.status === snap.records[SNAP_URL].status, JSON.stringify({ rowSnap, expect: snap.records[SNAP_URL].status }));
+  note('v14 질문 실시간 검진: ①API→②HTTP→③유통기한 흐름 표시 (판정에 정상·최신·죽은 링크)', lq.progress.includes('실시간 검진') && lq.judged.includes('정상') && lq.judged.includes('최신') && lq.judged.includes('죽은 링크'), JSON.stringify({ progress: lq.progress, judged: lq.judged }).slice(0, 240));
+  note('v14 질문 실시간 검진: 429 → “검진 요청 제한” 안내 + “계속 검진” 버튼', lq.message.includes('요청 제한') && lq.continueBtn, lq.message.slice(0, 120));
+  await page.locator('[data-live-question-check]').screenshot({ path: path.join(OUT, 'v14-question-live-check.png') }).catch(() => {});
+
+  const h1Text = await page.locator('h1').innerText();
+  note('question: H1 contains question text', h1Text.includes('장 건강에 좋은 유산균 추천해 줘'));
   note('question: 6 AI model sections', (await page.locator('[data-model-id]').count()) === 6);
   const genrankHref = await page.locator('.head-links a').first().getAttribute('href');
   note('question: GenRank.com original question link', genrankHref === `https://www.genrank.com/ko-kr/q/${qSlug}`, genrankHref);
@@ -733,6 +932,39 @@ for (const [label, viewport, isMobile] of [
   logDesign('question desktop', audit);
   await shot(page, 'question-desktop', true);
   await shot(page, 'question-desktop-top', false);
+  await ctx.close();
+}
+
+// ===== v14: question live check — API 실패 시 v12 스냅샷 폴백 =====
+{
+  const qSlug = 'health-vitamins-best-probiotics';
+  const snap = snapshotForQuestion(qSlug);
+  const { ctx, page } = await newPage({ width: 1440, height: 900 });
+  page.__expectBadGateway = true;
+  let checkCalls = 0;
+  page.on('request', (r) => {
+    if (/api\/check-url/.test(r.url())) checkCalls += 1;
+  });
+  await page.route('**/api/genrank/question*', (route) =>
+    route.fulfill({ status: 502, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ ok: false, code: 'GENRANK_UPSTREAM', error: 'GenRank.com API v2에 연결하지 못했습니다.' }) }),
+  );
+  await goto(page, `/q/${qSlug}/`, 700);
+  await page.waitForSelector('[data-live-question-check][data-live-phase="fallback"]', { timeout: 10000 });
+  await page.waitForTimeout(400);
+  const fb = await page.evaluate(() => {
+    const root = document.querySelector('[data-live-question-check]');
+    const rows = [...root.querySelectorAll('[data-live-cite-url]')];
+    return {
+      source: root.dataset.liveSource,
+      phase: root.dataset.livePhase,
+      rowCount: rows.length,
+      snapshotRows: rows.filter((li) => li.dataset.liveCiteSource === 'snapshot').length,
+      step1: root.querySelector('[data-live-step="api"]')?.innerText || '',
+      progress: root.querySelector('[data-live-progress]')?.innerText || '',
+    };
+  });
+  note('v14 질문 실시간 검진 폴백: API 실패 → v12 스냅샷 행으로 대체 (GENRANK_UPSTREAM 안내)', fb.source === 'snapshot' && fb.phase === 'fallback' && fb.rowCount === snap.urls.length && fb.snapshotRows >= 1 && fb.step1.includes('GENRANK_UPSTREAM'), JSON.stringify(fb).slice(0, 240));
+  note('v14 질문 실시간 검진 폴백: 실패 시 실시간 HTTP 검진은 보내지 않음', checkCalls === 0, checkCalls);
   await ctx.close();
 }
 
@@ -760,6 +992,11 @@ for (const [name, pathname, waitSel] of [
   await goto(page, pathname, 600);
   await page.waitForSelector(waitSel, { timeout: 15000 });
   if (name === 'home-mobile') {
+    const mv = await page.evaluate(() => {
+      const r = document.querySelector('#check-url').getBoundingClientRect();
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: window.innerHeight };
+    });
+    note('v14 home mobile (375×812): URL 검진 입력창이 첫 화면 안에 보임', mv.top >= 0 && mv.bottom <= mv.vh, JSON.stringify(mv));
     const head = await page.evaluate(() => {
       const h = document.querySelector('[data-site-header]');
       const r = h.getBoundingClientRect();

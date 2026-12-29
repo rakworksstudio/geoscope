@@ -9,6 +9,8 @@ import {
   FigureHead,
   FilterTabs,
   FreshMark,
+  GenrankQuestionCards,
+  GenrankSourceLinks,
   Mark,
   QuestionTable,
   SortSelect,
@@ -18,7 +20,7 @@ import {
   WorstCases,
 } from './ui.jsx';
 import { StackedBar, YearChart } from './charts.jsx';
-import { GenrankLiveBar, MyChecksPanel, SaveQuestionButton } from './live.jsx';
+import { GenrankLiveBar, LiveQuestionCheck, MyChecksPanel, SaveQuestionButton } from './live.jsx';
 import {
   GENRANK_CATEGORY_URL,
   GENRANK_QUESTION_URL,
@@ -213,7 +215,7 @@ function hostOfSafe(url) {
   }
 }
 
-export function HomePage({ meta, summary, categories, distribution, initialUrl = '' }) {
+export function HomePage({ meta, summary, categories, distribution, initialUrl = '', questions = [] }) {
   const week = meta?.latest_week_start || summary?.week_start || '—';
   const models = meta?.models || [];
   const totals = summary?.totals || {};
@@ -223,7 +225,7 @@ export function HomePage({ meta, summary, categories, distribution, initialUrl =
 
   return (
     <main id="main" className="home">
-      <section className="hero" data-home-hero="1">
+      <section className="hero hero-top" data-home-hero="1">
         <div className="wrap-wide">
           <div className="dateline">
             <span className="dateline-issue">인용 유통기한 실측 · 제12호</span>
@@ -233,6 +235,18 @@ export function HomePage({ meta, summary, categories, distribution, initialUrl =
             </span>
           </div>
           <GenrankLiveBar kind="overview" snapshotWeek={week} />
+          <GenrankSourceLinks className="gr-links-top" />
+        </div>
+      </section>
+
+      <UrlChecker initialUrl={initialUrl} samples={distribution?.samples} questions={questions} />
+
+      <MyChecksPanel />
+
+      <GenrankQuestionCards examples={examples} />
+
+      <section className="hero hero-report" data-home-report="1">
+        <div className="wrap-wide">
           <div className="hero-lead">
             <p className="eyebrow eyebrow-accent">AI 인용 출처 생존·유통기한 실측 검진</p>
             <h1 className="hero-title">
@@ -273,10 +287,6 @@ export function HomePage({ meta, summary, categories, distribution, initialUrl =
           </div>
         </div>
       </section>
-
-      <UrlChecker initialUrl={initialUrl} samples={distribution?.samples} />
-
-      <MyChecksPanel />
 
       <div className="wrap-wide">
         <SummaryLedger source={summary} week={week} checkedAt={checkedAt} questions={totals.questions} categories={totals.categories} />
@@ -524,6 +534,14 @@ export function QuestionPage({ question, detail, categoryMeta, meta }) {
       <div className="wrap-wide page-live">
         <GenrankLiveBar kind="question" slug={question.slug} snapshotWeek={week} />
       </div>
+
+      <LiveQuestionCheck
+        slug={question.slug}
+        snapshotRecords={detail.records || {}}
+        snapshotUrls={detailQuestion.urls || []}
+        snapshotWeek={detail.week_start || meta?.latest_week_start || ''}
+        snapshotCheckedAt={detail.checkedAt || ''}
+      />
 
       <div className="wrap-wide">
         <figure className="figure figure-dist figure-cat">
