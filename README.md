@@ -26,7 +26,7 @@ GenRank.com API v2의 주간 질문·AI 6곳 추천 답변에서 **인용된 URL
 - **터치 타깃 ≥ 44px**: 390×844에서 보이는 모든 `button` · `input` · `select` · `.btn` 높이가 44px 이상 — 44px 미만 **0개**. 빈자리 행 `탈환 브리프 복사` 44px, 실전 샘플 칩 · 필터 탭 · 메뉴 토글 · 검색 입력 44px.
 - **첫 화면**: 390×844에서 URL 검진 입력창 bottom **763px < 844px** (검진 버튼 bottom 821px), 빈자리 레이더는 검진기 바로 아래. 1440×900에서 입력창이 첫 화면 안. 375×812에서도 입력창이 첫 화면 안.
 - **타이포·색**: Hahmlet 세리프 제목 + Pretendard 본문 + 모노 수치, 종이 `#F6F5F0` · 잉크 `#171714` · 먹선 `#D9D7CF`. 그라데이션 0 · 이모지 0 · 유리 상자(`backdrop-filter`) 0 · 3px 이상 색 띠 0 · WCAG AA 미달 0 · 화면에 깨진 `%XX` URL 0 (자동 검사).
-- 커밋된 스크린샷: `docs/screenshots/v15-desktop-home.png` · `v15-mobile-home.png` · `v15-mobile-radar.png` · `v15-mobile-question.png` (Part 2에서 라이브 390×844·1440×900으로 촬영). E2E 산출물: `raw/v11-shots/v15-*.png`.
+- 커밋된 스크린샷: `docs/screenshots/v15-desktop-home.png` · `v15-mobile-home.png` · `v15-mobile-radar.png` · `v15-mobile-question.png` (라이브 390×844·1440×900, `scripts/v15_shots.mjs`로 촬영). E2E 산출물: `raw/v11-shots/v15-*.png`.
 
 ## 빠른 시작 (5줄)
 
@@ -103,11 +103,16 @@ v14 재심사 **63.5/80**의 남은 감점(독창성 4.3 · 디자인과 만듦�
 
 - `npm run test:v15` **58/58**: gapKindOf(차단·무응답은 빈자리 아님)·ageBuckets·median·difficulty 규칙·retakeVerdict 4판정·실측 정합성(dead 32·old 414·measured 4,428)·rescueBrief·rankQuestions·slimRadar·도메인 인덱스·ageLong 보정("5년 12개월" → "6년").
 - 기존 유지: `test:url` 111/111 · `test:decode` 141/141 · `test:live` 31/31 · `test:v14` 34/34 · `validate_site` **22묶음**(시크릿 스캔 0).
-- `e2e:v11` 로컬 **225/225** (v14 157 → +68: v15 SSG 8 · 데스크톱 30 · 모바일 390 30) · 라이브 **__LIVE_E2E__** (배포 후 기록).
+- `e2e:v11` 로컬 **225/225** (v14 157 → +68: v15 SSG 8 · 데스크톱 30 · 모바일 390 30) · 라이브 **229/229** (배포 후 기록).
 
 ### 8) v15 배포·라이브 검증 (2026-12-30)
 
-__LIVE_SECTION__
+- **커밋**: `bcb24d3`(v15 코드·데이터·OG 166장·테스트·README) → 본 검증 기록·`docs/screenshots/` 커밋(제출 시 HEAD).
+- **Pages 배포**: `92278792-586f-4be5-b1d6-07fc5740f1b3` (production, 2026-12-30 08:43 KST, commit `bcb24d3a9cc4f70598fe5a95dfeda0e5ff5099ee`) · 라이브 https://geoscope-21z.pages.dev/ · `/opportunities/` HTTP 200. **Worker는 v15에서 변경 없음** — v14 버전 `422d0851-2656-440a-8739-45a9014ccc01` 유지(`/api/health` 200 · `/api/genrank/overview` 200 확인).
+- **E2E 라이브**: `V11_URL=https://geoscope-21z.pages.dev/ npm run e2e:v11` → **229/229** 통과 (로컬 225/225 + 라이브 전용 4).
+- **라이브 브라우저 검증(실 API·실 HTTP, 모의 없음)**: **15/15** — ① 홈 첫 화면 live overview 실시간: 측정 주 2026-12-27 · 스냅샷 2026-12-20 대비 +7일 · 질문 2,939/2,939 완료 · 방법론 v7.3 ② 빈자리 레이더 상위 6 + 카테고리 8, #1 중고거래 앱 11자리 ③ 탈환 브리프 복사(클립보드) ④ 2007년 인용 실시간 검진 → **탈환 판정 "탈환 당할 위험" · 경쟁 빈자리 1곳(fitness-gyms-best-female-only)** ⑤ URL 빈 입력 empty state ⑥ 질문 찾기 0건 empty state + 추천 3 ⑦ `/opportunities/` 166 순위 + 42 카테고리 + 166 브리프, 넘침 0 ⑧ 필터 쉬움 80 · 금융+쉬움 12 · 0건 empty state + 초기화 ⑨ 질문 `food-beer-best-wheat-beer` RESCUE RADAR(빈자리 3·쉬움·수명 곡선 5구간·근거 3) ⑩ 실시간 질문 검진: API v2 응답 6개 · 인용 21건(고유 17) · 측정 주 2026-12-27 → 실제 HTTP 검진 → 판정 ⑪ 행마다 GenRank 원문 링크 + 측정 주 2026-12-27 ⑫ 모바일 390×844: 넘침 0px · 입력창 bottom 763 < 844 · 44px 미만 터치 타깃 0개 · 레이더 6행 ⑬ 모바일 `/opportunities/`: 넘침 0 · 166행 + 42 카테고리 · 44px 미만 0.
+- **커밋된 스크린샷(`docs/screenshots/`, 라이브 390×844·1440×900, `scripts/v15_shots.mjs`)**: `v15-desktop-home.png` · `v15-desktop-radar.png` · `v15-desktop-opportunities.png` · `v15-mobile-home.png` · `v15-mobile-radar.png` · `v15-mobile-opportunities.png` · `v15-mobile-question.png` + `v15-shots.json`(측정값: overflow 0 · inputBottom 763 · touchTargetsUnder44 0).
+- **검증 산출물**: `raw/submission/v15-shots/` — `v15-live-verify-report-*.json`, 라이브 스크린샷, `v15-live-brief-*.txt`, `e2e-v11-live-report.json`, GenRank 재제출 확인 스크린샷.
 
 ---
 
@@ -496,6 +501,8 @@ scripts/make_og.mjs           OG PNG 44장 생성(1회성, Playwright) — 기�
 scripts/make_og_questions.mjs 질문 166장별 OG PNG q-<slug>.png 생성 (1회성, Playwright)
 scripts/build_v15_radar.mjs   실측 → public/data/audit/opportunities.json + radar-domains.json (결정적)
 scripts/test_v15_radar.mjs    빈자리 레이더·탈환 브리프·탈환 판정 단위 테스트 (58)
+scripts/v15_shots.mjs         라이브에서 docs/screenshots/v15-*.png 촬영 (390×844 · 1440×900)
+docs/screenshots/             v15 반응형 근거 스크린샷 + v15-shots.json (측정값)
 scripts/build_v11_aggregates.mjs  citation-audit.json → audit/distribution.json (연도 분포·실측 샘플, 결정적)
 scripts/test_url_check.mjs    SSRF·검사기·네이버·excluded·Worker·DO rate limit 단위 테스트
 scripts/test_safe_decode.mjs  safeDecodeUrl 파괴 검사 + 실측 숫자·버킷·dateEvidence 회귀

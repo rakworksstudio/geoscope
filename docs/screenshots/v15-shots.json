@@ -1,0 +1,68 @@
+{
+  "site": "https://geoscope-21z.pages.dev",
+  "capturedAt": "2026-12-29T23:50:09.458Z",
+  "shots": [
+    {
+      "name": "desktop-home",
+      "overflow": 0,
+      "liveState": "ok",
+      "liveWeek": "2026-12-27"
+    },
+    {
+      "file": "docs/screenshots/v15-desktop-home.png",
+      "bytes": 184457
+    },
+    {
+      "file": "docs/screenshots/v15-desktop-radar.png",
+      "bytes": 186611
+    },
+    {
+      "name": "desktop-opportunities",
+      "overflow": 0,
+      "rows": 166
+    },
+    {
+      "file": "docs/screenshots/v15-desktop-opportunities.png",
+      "bytes": 166756
+    },
+    {
+      "name": "mobile-home",
+      "overflow": 0,
+      "inputTop": 711,
+      "inputBottom": 763,
+      "buttonBottom": 821,
+      "viewportH": 844,
+      "touchTargetsUnder44": 0
+    },
+    {
+      "file": "docs/screenshots/v15-mobile-home.png",
+      "bytes": 177235
+    },
+    {
+      "file": "docs/screenshots/v15-mobile-radar.png",
+      "bytes": 207079
+    },
+    {
+      "name": "mobile-opportunities",
+      "overflow": 0,
+      "rows": 166
+    },
+    {
+      "file": "docs/screenshots/v15-mobile-opportunities.png",
+      "bytes": 189513
+    },
+    {
+      "name": "mobile-question",
+      "slug": "food-beer-best-wheat-beer",
+      "gap": "3",
+      "difficulty": "easy",
+      "overflow": 0,
+      "segments": 5,
+      "evidence": 3
+    },
+    {
+      "file": "docs/screenshots/v15-mobile-question.png",
+      "bytes": 187583
+    }
+  ]
+}
