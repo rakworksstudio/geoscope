@@ -77,6 +77,16 @@ v13 예선 심사(50.3/80)의 감점을 정조준한 개선: **사용자와 문�
 - `npm run e2e:v11` 로컬 **157/157**: 도구 우선 첫 화면(데스크톱·모바일), 렌더 GenRank 링크, 질문 찾기, 조치 요약 복사, 내 검진 목록 저장→변화→배지→CSV/MD 다운로드→전체 재검진→삭제, 질문 실시간 검진(API v2 → HTTP → 판정, 429 스냅샷 폴백, API 실패 폴백).
 - `npm run validate` **17묶음**: 번들 v14 문구, 홈 JSON-LD, 렌더 GenRank 링크 수, 모든 쪽 JSON-LD, 시크릿 스캔 0.
 
+### 7) v14 배포·라이브 검증 (2026-12-29 09:31~09:34 KST)
+
+- Worker 배포 버전 `422d0851-2656-440a-8739-45a9014ccc01`. `/api/genrank/question?slug=accommodations-best-general` → 측정 주 2026-12-27 · 응답 6 · 인용 25 · 고유 URL 24 · `citations` 24개. 이전에 1101 예외를 내던 `financial-loans-transactional-general-2` → 200 · 인용 24개. `/api/genrank/anything`·`/?path=/categories` 404, `/api/health` 200, 응답에 키 0.
+- 라이브 E2E (`V11_URL=https://geoscope-21z.pages.dev/ node scripts/e2e_v11.mjs`) **161/161 통과** · 로컬 E2E 157/157.
+- 라이브 브라우저 검증 11/11 (스크린샷·리포트 `raw/submission/v14-shots/`):
+  - 첫 화면(1440×900) 입력창이 첫 화면 안 · 375×812 입력창 첫 화면 안 + 가로 넘침 0 · 렌더 GenRank 링크 38개 · 라이브 스트립 `API v2 연결됨`.
+  - newswire.co.kr(2007년 글) 실시간 검진 → 만료 스탬프 · 다음 할 일 3단계 · 조치 요약 복사 · 내 검진 목록 저장 → 다시 검진(2회 검진) → CSV/Markdown 실제 다운로드.
+  - `/q/accommodations-best-general/`: API v2 응답 6 · 인용 25(고유 24) → 자동 실시간 HTTP 검진 20/24 · v12 스냅샷 1 · 대기 3 · 판정 “정상 16 · 최신 8 · 주의 1 · 오래됨 1 · 날짜 미상 6 · 차단·확인 못함 5”.
+- Pages 자동 배포 후 홈 HTML에 v14 문구(`내 질문 찾기`, `data-genrank-cards`, JSON-LD) 확인.
+
 ---
 
 ## v13 — GenRank.com API v2 라이브 연결 + 내 검진 목록 (2026-12-29)
