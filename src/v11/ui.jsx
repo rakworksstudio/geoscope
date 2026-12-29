@@ -392,8 +392,8 @@ export function UrlChecker({ initialUrl = '', samples = null, questions = [] }) 
             <span className="h2-line">지금 살아 있고 최신인가</span>
           </h2>
           <p className="checker-lede">
-            마케터·에디터·PR 담당자가 AI 답변·보도자료에 내 사이트가 오래된 채 인용됐거나 죽은 링크가 됐는지, URL 하나로 3초 안에 확인합니다. 지금 상태와 마지막
-            표기일을 실제 HTTP로 읽습니다.
+            <b>이런 순간:</b> AI 챗봇이 우리 블로그 글을 추천 근거로 댔는데 그 글이 3년 전 글일 때. 마케터·에디터·PR 담당자가 내 사이트·문서가 AI 답변·보도자료에 오래된 채 인용됐거나 죽은 링크가 됐는지 URL 하나로 3초 안에 확인합니다. 결과는
+            <b> 조치 요약</b>으로 복사하고, <b>내 검진 목록</b>에 저장해 두면 다시 검진할 때 달라진 점만 표시합니다.
           </p>
           <p className="checker-note">
             http·https 공개 URL만 검사합니다. 내부·사설 IP와 표준 포트 외 주소는 차단하며, 5초 안에 응답이 없으면 ‘응답 없음’으로 기록합니다.

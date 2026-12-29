@@ -3133,8 +3133,9 @@ html.font-loading .gr-links-top {
   margin-top: 24px;
   padding: 44px 0 52px;
 }
-html.font-loading .checker-top .checker-intro h2 {
-  visibility: visible;
+html.font-loading .checker-top .checker-intro h2,
+html.font-loading .checker-top .checker-lede {
+  visibility: hidden;
 }
 
 /* result → next action block */
@@ -3571,5 +3572,17 @@ html.font-loading .checker-top .checker-intro h2 {
     margin: 8px 0 8px;
     padding: 8px 10px;
     font-size: 12px;
+  }
+}
+
+/* v14 first-screen copy emphasis */
+.checker-top .checker-lede b {
+  color: var(--paper);
+  font-weight: 700;
+}
+@media (max-width: 700px) {
+  .checker-top .checker-lede {
+    font-size: 13.5px;
+    line-height: 1.5;
   }
 }
