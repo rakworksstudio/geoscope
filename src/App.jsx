@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { parseRoute, usePathRoute } from './v11/router.jsx';
-import { loadAuditCategories, loadAuditSummary, loadCategoryDetail, loadDistribution, loadMeta, loadQuestionIndex, loadQuestionPage } from './v11/api.js';
-import { CategoryPage, HomePage, NotFoundPage, QuestionPage } from './v11/pages.jsx';
+import { loadAuditCategories, loadAuditSummary, loadCategoryDetail, loadDistribution, loadMeta, loadOpportunities, loadQuestionIndex, loadQuestionPage } from './v11/api.js';
+import { CategoryPage, HomePage, NotFoundPage, OpportunitiesPage, QuestionPage } from './v11/pages.jsx';
+import { slimRadar } from './v11/radar.js';
 import { SiteFooter, SiteHeader } from './v11/ui.jsx';
 
 function LoadingState({ label }) {
@@ -81,10 +82,15 @@ export default function App() {
     async function run() {
       try {
         if (route.name === 'home') {
-          const [summary, cats, m, distribution, qIndex] = await Promise.all([loadAuditSummary(), loadAuditCategories(), loadMeta(), loadDistribution(), loadQuestionIndex()]);
+          const [summary, cats, m, distribution, qIndex, opp] = await Promise.all([loadAuditSummary(), loadAuditCategories(), loadMeta(), loadDistribution(), loadQuestionIndex(), loadOpportunities()]);
           if (!alive) return;
           setMeta(m);
-          setState({ status: 'ready', route, data: { summary, categories: cats.categories || [], distribution, questions: qIndex.questions || [] }, fromInitial: false });
+          setState({ status: 'ready', route, data: { summary, categories: cats.categories || [], distribution, questions: qIndex.questions || [], radar: slimRadar(opp, 6, 8) }, fromInitial: false });
+        } else if (route.name === 'opportunities') {
+          const [opp, m] = await Promise.all([loadOpportunities(), loadMeta()]);
+          if (!alive) return;
+          setMeta(m);
+          setState({ status: 'ready', route, data: { opportunities: opp }, fromInitial: false });
         } else if (route.name === 'category') {
           const [detail, m] = await Promise.all([loadCategoryDetail(route.key), loadMeta()]);
           if (!alive) return;
@@ -115,6 +121,7 @@ export default function App() {
   const metaForCat = data.detail ? (meta?.curated || []).find((c) => c.key === data.detail.key) : null;
   // Read ?url= only after hydration so the first client render matches the prerendered HTML.
   const initialUrl = hydrated && route.name === 'home' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('url') || '' : '';
+  const initialQuery = hydrated && route.name === 'opportunities' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') || '' : '';
   const footerSummary = data.summary || data.detail || null;
 
   let content;
@@ -123,7 +130,9 @@ export default function App() {
   } else if (state.status === 'error') {
     content = <ErrorState error={state.error} />;
   } else if (route.name === 'home') {
-    content = <HomePage meta={meta} summary={data.summary} categories={data.categories} distribution={data.distribution} initialUrl={initialUrl} questions={data.questions || []} />;
+    content = <HomePage meta={meta} summary={data.summary} categories={data.categories} distribution={data.distribution} initialUrl={initialUrl} questions={data.questions || []} radar={data.radar || null} />;
+  } else if (route.name === 'opportunities' && data.opportunities) {
+    content = <OpportunitiesPage opportunities={data.opportunities} meta={meta} initialQuery={initialQuery} />;
   } else if (route.name === 'category' && data.detail) {
     content = <CategoryPage detail={data.detail} meta={meta} categoryMeta={metaForCat} />;
   } else if (route.name === 'question' && data.question && data.detail) {

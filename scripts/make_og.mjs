@@ -99,5 +99,23 @@ for (const c of cats) {
   );
 }
 
+// v15 — 빈자리 레이더 (/opportunities/) card. Reads the measured opportunities.json only.
+const oppPath = path.join(DATA, 'audit/opportunities.json');
+if (fs.existsSync(oppPath)) {
+  const opp = readJson(oppPath);
+  const ot = opp.totals || {};
+  await shot(
+    'og-opportunities.png',
+    template({
+      left: '인용 유통기한 · 빈자리 레이더',
+      right: `측정 주 ${opp.week_start}`,
+      kicker: 'DEAD CITATION RESCUE · 인용 교체 빈자리',
+      title: `AI가 아직 인용 중인 빈자리 ${fmt(ot.gapSlots)}자리,\n내 글이 들어갈 인용 자리`,
+      sub: `질문 ${fmt(ot.questions)}개 중 ${fmt(ot.withGap)}개에 죽은 링크 · HTTP 5xx · 18개월+ 옛 글이 아직 AI 답변의 근거 — 탈환 브리프로 제목·근거·발행일 신호를 복사`,
+      stats: `죽은 링크 <b>${fmt(ot.uniqueDead)}</b> · HTTP 5xx <b>${fmt(ot.uniqueErr5xx)}</b> · 18개월+ 옛 글 <b>${fmt(ot.uniqueOld)}</b> · 실측 <b>${fmt(ot.uniqueMeasured)}</b> URL`,
+    }),
+  );
+}
+
 await browser.close();
-console.log(`Generated ${cats.length + 1} OG images in ${path.relative(ROOT, OUT)}/`);
+console.log(`Generated ${cats.length + 1 + (fs.existsSync(oppPath) ? 1 : 0)} OG images in ${path.relative(ROOT, OUT)}/`);

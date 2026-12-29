@@ -45,6 +45,8 @@ export const loadAuditSummary = () => loadCached('audit-summary', () => fetchJso
 export const loadAuditCategories = () => loadCached('audit-categories', () => fetchJson('/data/audit/categories-index.json'));
 export const loadDistribution = () => loadCached('audit-distribution', () => fetchJson('/data/audit/distribution.json'));
 export const loadQuestionIndex = () => loadCached('audit-question-index', () => fetchJson('/data/audit/questions-index.json'));
+export const loadOpportunities = () => loadCached('audit-opportunities', () => fetchJson('/data/audit/opportunities.json'));
+export const loadRadarDomains = () => loadCached('audit-radar-domains', () => fetchJson('/data/audit/radar-domains.json'));
 
 export function loadCategoryDetail(key) {
   return loadCached(`audit-category:${key}`, () => fetchJson(`/data/audit/${encodeURIComponent(key)}.json`));

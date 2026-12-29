@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from './router.jsx';
 import {
   CitationTable,
   CopyActions,
   DecodedUrl,
   DirectoryTable,
+  EmptyState,
   ExampleList,
   FigureHead,
   FilterTabs,
@@ -21,8 +22,12 @@ import {
 } from './ui.jsx';
 import { StackedBar, YearChart } from './charts.jsx';
 import { GenrankLiveBar, LiveQuestionCheck, MyChecksPanel, SaveQuestionButton } from './live.jsx';
+import { CategoryRadarTable, QuestionRadarBand, RadarHomeSection, RadarRow } from './radar.jsx';
+import { questionRadar } from './radar.js';
 import {
   GENRANK_CATEGORY_URL,
+  GENRANK_CONTEST_URL,
+  GENRANK_DOCS_URL,
   GENRANK_QUESTION_URL,
   GENRANK_SITE,
   ageLabel,
@@ -215,7 +220,7 @@ function hostOfSafe(url) {
   }
 }
 
-export function HomePage({ meta, summary, categories, distribution, initialUrl = '', questions = [] }) {
+export function HomePage({ meta, summary, categories, distribution, initialUrl = '', questions = [], radar = null }) {
   const week = meta?.latest_week_start || summary?.week_start || '—';
   const models = meta?.models || [];
   const totals = summary?.totals || {};
@@ -239,11 +244,13 @@ export function HomePage({ meta, summary, categories, distribution, initialUrl =
         </div>
       </section>
 
-      <UrlChecker initialUrl={initialUrl} samples={distribution?.samples} questions={questions} />
+      <UrlChecker initialUrl={initialUrl} samples={distribution?.samples} questions={questions} radar={radar} />
+
+      <RadarHomeSection radar={radar} />
 
       <MyChecksPanel />
 
-      <GenrankQuestionCards examples={examples} />
+      <GenrankQuestionCards examples={examples} week={week} />
 
       <section className="hero hero-report" data-home-report="1">
         <div className="wrap-wide">
@@ -283,7 +290,7 @@ export function HomePage({ meta, summary, categories, distribution, initialUrl =
 
           <div className="hero-lower">
             <YearChart distribution={distribution} checkedAt={checkedAt} />
-            <WorstCases examples={examples} />
+            <WorstCases examples={examples} week={week} />
           </div>
         </div>
       </section>
@@ -299,7 +306,7 @@ export function HomePage({ meta, summary, categories, distribution, initialUrl =
             </div>
             <p className="section-note">실제 HTTP 응답에서 확인된 발행·수정일 기준. 오래된 날짜일수록 위로 정렬했습니다.</p>
           </div>
-          <ExampleList items={examples.old} kind="old" />
+          <ExampleList items={examples.old} kind="old" week={week} />
         </section>
 
         <section className="editorial-section" data-section="dead-examples">
@@ -310,7 +317,7 @@ export function HomePage({ meta, summary, categories, distribution, initialUrl =
             </div>
             <p className="section-note">실제 요청에서 HTTP 404 또는 410을 돌려준 인용 URL입니다.</p>
           </div>
-          <ExampleList items={examples.dead} kind="dead" />
+          <ExampleList items={examples.dead} kind="dead" week={week} />
         </section>
 
         <section className="editorial-section" data-section="blocked-examples">
@@ -321,7 +328,7 @@ export function HomePage({ meta, summary, categories, distribution, initialUrl =
             </div>
             <p className="section-note">봇 차단·로그인 벽으로 응답을 읽지 못한 대표 URL입니다. ‘사라졌다’가 아니라 ‘확인하지 못했다’로 표시합니다.</p>
           </div>
-          <ExampleList items={examples.blocked} kind="blocked" />
+          <ExampleList items={examples.blocked} kind="blocked" week={week} />
         </section>
 
         <section className="editorial-section" data-section="categories">
@@ -434,7 +441,17 @@ export function CategoryPage({ detail, meta, categoryMeta }) {
             현재 표시: <b>{fmtNum(rows.length)}</b> / {fmtNum(allRows.length)}개 URL · 검토 필요 {fmtNum(attention)}개 · 정렬{' '}
             {sort === 'risk' ? '위험순' : sort === 'oldest' ? '오래된 날짜순' : '도메인 가나다순'}
           </p>
-          <CitationTable rows={rows} showQuestions showModels panelId="category-citations-panel" labelledBy={`filter-tab-${filter}`} />
+          <CitationTable
+            rows={rows}
+            showQuestions
+            showModels
+            panelId="category-citations-panel"
+            labelledBy={`filter-tab-${filter}`}
+            onReset={() => setFilter('all')}
+            sourceWeek={week}
+            emptyTitle={`${detail.name_ko}에는 ‘${FILTER_NAMES[filter] || filter}’ 인용이 0건입니다`}
+            emptyReason={`이 카테고리의 인용 URL ${fmtNum(allRows.length)}개 중 이 필터에 해당하는 주소가 없습니다. 필터를 ‘전체’로 넓히거나 빈자리 레이더에서 교체할 자리를 보세요.`}
+          />
         </section>
 
         <section className="editorial-section" data-section="category-questions">
@@ -445,7 +462,7 @@ export function CategoryPage({ detail, meta, categoryMeta }) {
             </div>
             <p className="section-note">질문을 누르면 AI 6곳별 인용 출처와 원문 응답 발췌를 함께 볼 수 있습니다.</p>
           </div>
-          <QuestionTable questions={detail.questions} records={detail.records} />
+          <QuestionTable questions={detail.questions} records={detail.records} week={week} />
         </section>
 
         <div className="page-method">
@@ -491,6 +508,8 @@ export function QuestionPage({ question, detail, categoryMeta, meta }) {
   const week = question.week_start || detail.week_start || meta?.latest_week_start;
   const otherQuestions = (detail.questions || []).filter((q) => q.slug !== question.slug);
   const attention = allRows.filter((r) => needsAttention(r.record)).length;
+  // v15: aiming band computed from the same measured snapshot (deterministic for SSR + hydration).
+  const radar = useMemo(() => questionRadar(detailQuestion, detail), [detailQuestion, detail]);
 
   return (
     <main id="main" className="question-page">
@@ -535,6 +554,8 @@ export function QuestionPage({ question, detail, categoryMeta, meta }) {
         <GenrankLiveBar kind="question" slug={question.slug} snapshotWeek={week} />
       </div>
 
+      <QuestionRadarBand radar={radar} />
+
       <LiveQuestionCheck
         slug={question.slug}
         snapshotRecords={detail.records || {}}
@@ -573,7 +594,18 @@ export function QuestionPage({ question, detail, categoryMeta, meta }) {
           <p className="result-count" data-result-count="1">
             현재 표시: <b>{fmtNum(rows.length)}</b> / {fmtNum(allRows.length)}개 URL · 검토 필요 {fmtNum(attention)}개
           </p>
-          <CitationTable rows={rows} showQuestions={false} showModels panelId="question-citations-panel" labelledBy={`filter-tab-${filter}`} />
+          <CitationTable
+            rows={rows}
+            showQuestions={false}
+            showModels
+            panelId="question-citations-panel"
+            labelledBy={`filter-tab-${filter}`}
+            onReset={() => setFilter('all')}
+            sourceWeek={week}
+            genrankHref={GENRANK_QUESTION_URL(question.slug)}
+            emptyTitle={`이 질문에는 ‘${FILTER_NAMES[filter] || filter}’ 인용이 0건입니다`}
+            emptyReason={`이 질문의 인용 URL ${fmtNum(allRows.length)}개 중 이 필터에 해당하는 주소가 없습니다. 필터를 ‘전체’로 넓히거나 빈자리 레이더에서 교체할 자리를 보세요.`}
+          />
         </section>
 
         <section className="editorial-section" data-section="question-models">
@@ -594,6 +626,12 @@ export function QuestionPage({ question, detail, categoryMeta, meta }) {
                 <article className="model-section" key={resp.model_id} data-model-id={resp.model_id}>
                   <header className="model-head">
                     <h3>{mName}</h3>
+                    <p className="model-src" data-row-src="1">
+                      측정 주 {week} ·{' '}
+                      <a href={GENRANK_QUESTION_URL(question.slug)} target="_blank" rel="noopener noreferrer">
+                        GenRank.com 질문 원문 ↗
+                      </a>
+                    </p>
                     <dl className="model-stats">
                       <div>
                         <dt>인용</dt>
@@ -669,7 +707,7 @@ export function QuestionPage({ question, detail, categoryMeta, meta }) {
                 <h2>같은 카테고리의 다른 질문</h2>
               </div>
             </div>
-            <QuestionTable questions={otherQuestions} records={detail.records} />
+            <QuestionTable questions={otherQuestions} records={detail.records} week={week} />
           </section>
         )}
 
@@ -687,13 +725,326 @@ export function NotFoundPage({ path }) {
       <p className="eyebrow eyebrow-accent">404 · 찾을 수 없습니다</p>
       <h1 className="page-title">이 주소의 검진표가 없습니다</h1>
       <p className="page-dek">
-        요청한 경로 <span className="mono">{path || '/'}</span>는 이번 실측 스냅샷(42개 카테고리·166개 질문)에 없습니다.
+        요청한 경로 <span className="mono">{path || '/'}</span>는 이번 실측 스냅샷(42개 카테고리·166개 질문·빈자리 레이더)에 없습니다.
       </p>
       <p>
         <Link href="/" className="btn btn-solid">
           인용 유통기한 홈으로
         </Link>
       </p>
+    </main>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// v15 — /opportunities/ 「빈자리 레이더」: full rescue ranking, filter/search,
+// category ranking, formula + source. Clear empty state when a filter has 0 rows.
+// ---------------------------------------------------------------------------
+
+const FILTER_NAMES = {
+  all: '전체',
+  risk: '낡거나 위험',
+  fresh: '최신',
+  caution: '주의',
+  old: '오래됨',
+  dead: '죽은 링크',
+  down: '차단·확인 못함',
+  unknown: '날짜 미상',
+};
+
+const RADAR_DIFFS = [
+  ['all', '전체'],
+  ['easy', '쉬움'],
+  ['medium', '보통'],
+  ['hard', '어려움'],
+  ['none', '빈자리 없음'],
+];
+
+export function OpportunitiesPage({ opportunities, meta, initialQuery = '' }) {
+  const opp = opportunities;
+  const week = opp?.week_start || meta?.latest_week_start || '—';
+  const [q, setQ] = useState('');
+  const [group, setGroup] = useState('all');
+  const [diff, setDiff] = useState('all');
+
+  // ?q= is read after hydration (App) so the first client render matches the prerendered HTML.
+  useEffect(() => {
+    if (initialQuery) setQ(initialQuery);
+  }, [initialQuery]);
+
+  const groups = useMemo(() => [...new Set((opp?.questions || []).map((x) => x.group).filter(Boolean))], [opp]);
+  const needle = q.trim().toLowerCase();
+  const filtered = useMemo(() => {
+    const list = opp?.questions || [];
+    return list.filter((r) => {
+      if (group !== 'all' && r.group !== group) return false;
+      if (diff !== 'all' && (r.difficulty?.key || 'none') !== diff) return false;
+      if (!needle) return true;
+      const hay = `${r.text} ${r.categoryName} ${r.group} ${r.slug} ${(r.topDomains || []).map((d) => d.domain).join(' ')} ${(r.gapItems || []).map((g) => g.domain).join(' ')} ${(r.freshExamples || []).map((f) => f.domain).join(' ')}`.toLowerCase();
+      return hay.includes(needle);
+    });
+  }, [opp, group, diff, needle]);
+  if (!opp) return null;
+
+  const hasFilter = !!needle || group !== 'all' || diff !== 'all';
+  const resetFilters = () => {
+    setQ('');
+    setGroup('all');
+    setDiff('all');
+  };
+  const t = opp.totals || {};
+  const top = (opp.questions || []).slice(0, 3);
+  const filteredGap = filtered.reduce((a, r) => a + r.gap, 0);
+
+  const ledger = [
+    { key: 'withGap', label: '빈자리 있는 질문', value: `${fmtNum(t.withGap)} / ${fmtNum(t.questions)}` , note: `빈자리 없음 ${fmtNum(t.noGap)}개 질문` },
+    { key: 'gapSlots', label: '빈자리 합계 (질문별 인용)', value: fmtNum(t.gapSlots), note: `실측 인용 ${fmtNum(t.measuredSlots)}건 기준 · ${t.gapPctText}` },
+    { key: 'dead', label: '죽은 링크 (HTTP 404·410)', value: fmtNum(t.uniqueDead), note: `질문별 ${fmtNum(t.deadSlots)}자리 · 고유 URL` },
+    { key: 'err5xx', label: 'HTTP 5xx 오류', value: fmtNum(t.uniqueErr5xx), note: `질문별 ${fmtNum(t.err5xxSlots)}자리 · 고유 URL` },
+    { key: 'old', label: '18개월+ 옛 글', value: fmtNum(t.uniqueOld), note: `질문별 ${fmtNum(t.oldSlots)}자리 · 고유 URL` },
+    { key: 'diff', label: '탈환 난이도', value: `쉬움 ${fmtNum(t.easy)} · 보통 ${fmtNum(t.medium)}`, note: `어려움 ${fmtNum(t.hard)} · 빈자리 없음 ${fmtNum(t.noGap)}개 질문` },
+  ];
+
+  return (
+    <main id="main" className="opportunities-page">
+      <div className="wrap-wide page-head opp-head" data-page="opportunities" data-radar-total={t.gapSlots}>
+        <nav className="breadcrumb" aria-label="위치">
+          <Link href="/">인용 유통기한</Link>
+          <span className="crumb-sep">/</span>
+          <span className="crumb-here">빈자리 레이더</span>
+        </nav>
+        <div className="page-head-grid">
+          <div>
+            <p className="eyebrow eyebrow-accent">DEAD CITATION RESCUE · 빈자리 레이더 · 측정 주 {week}</p>
+            <h1 className="page-title">빈자리 레이더 — AI가 아직 인용 중인 빈자리, 내 글이 들어갈 자리</h1>
+            <p className="page-dek">
+              GenRank.com API v2 질문 {fmtNum(t.questions)}개·실측 {fmtNum(t.uniqueMeasured)}개 인용 URL을 실제 HTTP로 검진한 결과, 질문 {fmtNum(t.questions)}개 중 <b>{fmtNum(t.withGap)}개</b>에 AI가 아직
+              죽은 링크·HTTP 5xx·18개월 넘은 옛 글을 근거로 대는 <b>빈자리 {fmtNum(t.gapSlots)}자리</b>(질문별 인용 합계)가 있습니다. 빈자리가 많은 질문부터 순위를 보고, <b>탈환 브리프 복사</b>로 어떤
+              제목·핵심 근거·발행일 신호를 써야 AI가 인용을 갈아탈지 받으세요.
+            </p>
+          </div>
+          <aside className="page-facts">
+            <p className="fact-line">
+              <span>측정 주</span>
+              <b className="mono">{week}</b>
+            </p>
+            <p className="fact-line">
+              <span>실측</span>
+              <b className="mono">{fmtDateTime(opp.checkedAt)} KST</b>
+            </p>
+            <p className="fact-line">
+              <span>빈자리 (질문별)</span>
+              <b>
+                {fmtNum(t.gapSlots)}자리 · 질문 {fmtNum(t.withGap)}개
+              </b>
+            </p>
+            <p className="fact-line">
+              <span>죽은 링크 · HTTP 5xx</span>
+              <b>
+                {fmtNum(t.uniqueDead)} · {fmtNum(t.uniqueErr5xx)} (고유 URL)
+              </b>
+            </p>
+            <p className="fact-line">
+              <span>18개월+ 옛 글</span>
+              <b>{fmtNum(t.uniqueOld)} (고유 URL)</b>
+            </p>
+            <p className="head-links">
+              <a href={GENRANK_SITE} target="_blank" rel="noopener noreferrer">
+                GenRank.com 질문 원문 목록 ↗
+              </a>
+            </p>
+          </aside>
+        </div>
+      </div>
+
+      <div className="wrap-wide page-live">
+        <GenrankLiveBar kind="overview" snapshotWeek={week} />
+      </div>
+
+      <div className="wrap-wide">
+        <section className="radar-totals" data-radar-totals="1" aria-label="빈자리 합계">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">THE GAP LEDGER</p>
+              <h2>이번 실측의 빈자리 숫자</h2>
+            </div>
+            <p className="section-note">
+              측정 주 <span className="mono">{week}</span> · 실측 <span className="mono">{fmtDateTime(opp.checkedAt)}</span> KST · 지어낸 값 없이 확인된 HTTP 응답만 셉니다.
+            </p>
+          </div>
+          <dl className="radar-total-list">
+            {ledger.map((it) => (
+              <div key={it.key} className="radar-total-item" data-gap-cell={it.key}>
+                <dt>{it.label}</dt>
+                <dd className="radar-total-value">{it.value}</dd>
+                <dd className="radar-total-note">{it.note}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="radar-total-foot">
+            빈자리 = 확인된 <b>죽은 링크(HTTP 404·410)</b> + <b>HTTP 5xx 오류</b> + <b>18개월 넘은 옛 글</b>(정상 응답이지만 만료). 차단(403·429)·봇 확인 대기(202)·무응답·검사 불가는 확인하지 못한 것이라
+            빈자리로 세지 않습니다. ‘질문별 인용 합계’는 같은 URL이 여러 질문에 인용되면 질문마다 센 값이고, ‘고유 URL’은 실측 요약(실측 {fmtNum(t.uniqueMeasured)}개)과 같은 기준입니다.
+          </p>
+          <p className="radar-total-src" data-row-src="1">
+            출처: GenRank.com API v2 · 측정 주 <span className="mono">{week}</span> ·{' '}
+            <a href={GENRANK_DOCS_URL} target="_blank" rel="noopener noreferrer">
+              API v2 문서 ↗
+            </a>{' '}
+            ·{' '}
+            <a href={GENRANK_SITE} target="_blank" rel="noopener noreferrer">
+              GenRank.com ↗
+            </a>
+          </p>
+        </section>
+
+        <section className="editorial-section radar-board" data-section="radar-board" aria-labelledby="radar-board-title">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">RESCUE RANKING · {fmtNum(opp.questions.length)} QUESTIONS</p>
+              <h2 id="radar-board-title">인용 교체 빈자리 순위</h2>
+            </div>
+            <p className="section-note">죽은 링크·HTTP 5xx·18개월+ 옛 글이 몰린 질문부터 정렬했습니다. 각 행 옆의 ‘탈환 브리프 복사’는 제목·핵심 근거·발행일 신호를 클립보드로 복사합니다.</p>
+          </div>
+          <form className="radar-controls" data-radar-controls="1" onSubmit={(e) => e.preventDefault()} aria-label="빈자리 순위 필터">
+            <div className="radar-search-field">
+              <label htmlFor="radar-search-input" className="sr-only">
+                질문·도메인 검색
+              </label>
+              <input
+                id="radar-search-input"
+                type="search"
+                data-radar-search="1"
+                placeholder="질문·카테고리·도메인 검색 (예: 유산균, 호텔, blog.naver.com)"
+                autoComplete="off"
+                spellCheck="false"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+              {q ? (
+                <button type="button" className="btn btn-line btn-small" data-radar-search-clear="1" onClick={() => setQ('')}>
+                  지우기
+                </button>
+              ) : null}
+            </div>
+            <div className="filter-tabs radar-diff-tabs" role="group" aria-label="탈환 난이도">
+              {RADAR_DIFFS.map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`filter-tab ${diff === k ? 'is-active' : ''}`}
+                  aria-pressed={diff === k}
+                  data-radar-diff={k}
+                  onClick={() => setDiff(k)}
+                >
+                  {label}{' '}
+                  <span className="tab-count">
+                    {k === 'all' ? fmtNum(opp.questions.length) : fmtNum((opp.questions || []).filter((r) => (r.difficulty?.key || 'none') === k).length)}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <label className="sort-select">
+              <span className="sort-label">분야</span>
+              <select data-radar-group="1" value={group} onChange={(e) => setGroup(e.target.value)} aria-label="분야 필터">
+                <option value="all">전체 분야</option>
+                {groups.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </form>
+          <p className="result-count" data-radar-count="1">
+            표시 <b>{fmtNum(filtered.length)}</b> / {fmtNum(opp.questions.length)}개 질문 · 빈자리 합계 <b>{fmtNum(filteredGap)}</b>자리{hasFilter ? ' · 필터 적용 중' : ''}
+          </p>
+          {filtered.length > 0 ? (
+            <ol className="radar-list radar-list-full" data-radar-list="1" aria-label="빈자리 순위">
+              {filtered.map((r) => (
+                <RadarRow key={r.slug} radar={r} />
+              ))}
+            </ol>
+          ) : (
+            <EmptyState
+              kind="radar-filter"
+              data-radar-empty="1"
+              title="조건에 맞는 빈자리 질문이 없습니다"
+              reason={`질문 ${fmtNum(opp.questions.length)}개 중 검색어${needle ? ` “${q.trim()}”` : ''}${diff !== 'all' ? ` · 난이도 ${RADAR_DIFFS.find(([k]) => k === diff)?.[1] || diff}` : ''}${group !== 'all' ? ` · 분야 ${group}` : ''}에 맞는 질문이 0개입니다. 필터를 넓히거나 아래 빈자리 상위 질문으로 이동하세요.`}
+            >
+              <button type="button" className="btn btn-solid btn-small" data-radar-reset="1" onClick={resetFilters}>
+                필터 초기화 — 전체 {fmtNum(opp.questions.length)}개 보기
+              </button>
+              {top.map((r) => (
+                <Link key={r.slug} href={`/q/${r.slug}/`} className="empty-chip" data-empty-recommend={r.slug}>
+                  {displayText(r.text)}
+                </Link>
+              ))}
+            </EmptyState>
+          )}
+        </section>
+
+        <section className="editorial-section" data-section="radar-categories">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">CATEGORY RESCUE RANKING · 42 CATEGORIES</p>
+              <h2>카테고리별 빈자리 순위</h2>
+            </div>
+            <p className="section-note">42개 카테고리를 빈자리 수(죽은 링크·HTTP 5xx·18개월+ 옛 글) 순으로 정렬했습니다. 카테고리 이름을 누르면 전체 인용 검진표가 열립니다.</p>
+          </div>
+          <CategoryRadarTable categoryRank={opp.categoryRank} />
+        </section>
+
+        <div className="home-method radar-method">
+          <aside className="method-aside" data-radar-method="1">
+            <div className="method-block">
+              <p className="eyebrow">FORMULA</p>
+              <h2>빈자리와 탈환 난이도 산식</h2>
+              <ol className="method-list">
+                <li>
+                  <b>빈자리 = 확인된 것만.</b> 죽은 링크(실제 HTTP 404·410) + HTTP 5xx 오류 + 18개월 넘은 옛 글(정상 응답이지만 발행·수정일이 18개월 초과). 차단(403·429)·봇 확인 대기(202)·무응답·검사
+                  불가는 ‘확인하지 못함’이라 빈자리로 세지 않습니다.
+                </li>
+                <li>
+                  <b>탈환 난이도.</b> 쉬움 = 빈자리 3자리 이상 또는 인용의 25% 이상 · 보통 = 빈자리 2자리 이상 또는 10% 이상, 또는 죽은 링크·HTTP 5xx 있음 · 어려움 = 빈자리 1자리(18개월+ 옛
+                  글)뿐이고 10% 미만 · 빈자리 없음 = 0.
+                </li>
+                <li>
+                  <b>인용 수명 곡선.</b> 정상 응답 인용을 나이로 0–6개월(최신) · 6–12개월 · 12–18개월 · 18개월+(만료) · 날짜 미상으로 나눕니다. 12–18개월 인용은 6개월 안에 만료 구간에 들어갑니다.
+                </li>
+                <li>
+                  <b>탈환 브리프.</b> 질문 문장·빈자리 근거 URL(인용 AI·HTTP·날짜 포함)·경쟁 도메인·이미 채택된 최신 인용을 그대로 넣고, 제목·핵심 근거·발행일 신호(JSON-LD datePublished·dateModified,
+                  meta article:published_time·article:modified_time, URL 경로 날짜)를 붙입니다.
+                </li>
+              </ol>
+            </div>
+          </aside>
+          <aside className="method-aside">
+            <div className="method-block">
+              <p className="eyebrow">SOURCE · WEEK</p>
+              <h2>출처와 측정 주</h2>
+              <p>
+                질문·AI 6곳 응답·인용 URL은 GenRank.com API v2 주간 스냅샷(측정 주 <span className="mono">{week}</span>) 원문이고, 생존 상태·발행일·빈자리 판정은 GeoScope가 실제 HTTP GET으로 측정한
+                값입니다. GenRank.com의 공식 의견이 아닙니다.
+              </p>
+              <p className="method-links">
+                <a href={GENRANK_DOCS_URL} target="_blank" rel="noopener noreferrer">
+                  GenRank.com API v2 문서 ↗
+                </a>
+                <br />
+                <a href={GENRANK_SITE} target="_blank" rel="noopener noreferrer">
+                  GenRank.com 한국어 사이트 ↗
+                </a>
+                <br />
+                <a href={GENRANK_CONTEST_URL} target="_blank" rel="noopener noreferrer">
+                  GenRank.com 개발·영상 공모전 2027 ↗
+                </a>
+              </p>
+              <p>측정 주가 새로 나오면 질문 페이지의 라이브 검진(GenRank.com API v2 → 실제 HTTP → 유통기한)에서 최신 주 인용을 바로 확인할 수 있습니다.</p>
+            </div>
+          </aside>
+        </div>
+        <GenrankSourceLinks className="gr-links-bottom" />
+      </div>
     </main>
   );
 }

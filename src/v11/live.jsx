@@ -75,24 +75,51 @@ export function GenrankLiveBar({ kind = 'overview', slug = '', snapshotWeek = ''
   const state = useGenrankLive(kind, slug);
   const d = state.data || null;
   const weekDiffers = state.phase === 'ok' && d && snapshotWeek && d.week_start && d.week_start !== snapshotWeek;
+  const deltaDays = weekDiffers && !Number.isNaN(Date.parse(d.week_start) - Date.parse(snapshotWeek)) ? Math.round((Date.parse(d.week_start) - Date.parse(snapshotWeek)) / 86400000) : null;
 
   return (
-    <div className="live-bar" data-livebar={kind} data-live-state={state.phase} role="status" aria-live="polite">
+    <div
+      className="live-bar"
+      data-livebar={kind}
+      data-live-state={state.phase}
+      data-live-week={state.phase === 'ok' ? d?.week_start || '' : ''}
+      data-live-delta-days={deltaDays === null ? '' : String(deltaDays)}
+      role="status"
+      aria-live="polite"
+    >
       <span className="live-dot" aria-hidden="true" />
       <div className="live-text">
         {state.phase === 'loading' && <p className="live-line">GenRank.com API v2 실시간 연결을 확인하는 중입니다…</p>}
         {state.phase === 'ok' && kind === 'overview' && (
           <>
             <p className="live-line">
-              <b>GenRank.com API v2 연결됨</b> · 최신 측정 주 <span className="mono">{d.week_start || '—'}</span> ·{' '}
-              {d.status === 'completed'
-                ? `측정 완료 (질문 ${fmtNum(d.questions_completed)}/${fmtNum(d.questions_total)})`
-                : `측정 상태 ${d.status || '—'}`}
-              {d.methodology_version ? ` · 방법론 v${d.methodology_version}` : ''} · 확인 <span className="mono">{fmtDateTime(d.fetchedAt)}</span> KST
+              <b>GenRank.com API v2 연결됨</b> · 최신 측정 주{' '}
+              <span className="mono live-metric" data-live-metric="week">
+                {d.week_start || '—'}
+              </span>
+              {weekDiffers && deltaDays !== null ? (
+                <span className="live-delta" data-live-metric="delta" data-live-delta={String(deltaDays)}>
+                  {' '}
+                  (스냅샷 <span className="mono">{snapshotWeek}</span> 대비 {deltaDays >= 0 ? '+' : ''}
+                  {deltaDays}일)
+                </span>
+              ) : null}{' '}
+              ·{' '}
+              {d.status === 'completed' ? (
+                <span data-live-metric="completed">
+                  측정 완료 (질문 <b>{fmtNum(d.questions_completed)}</b>/{fmtNum(d.questions_total)})
+                </span>
+              ) : (
+                <span data-live-metric="completed">측정 상태 {d.status || '—'}</span>
+              )}
+              {d.methodology_version ? (
+                <span data-live-metric="methodology"> · 방법론 v{d.methodology_version}</span>
+              ) : null} · 확인{' '}
+              <span className="mono">{fmtDateTime(d.fetchedAt)}</span> KST
             </p>
             {weekDiffers && (
               <p className="live-note">
-                새 측정 주 <span className="mono">{d.week_start}</span> 공개 — 이 페이지의 실측표는 측정 주 <span className="mono">{snapshotWeek}</span> 스냅샷 기준입니다.
+                새 측정 주 <span className="mono">{d.week_start}</span> 공개 — 이 페이지의 실측표·빈자리 순위는 측정 주 <span className="mono">{snapshotWeek}</span> 스냅샷 기준이고, 질문 페이지에서 새 주의 인용을 실시간으로 검진합니다.
               </p>
             )}
           </>
@@ -112,8 +139,8 @@ export function GenrankLiveBar({ kind = 'overview', slug = '', snapshotWeek = ''
           </>
         )}
         {state.phase === 'fallback' && (
-          <p className="live-line">
-            <b>GenRank.com API v2 연결 실패</b> — v12 실측 스냅샷{snapshotWeek ? `(측정 주 ${snapshotWeek})` : ''}으로 표시 중입니다. <span className="live-code">{state.code}</span>
+          <p className="live-line" data-live-fallback="1">
+            <b>GenRank.com API v2 연결 실패</b> — 실측 스냅샷{snapshotWeek ? `(측정 주 ${snapshotWeek})` : ''}으로 표시 중입니다. 실시간 연결은 잠시 뒤 다시 시도됩니다. <span className="live-code">{state.code}</span>
           </p>
         )}
       </div>
@@ -500,9 +527,18 @@ export function MyChecksPanel() {
           </div>
         )}
         {list.length === 0 ? (
-          <p className="empty-note" data-mychecks-empty="1">
-            아직 저장한 검진이 없습니다. 위 검진기에서 URL을 검진한 뒤 “내 검진 목록에 저장”을 누르거나, 질문 페이지에서 “이 질문 저장”을 누르면 여기에 쌓입니다.
-          </p>
+          <div className="empty-state" data-mychecks-empty="1" role="status">
+            <p className="empty-title">아직 저장한 검진이 없습니다</p>
+            <p className="empty-reason">위 검진기에서 URL을 검진한 뒤 “내 검진 목록에 저장”을 누르거나, 질문 페이지에서 “이 질문 저장”을 누르면 여기에 쌓입니다. 다시 검진하면 달라진 점만 표시합니다.</p>
+            <div className="empty-actions">
+              <a href="#check" className="btn btn-line btn-small">
+                URL 검진하러 가기
+              </a>
+              <Link href="/opportunities/" className="btn btn-line btn-small">
+                빈자리 레이더 보기
+              </Link>
+            </div>
+          </div>
         ) : (
           <ul className="mycheck-list" data-mycheck-count={list.length}>
             {list.map((item) => {
@@ -930,6 +966,12 @@ export function LiveQuestionCheck({ slug, snapshotRecords = {}, snapshotUrls = [
                   <p className="liveq-meta">
                     {row.models && row.models.length > 0 ? `인용 AI: ${row.models.join(', ')}` : ''}
                     {r ? `${row.models && row.models.length ? ' · ' : ''}${actionFor(r)}` : ''}
+                  </p>
+                  <p className="liveq-src" data-row-src="1">
+                    측정 주 <span className="mono">{d?.week_start || snapshotWeek || '—'}</span> ·{' '}
+                    <a href={GENRANK_QUESTION_URL(slug)} target="_blank" rel="noopener noreferrer">
+                      GenRank.com 질문 원문 ↗
+                    </a>
                   </p>
                 </li>
               );

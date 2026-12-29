@@ -1,23 +1,40 @@
-# 인용 유통기한 · GeoScope (v14)
+# 인용 유통기한 · GeoScope (v15)
 
 > **AI가 추천 근거로 댄 인용, 날짜를 확인한 2,586건 중 414건(16.0%)은 18개월 넘은 옛 글.**
 > **AI 추천 답변에 인용된 내 URL, 지금 살아 있고 최신인가 — 3초 검진 → 조치 요약 → 다시 검진하며 변한 것만 챙기는 인용 유통기한 추적 도구.**
+> **빈자리 레이더 (v15) — AI가 아직 인용 중인 죽은 링크 32 · HTTP 5xx 10 · 18개월+ 옛 글 414는 새 글이 뺏을 수 있는 "인용 빈자리"입니다. 빈자리 순위·탈환 난이도·인용 수명 곡선·원클릭 탈환 브리프.**
 
-GenRank.com API v2의 주간 질문·AI 6곳 추천 답변에서 **인용된 URL을 실제 HTTP로 호출**해 생존 상태와 발행·수정일, 페이지 제목을 실측하는 **인용 출처 생존·유통기한 검진 서비스**입니다. v14부터는 첫 화면이 실측 보고서가 아니라 **내 URL·내 질문을 3초 안에 검진하는 도구**이고, 결과를 본 뒤 바로 할 다음 행동(조치 요약 복사, 내 검진 목록에 저장 → 다시 검진하며 변화 비교, CSV·Markdown 내보내기)까지 한 화면에서 끝납니다.
+GenRank.com API v2의 주간 질문·AI 6곳 추천 답변에서 **인용된 URL을 실제 HTTP로 호출**해 생존 상태와 발행·수정일, 페이지 제목을 실측하는 **인용 출처 생존·유통기한 검진 서비스**입니다. v14부터 첫 화면이 실측 보고서가 아니라 **내 URL·내 질문을 3초 안에 검진하는 도구**이고, 결과를 본 뒤 바로 할 다음 행동(조치 요약 복사, 내 검진 목록에 저장 → 다시 검진하며 변화 비교, CSV·Markdown 내보내기)까지 한 화면에서 끝납니다. **v15의 「빈자리 레이더(Dead Citation Rescue)」**는 프레이밍을 뒤집습니다 — AI가 아직 근거로 대는 죽은 링크·HTTP 5xx·18개월+ 옛 글은 링크 검사 도구의 "오류"가 아니라 **내 새 글이 들어갈 수 있는 인용 자리(빈자리)**이며, 질문별 빈자리 순위·탈환 난이도·인용 수명 곡선과 **원클릭 탈환 브리프**(어떤 제목·핵심 근거·발행일 신호로 써야 AI가 인용을 갈아탈지)를 줍니다.
 
 - 라이브: **https://geoscope-21z.pages.dev/**
 - Worker: **https://geoscope-genrank-proxy.henemi-remote.workers.dev** — `/api/check-url`(URL 실측 검진) · `/api/genrank/overview` · `/api/genrank/question?slug=…`(GenRank.com API v2 라이브 요약 + 인용 URL 목록) · `/api/health`
 - 시연 영상(공개): **https://www.youtube.com/watch?v=kWQcytvVJFw** (60초, v12 화면 기준)
 - 저장소: `rakworksstudio/geoscope`
 - GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작(참가번호 0049) · GenRank.com과 별도로 운영되는 독립 서비스
+- 빈자리 레이더: **https://geoscope-21z.pages.dev/opportunities/**
+
+### 화면과 반응형 근거 (v15 · 390×844 모바일 / 1440×900 데스크톱)
+
+| 화면 | 모바일 390×844 | 데스크톱 1440×900 |
+|---|---|---|
+| 홈 — 첫 화면 실시간 지표 + URL 검진기 | ![v15 mobile home](docs/screenshots/v15-mobile-home.png) | ![v15 desktop home](docs/screenshots/v15-desktop-home.png) |
+| 빈자리 레이더 (`/opportunities/` · 홈 `#radar`) | ![v15 mobile radar](docs/screenshots/v15-mobile-radar.png) | `/opportunities/` (상위 6 + 166 + 42) |
+| 질문 검진 + 탈환 밴드·인용 수명 곡선 | ![v15 mobile question](docs/screenshots/v15-mobile-question.png) | `/q/<slug>/` |
+
+- **CSS `@media` 브레이크포인트**: `max-width: 1120px` · `980px`(데이터 표 → 스택형 행) · `960px`(헤더 내비 → 메뉴 드로어, 2열 → 1열, 카테고리 순위 3열) · `760px`(빈자리 행 2열 재배치, 터치 타깃 44px, 카테고리 순위 모바일 라인) · `700px`(첫 화면 검진기·라이브 지표 압축, URL 검진 입력창을 첫 화면 안에 유지) · `480px`(숫자·태그 축소).
+- **가로 넘침 0px**: 390×844에서 홈 · `/opportunities/` · 질문(`/q/…/`) 세 화면 모두 `document.documentElement.scrollWidth − window.innerWidth = 0`. 1440×900도 0px. (Playwright E2E 자동 검사)
+- **터치 타깃 ≥ 44px**: 390×844에서 보이는 모든 `button` · `input` · `select` · `.btn` 높이가 44px 이상 — 44px 미만 **0개**. 빈자리 행 `탈환 브리프 복사` 44px, 실전 샘플 칩 · 필터 탭 · 메뉴 토글 · 검색 입력 44px.
+- **첫 화면**: 390×844에서 URL 검진 입력창 bottom **763px < 844px** (검진 버튼 bottom 821px), 빈자리 레이더는 검진기 바로 아래. 1440×900에서 입력창이 첫 화면 안. 375×812에서도 입력창이 첫 화면 안.
+- **타이포·색**: Hahmlet 세리프 제목 + Pretendard 본문 + 모노 수치, 종이 `#F6F5F0` · 잉크 `#171714` · 먹선 `#D9D7CF`. 그라데이션 0 · 이모지 0 · 유리 상자(`backdrop-filter`) 0 · 3px 이상 색 띠 0 · WCAG AA 미달 0 · 화면에 깨진 `%XX` URL 0 (자동 검사).
+- 커밋된 스크린샷: `docs/screenshots/v15-desktop-home.png` · `v15-mobile-home.png` · `v15-mobile-radar.png` · `v15-mobile-question.png` (Part 2에서 라이브 390×844·1440×900으로 촬영). E2E 산출물: `raw/v11-shots/v15-*.png`.
 
 ## 빠른 시작 (5줄)
 
 ```bash
 npm ci                                           # 1) 설치 (Node 20+, Playwright는 E2E·OG 재생성 때만 필요)
-npm run build                                    # 2) 집계 + Vite 빌드 + 209개 정적 HTML 프리렌더(홈 1 + 카테고리 42 + 질문 166)
+npm run build                                    # 2) 집계 + 빈자리 레이더 데이터 + Vite 빌드 + 210개 정적 HTML 프리렌더(홈 1 + 빈자리 레이더 1 + 카테고리 42 + 질문 166)
 npm run preview                                  # 3) 로컬 미리보기 → http://localhost:4173
-npm run test:url && npm run test:decode && npm run test:live && npm run test:v14 && npm run validate   # 4) 테스트 (111 · 141 · 31 · 34 · 17묶음)
+npm run test:url && npm run test:decode && npm run test:live && npm run test:v14 && npm run test:v15 && npm run validate   # 4) 테스트 (111 · 141 · 31 · 34 · 58 · 22묶음)
 npx wrangler deploy -c worker/wrangler.toml      # 5) Worker 배포. 시크릿 GENRANK_API_KEY는 `npx wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml` (값은 Cloudflare Worker 시크릿에만 저장). Pages는 main 푸시로 자동배포(빌드 명령 `npm run build`, 출력 `dist`, 환경변수 불필요)
 ```
 
@@ -28,8 +45,69 @@ npx wrangler deploy -c worker/wrangler.toml      # 5) Worker 배포. 시크릿 G
 
 > **AI 도구 사용 고지** — 이 저장소의 코드·실측·문서는 AI 도구의 도움으로 만들었습니다.
 > - **Claude (Anthropic)** — v11 코드 검토와 수정 목록(1~14번) 작성. 코드 수정은 하지 않았습니다.
-> - **Pickle (개인 AI 비서)** — v10~v14 설계·구현, URL 실측 스크립트, SSG, 테스트, 배포·검증 전반.
+> - **Pickle (개인 AI 비서)** — v10~v15 설계·구현, URL 실측 스크립트, SSG, 테스트, 배포·검증 전반.
 > - **사람(락)** — 요구사항·심사 기준 확인, 예산(0원) 결정, 저장소 공개·제출 여부 결정. AI가 임의로 공개·제출하지 않습니다.
+
+---
+
+## v15 — 빈자리 레이더 (Dead Citation Rescue) · 탈환 브리프 · 모바일 390 완성도 (2026-12-30)
+
+v14 재심사 **63.5/80**의 남은 감점(독창성 4.3 · 디자인과 만듦새 5.7 · 사용자와 문제 7.8 · 데이터의 새 쓰임 8.0 · 검색 노출 9.5 · GenRank 연결 9.2 · 안정성 9.0)을 정조준했습니다. 핵심은 프레이밍의 전환입니다 — **"URL 생존·날짜 검사기"가 아니라 "AI가 아직 인용 중인 죽은 링크·18개월+ 옛 글 = 내가 새 글로 뺏을 수 있는 빈자리(Citation Gap)"**.
+
+### 1) 독창성 — 빈자리 레이더 (`src/v11/radar.js` · `radar.jsx` · `pages.jsx`, `/opportunities/`)
+
+- **빈자리 = 확인된 것만**: 죽은 링크(실제 HTTP 404·410) + HTTP 5xx 오류 + 18개월 넘은 옛 글(정상 응답이지만 발행·수정일 18개월 초과). 차단(403·429)·봇 확인 대기(202)·무응답·검사 불가는 "확인하지 못함"이라 빈자리로 세지 않습니다.
+- **실측(측정 주 2026-12-20)**: 질문 166개 중 **142개**에 빈자리 **462자리**(질문별 인용 합계) — 고유 URL 기준 죽은 링크 **32** · HTTP 5xx **10** · 18개월+ 옛 글 **414**. 탈환 난이도 쉬움 80 · 보통 33 · 어려움 29 · 빈자리 없음 24. 1위 `ecommerce-best-general-2` "중고거래 앱 뭐가 좋아?" 빈자리 11자리(39.3%, 경쟁 도메인 19개).
+- **`/opportunities/`(210번째 정적 페이지)**: 166개 질문 빈자리 순위(빈자리 → 죽은 링크 → 빈자리 비율 → 경쟁 도메인 수), 경쟁 도메인·인용 AI 수, 죽은 링크/5xx/18개월+ 분해, 행마다 **탈환 브리프 복사**, 검색·난이도(쉬움/보통/어려움/빈자리 없음)·분야 필터, 42개 카테고리 빈자리 순위, 산식·출처.
+- **홈**: URL 검진기 바로 아래 `빈자리 레이더` 섹션(상위 6개 질문 + 카테고리 8개 + 전체 링크). 헤더·모바일 드로어·footer에 빈자리 레이더 링크.
+- **질문 페이지**: `RESCUE RADAR` 밴드 — 탈환 난이도, 빈자리 수, 경쟁 도메인·인용 AI, **인용 수명 곡선**(정상 응답 인용의 0–6 / 6–12 / 12–18 / 18개월+ / 날짜 미상, 인용 나이 중앙값, 6개월 안에 만료 구간 진입 수), **빈자리 근거 URL 목록**(빈자리 종류·HTTP·날짜·나이·페이지 제목·인용 AI), 탈환 브리프 복사.
+- **URL 검진 결과 — 탈환 판정**: 유지됨(6개월 이내) / 위험(6~18개월·날짜 미상·확인 못함) / 탈환 당할 위험(18개월+ 옛 글) / 빈자리(죽은 링크·5xx). 이 도메인이 인용된 경쟁 빈자리 질문으로 바로 연결(`public/data/audit/radar-domains.json`, 1,716개 도메인).
+- **탈환 브리프**: 질문 · GenRank.com 질문 원문 URL · 빈자리 근거 URL(인용 AI·HTTP·날짜) · 경쟁 도메인 · 이미 채택된 최신 인용 + ① 제목 ② 핵심 근거 ③ 발행일 신호(JSON-LD `datePublished`·`dateModified`, meta `article:published_time`·`article:modified_time`, URL 경로 날짜) ④ 뺏은 뒤 재검진.
+- 데이터 생성: `scripts/build_v15_radar.mjs` → `public/data/audit/opportunities.json`(166 질문·42 카테고리·436.8 kB) + `radar-domains.json`(108.3 kB). 실측 스냅샷에서만 계산하고 지어낸 값 없음(`validate_site`가 감사 레코드와 1:1 대조).
+
+### 2) 데이터의 새 쓰임 — 홈 첫 화면 실시간 API v2 지표 (`live.jsx`)
+
+- `/api/genrank/overview` 실시간 응답이 첫 화면 지표를 만듭니다: **최신 측정 주 2026-12-27 · 스냅샷 2026-12-20 대비 +7일 · 측정 완료 (질문 2,939/2,939) · 방법론 v7.3 · 확인 시각**. `data-live-week` · `data-live-delta-days` 속성으로 검증합니다.
+- API 실패 시: **"GenRank.com API v2 연결 실패 — 실측 스냅샷(측정 주 2026-12-20)으로 표시 중입니다"** 안내와 함께 스냅샷 지표·빈자리 순위를 그대로 유지합니다.
+
+### 3) 디자인과 만듦새 — 탈(脫)격자 + 모바일 390 (`styles-v11.css`)
+
+- 빈자리 순위·카테고리 순위·인용 수명 곡선을 카드 상자 없이 **먹선 구분 행 · 세리프 순번 · 모노 수치 · 잉크색 밴드**로 구성했습니다(보라/파랑 그라데이션 · 이모지 · 유리 상자 · 3px 이상 색 띠 없음).
+- 390×844 자동 검증: 가로 넘침 **0px**, 44px 미만 터치 타깃 **0개**, WCAG AA 미달 0, 깨진 `%XX` URL 0 (홈·`/opportunities/`·질문). 1440×900도 넘침 0px.
+
+### 4) 검색 노출 — 페이지별 meta 전수 검증 (`prerender.mjs` · `validate_site.mjs`)
+
+| 페이지 | `<title>` | `meta description` | `og:image` | canonical |
+|---|---|---|---|---|
+| 홈 `/` | 인용 유통기한 — AI가 추천 근거로 댄 인용, 날짜를 확인한 2,586건 중 414건(16.0%)은 18개월 넘은 옛 글 | 실측 요약 + 3초 검진 + 조치 요약 + 빈자리 레이더 | `/og/og-default.png` | `https://geoscope-21z.pages.dev/` |
+| 빈자리 레이더 `/opportunities/` | 빈자리 레이더 — AI가 아직 인용 중인 죽은 링크 32 · 18개월+ 옛 글 414, 내가 뺏을 인용 자리 \| 인용 유통기한 | 질문 166개·실측 4,428 URL에서 빈자리 462자리 — 순위·경쟁 도메인·수명 곡선·탈환 브리프 | `/og/og-opportunities.png` | `…/opportunities/` |
+| 카테고리 `/c/<key>/` (42) | `<카테고리> AI 인용 출처 유통기한 — 오래됨 N · 죽음·확인 못함 N \| 인용 유통기한` | 카테고리 질문·실측 URL·정상/오래됨/죽은 링크·차단·측정 주 | `/og/c-<key>.png` | `…/c/<key>/` |
+| 질문 `/q/<slug>/` (166) | `“<질문>” AI 인용 출처 유통기한 \| <카테고리> \| 인용 유통기한` | 질문의 인용 URL 실측 + 정상·오래됨·주의·최신·죽은 링크·확인 못함 | `/og/q-<slug>.png` (질문 166장 각각) | `…/q/<slug>/` |
+
+- 새 `scripts/make_og_questions.mjs`가 질문 166쪽 각각의 공유 카드(`public/og/q-<slug>.png` — 질문 문장·카테고리·탈환 난이도·빈자리 수)를 만들고, `/opportunities/`는 `og-opportunities.png`를 씁니다. `sitemap.xml` **210 URL**, 모든 쪽 JSON-LD(WebSite·WebPage·BreadcrumbList·Question).
+- `validate_site`가 홈·`/opportunities/`·카테고리·질문 4종의 `<title>`·description·`og:image`·canonical이 **서로 다른지** 자동 검사합니다.
+
+### 5) GenRank.com 연결 — 데이터 행마다 원문 링크 + 측정 주
+
+- 홈 68개(빈자리 6행 + 카테고리 8행 + 최악 사례·예시 22 + 디렉터리 42 + 질문 카드·상단·footer), `/opportunities/` 210개(질문 166 + 카테고리 42 + 합계·caption), 질문 페이지 42개 이상, 카테고리 인용 표 행마다 — **`GenRank.com 원문/질문 원문 ↗` + `측정 주 2026-12-20`**을 데이터 옆에 직접 노출합니다. 라이브 질문 검진 행과 AI 모델 섹션에도 추가했습니다.
+
+### 6) 안정성 — 빈 결과(Empty State) 화면
+
+- **URL 검진 빈 입력**: "검진할 URL이 비어 있습니다" + 이유 + 샘플 3개 + "URL 입력창으로" 버튼.
+- **내 질문 찾기 0건**: “검색어”에 맞는 질문 없음 + 검색어 지우기 + 추천 질문 3개.
+- **`/opportunities/` 필터·검색 0건**: 조건에 맞는 빈자리 질문 없음 + 필터 초기화 + 추천 질문 3개.
+- **인용 필터 0건**: "이 질문에는 ‘죽은 링크’ 인용이 0건입니다" + 전체 인용 보기 + 빈자리 레이더 보기.
+- **내 검진 목록 비었을 때**: 이유 + URL 검진하러 가기 + 빈자리 레이더 보기.
+
+### 7) 테스트 (v15 추가)
+
+- `npm run test:v15` **58/58**: gapKindOf(차단·무응답은 빈자리 아님)·ageBuckets·median·difficulty 규칙·retakeVerdict 4판정·실측 정합성(dead 32·old 414·measured 4,428)·rescueBrief·rankQuestions·slimRadar·도메인 인덱스·ageLong 보정("5년 12개월" → "6년").
+- 기존 유지: `test:url` 111/111 · `test:decode` 141/141 · `test:live` 31/31 · `test:v14` 34/34 · `validate_site` **22묶음**(시크릿 스캔 0).
+- `e2e:v11` 로컬 **225/225** (v14 157 → +68: v15 SSG 8 · 데스크톱 30 · 모바일 390 30) · 라이브 **__LIVE_E2E__** (배포 후 기록).
+
+### 8) v15 배포·라이브 검증 (2026-12-30)
+
+__LIVE_SECTION__
 
 ---
 
@@ -282,11 +360,11 @@ GenRank.com API 문서: https://www.genrank.com/api/v2/docs.md
 
 ### 정적 페이지(SSG)와 검색 노출
 
-- `vite build` 후 `scripts/prerender.mjs`가 React SSR(`renderToString`)로 **209개 정적 HTML**을 생성합니다: 홈 1 + 카테고리 42 + 질문 166. 별도로 `dist/404.html`(초기 데이터 없음).
+- `vite build` 후 `scripts/prerender.mjs`가 React SSR(`renderToString`)로 **210개 정적 HTML**을 생성합니다: 홈 1 + 빈자리 레이더 1(v15) + 카테고리 42 + 질문 166. 별도로 `dist/404.html`(초기 데이터 없음).
 - 각 HTML의 `<div id="root">` 안에 실제 검진 요약·인용 URL 표(또는 질문의 AI 6곳별 인용)·측정 주·GenRank 링크가 들어 있고, 페이지마다 고유 `<title>`, `<meta name="description">`, `<link rel="canonical">`, `og:title`, `og:description`, `og:image`, `twitter:card`가 있습니다.
 - 각 HTML에는 그 쪽을 그린 데이터와 같은 `#__INITIAL_DATA__` JSON이 들어 있어, 브라우저가 `hydrateRoot`로 그대로 이어받습니다(재요청·“불러오는 중” 없음).
 - 모든 HTML head에 JSON-LD(`schema.org`: WebSite · WebPage · BreadcrumbList · 질문 `Question`)가 들어 있습니다(v14).
-- `dist/sitemap.xml` 209 URL, `dist/robots.txt`(`Allow: /`, noindex 없음), `dist/og/og-default.png` + 카테고리별 `dist/og/c-{key}.png`(1200×630 실제 PNG).
+- `dist/sitemap.xml` **210 URL**(v15), `dist/robots.txt`(`Allow: /`, noindex 없음), `dist/og/og-default.png` + 카테고리별 `dist/og/c-{key}.png` + `og-opportunities.png` + 질문별 `q-<slug>.png` 166장 (1200×630 실제 PNG, v15).
 - Cloudflare Pages: 정적 생성 파일이 모든 유효 경로를 서빙하고, 없는 경로는 `dist/404.html`로 **HTTP 404**를 돌려줍니다(`_redirects`에 catch-all 없음).
 - 하단 고지: 모든 쪽에 `출처: GenRank.com`.
 
@@ -296,7 +374,7 @@ GenRank.com API 문서: https://www.genrank.com/api/v2/docs.md
 - 헤드라인·그림 제목·스탬프·연도 숫자는 **Hahmlet 가변 세리프**(jsDelivr fontsource), 본문은 Pretendard 가변 서브셋, URL·HTTP 코드·수치는 모노스페이스 + `tabular-nums`.
 - 파란/보라 그라데이션, 이모지 아이콘, 굵은 색 띠(3px 이상 테두리), 유리 상자, 반복 카드 격자 없음.
 - **URL 검진기**는 잉크색 밴드 위에 종이색 결과 카드를 얹고, 결과는 회전된 이중 테두리 스탬프로 판정을 보여줍니다. 날짜 근거 필드 5개(JSON-LD·메타 수정일 / JSON-LD·메타 발행일 / 네이버 블로그 작성일 / URL 경로 날짜 / HTTP Last-Modified) 중 채택된 하나에 표시가 붙습니다.
-- 데스크톱(1440×900) · 모바일(375×812) 가로 넘침 0, WCAG AA 대비 미달 0, 깨진 `%XX` URL 0 (자동 검사).
+- 데스크톱(1440×900) · 모바일(375×812 · **390×844**, v15) 가로 넘침 0, 모바일 터치 타깃 44px 미만 0, WCAG AA 대비 미달 0, 깨진 `%XX` URL 0 (자동 검사).
 
 ---
 
@@ -304,7 +382,7 @@ GenRank.com API 문서: https://www.genrank.com/api/v2/docs.md
 
 ```bash
 npm ci
-npm run build      # aggregation + vite build + prerender (209 정적 페이지 + 404.html)
+npm run build      # aggregation + build_v15_radar + vite build + prerender (210 정적 페이지 + 404.html)
 npm run preview    # http://localhost:4173
 ```
 
@@ -330,9 +408,11 @@ npm run test:url     # URL 검진·SSRF·Worker 라우팅·DO rate limit·날짜
 npm run test:decode  # safeDecodeUrl 파괴 검사 + URL 표시·버킷·dateEvidence 회귀 (141)
 npm run test:live    # GenRank.com API v2 라이브 브리지 — allowlist·키 비노출·캐시·rate limit·citations 목록 (31)
 npm run test:v14     # 조치 체크리스트·조치 요약·검진 변화 diff·재검진 배지·CSV/Markdown 내보내기 (34)
+npm run test:v15     # 빈자리 레이더 — gap 산식·수명 곡선·난이도·탈환 판정 4종·탈환 브리프·실측 정합성 (58)
 npm run agg          # 실측 citation-audit.json → audit/distribution.json (연도 분포·실측 샘플)
-npm run validate     # 빌드·SSG·출처 문구 전수·JSON-LD·렌더 GenRank 링크·실측 정합성·시크릿 스캔 (17묶음)
-npm run e2e:v11      # 로컬 dist E2E (Playwright, 133검사 · CLS·접근성·미리보기·스크린샷 raw/v11-shots/)
+npm run radar        # 실측 audit/*.json → audit/opportunities.json + radar-domains.json (빈자리 레이더 데이터)
+npm run validate     # 빌드·SSG·출처 문구 전수·JSON-LD·렌더 GenRank 링크·페이지별 meta 4종·빈자리 데이터 정합성·시크릿 스캔 (22묶음)
+npm run e2e:v11      # 로컬 dist E2E (Playwright, 225검사 · CLS·접근성·모바일 390·빈 결과 상태·스크린샷 raw/v11-shots/)
 V11_URL=https://geoscope-21z.pages.dev/ npm run e2e:v11   # 라이브 E2E + 실제 Worker 호출
 ```
 
@@ -401,7 +481,7 @@ vite.config.js                base '/' · Vite React
 src/main.jsx                  클라이언트 진입 (#__INITIAL_DATA__ 있으면 hydrateRoot, 없으면 createRoot)
 src/App.jsx                   경로 라우팅 + __INITIAL_DATA__ 이어받기 + 클라이언트 내비게이션 로더
 src/ssr-entry.jsx             React SSR 렌더 엔트리 (renderToString, prerender용)
-src/v11/                      pages.jsx · ui.jsx · live.jsx(GenRank API v2 라이브 스트립·내 검진 목록) · charts.jsx · router.jsx · api.js · format.js
+src/v11/                      pages.jsx · ui.jsx · live.jsx · radar.js·radar.jsx(v15 빈자리 레이더) · charts.jsx · router.jsx · api.js · format.js
 src/styles-v11.css            Editorial Data Desk 스타일
 shared/url-check.js           SSRF-safe URL 검사·날짜 우선순위·네이버 블로그·유통기한 판정 (Worker/Node 공용)
 shared/check-endpoint.js      /api/check-url 캐시·병합·rate limit(DO→binding→메모리)·GenRank 제외·DoH resolver
@@ -411,13 +491,16 @@ worker/rate-limiter.js        Durable Object IP별 20회/60초 카운터
 worker/wrangler.toml          DO binding + ratelimits binding + migration
 functions/data/[[path]].js    Pages Function — 삭제된 /data/* 경로 404 (보존 캐시보다 먼저 실행)
 scripts/audit-citations.mjs   실제 HTTP 실측 → citation-audit.json + audit/* (페이싱·429/네트워크 재시도·--recheck)
-scripts/prerender.mjs         SSG 209페이지 + 404.html + sitemap.xml + robots.txt + _redirects + __INITIAL_DATA__
-scripts/make_og.mjs           OG PNG 43장 생성(1회성, Playwright)
+scripts/prerender.mjs         SSG 210페이지 + 404.html + sitemap.xml + robots.txt + _redirects + __INITIAL_DATA__
+scripts/make_og.mjs           OG PNG 44장 생성(1회성, Playwright) — 기본·카테고리 42·빈자리 레이더
+scripts/make_og_questions.mjs 질문 166장별 OG PNG q-<slug>.png 생성 (1회성, Playwright)
+scripts/build_v15_radar.mjs   실측 → public/data/audit/opportunities.json + radar-domains.json (결정적)
+scripts/test_v15_radar.mjs    빈자리 레이더·탈환 브리프·탈환 판정 단위 테스트 (58)
 scripts/build_v11_aggregates.mjs  citation-audit.json → audit/distribution.json (연도 분포·실측 샘플, 결정적)
 scripts/test_url_check.mjs    SSRF·검사기·네이버·excluded·Worker·DO rate limit 단위 테스트
 scripts/test_safe_decode.mjs  safeDecodeUrl 파괴 검사 + 실측 숫자·버킷·dateEvidence 회귀
 scripts/e2e_v11.mjs           로컬/라이브 E2E + CLS + 접근성 + 디자인·AA·깨진 URL 검사 + 스크린샷
 scripts/validate_site.mjs     빌드·SSG·출처 문구 전수·실측 정합성·분포 정합성·시크릿 검증
 public/data/                  meta.json · questions/ (GenRank 스냅샷) · citation-audit.json · audit/*
-public/og/                    OG 카드 PNG 43장
+public/og/                    OG 카드 PNG 44장 + 질문별 q-<slug>.png 166장
 ```

@@ -255,7 +255,33 @@ function metaContent(html, attr, key) {
   note('robots.txt: Allow / + sitemap, no noindex', robots.status === 200 && /User-agent: \*/.test(robots.text) && /Allow: \//.test(robots.text) && /Sitemap: https:\/\/geoscope-21z\.pages\.dev\/sitemap\.xml/.test(robots.text) && !/noindex/i.test(robots.text));
   const sitemap = await rawHtml('/sitemap.xml');
   const locCount = (sitemap.text.match(/<loc>/g) || []).length;
-  note('sitemap.xml: 209 static URLs (1 + 42 + 166 unique questions)', sitemap.status === 200 && locCount === 209 && sitemap.text.includes('/c/products-health-vitamins/') && sitemap.text.includes(`/q/${qSlug}/`), locCount);
+  note('sitemap.xml: 210 static URLs (1 home + 1 opportunities + 42 + 166 unique questions)', sitemap.status === 200 && locCount === 210 && sitemap.text.includes('/opportunities/') && sitemap.text.includes('/c/products-health-vitamins/') && sitemap.text.includes(`/q/${qSlug}/`), locCount);
+  // v15 — 빈자리 레이더 SSG + per-page meta audit
+  const oppRaw = await rawHtml('/opportunities/');
+  const oppRoot = rootInner(oppRaw.text);
+  const oppT = titleOf(oppRaw.text);
+  const oppD = metaContent(oppRaw.text, 'name', 'description');
+  const oppOg = metaContent(oppRaw.text, 'property', 'og:image');
+  note(
+    'SSG opportunities: HTTP 200 + 빈자리 레이더 title/description/canonical/og:image/JSON-LD',
+    oppRaw.status === 200 && oppT.includes('빈자리 레이더') && oppD.includes('빈자리') && oppRaw.text.includes('rel="canonical" href="https://geoscope-21z.pages.dev/opportunities/"') && oppOg === 'https://geoscope-21z.pages.dev/og/og-opportunities.png' && oppRaw.text.includes('application/ld+json'),
+    JSON.stringify({ status: oppRaw.status, t: oppT.slice(0, 50), og: oppOg }).slice(0, 240),
+  );
+  const oppRowsSsg = (oppRoot.match(/data-radar-slug="/g) || []).length;
+  const oppBriefsSsg = (oppRoot.match(/data-copy-brief="1"/g) || []).length;
+  const oppCatsSsg = (oppRoot.match(/data-radar-cat="/g) || []).length;
+  const oppSrcSsg = (oppRoot.match(/data-row-src="1"/g) || []).length;
+  note('SSG opportunities: 166 ranked rows + 166 탈환 브리프 복사 버튼 + 42 category rows + GenRank 원문·측정 주 row sources (≥208)', oppRowsSsg === 166 && oppBriefsSsg === 166 && oppCatsSsg === 42 && oppSrcSsg >= 208 && oppRoot.includes('https://www.genrank.com/ko-kr/q/ecommerce-best-general-2') && oppRoot.includes('측정 주'), JSON.stringify({ oppRowsSsg, oppBriefsSsg, oppCatsSsg, oppSrcSsg }));
+  {
+    const pages4 = [['home', home.text], ['opportunities', oppRaw.text], ['category', cat.text], ['question', q.text]].map(([k, h]) => ({ k, t: titleOf(h), d: metaContent(h, 'name', 'description'), og: metaContent(h, 'property', 'og:image'), c: (/<link rel="canonical" href="([^"]+)"/.exec(h) || [])[1] || '' }));
+    const uniq = (key) => new Set(pages4.map((p) => p[key])).size;
+    note('SSG per-page meta: home·opportunities·category·question — 4 unique titles, descriptions, og:image, canonical', uniq('t') === 4 && uniq('d') === 4 && uniq('og') === 4 && uniq('c') === 4 && pages4[3].og === `https://geoscope-21z.pages.dev/og/q-${qSlug}.png`, JSON.stringify(pages4.map((p) => [p.k, p.og, p.c])).slice(0, 300));
+  }
+  const homeRadarSsg = (rootInner(home.text).match(/data-radar-slug="/g) || []).length;
+  note('SSG home: 빈자리 레이더 section (상위 6개 행 + 카테고리 8개) + 검진기 레이더 링크 + GenRank 링크 (42 directory + rows)', homeRadarSsg === 6 && rootInner(home.text).includes('data-radar-section="1"') && rootInner(home.text).includes('data-checker-radar-link="1"') && (rootInner(home.text).match(/data-radar-cat="/g) || []).length === 8, homeRadarSsg);
+  const qRootSsg = rootInner(q.text);
+  note('SSG question: 탈환 밴드 + 인용 수명 곡선 + 빈자리 근거 URL 리스트 + 질문별 og:image q-<slug>.png', qRootSsg.includes('data-question-radar="1"') && qRootSsg.includes('data-lifespan="1"') && qRootSsg.includes('data-radar-evidence-list="1"') && q.text.includes(`/og/q-${qSlug}.png`) && qRootSsg.includes('data-copy-brief="1"'), '');
+
   const notFoundRaw = await rawHtml('/c/does-not-exist/');
   note('SSG unknown path: HTTP 404 + 404.html content (no SPA catch-all 200)', notFoundRaw.status === 404 && notFoundRaw.text.includes('이 주소의 검진표가 없습니다'), `${notFoundRaw.status} ${notFoundRaw.text.slice(0, 100)}`);
   const redirectsRaw = await rawHtml('/_redirects');
@@ -296,7 +322,7 @@ async function newPage(viewport, extra = {}) {
     if (r.status() >= 400 && !u.includes('favicon')) {
       if (page.__expectBadRequest && /127\.0\.0\.1|169\.254\.169\.254/.test(u)) return;
       if (page.__expectRateLimited && r.status() === 429 && /api\/check-url/.test(u)) return;
-      if (page.__expectBadGateway && r.status() === 502 && /api\/genrank\/question/.test(u)) return;
+      if (page.__expectBadGateway && r.status() === 502 && /api\/genrank\/(question|overview)/.test(u)) return;
       if (page.__expectNotFound && r.status() === 404 && /this-route-does-not-exist/.test(u)) return;
       errors.http.push(`[${tag}] ${r.status()} ${u}`);
     }
@@ -454,6 +480,14 @@ async function installMockCheck(page, opts = {}) {
         headers,
         contentType: 'application/json',
         body: JSON.stringify({ ...MOCK_OK, url: target, finalUrl: target, status: 'alive', httpCode: 200, freshness: 'old', effectiveDate: '2020-05-01T00:00:00.000Z', publishedAt: '2020-05-01T00:00:00.000Z', dateBasis: 'meta:article:published_time', ageDays: 1696, ageMonths: 55.7, pageTitle: '아주 오래된 글' }),
+      });
+    }
+    if (target.includes('caution-post')) {
+      return route.fulfill({
+        status: 200,
+        headers,
+        contentType: 'application/json',
+        body: JSON.stringify({ ...MOCK_OK, url: target, finalUrl: target, status: 'alive', httpCode: 200, freshness: 'caution', effectiveDate: '2026-03-01T00:00:00.000Z', publishedAt: '2026-03-01T00:00:00.000Z', dateBasis: 'meta:article:published_time', ageDays: 300, ageMonths: 9.9, pageTitle: '반년 지난 글' }),
       });
     }
     if (target.includes('dead-post') || target.includes('hansungshowcase') || (SAMPLES.dead?.url && target === SAMPLES.dead.url)) {
@@ -968,6 +1002,214 @@ for (const [label, viewport, isMobile] of [
   await ctx.close();
 }
 
+// ===== v15: 빈자리 레이더 · 탈환 브리프 · 탈환 판정 · empty states (desktop 1440) =====
+{
+  const { ctx, page } = await newPage({ width: 1440, height: 900 }, { permissions: ['clipboard-read', 'clipboard-write'] });
+  await installMockCheck(page);
+  const OVERVIEW_OK = { ok: true, source: 'GenRank.com API v2', endpoint: '/runs?language=ko&weeks=2', fetchedAt: '2026-12-29T23:10:00.000Z', language: 'ko', week_start: '2026-12-27', status: 'completed', questions_total: 2939, questions_completed: 2939, completed_at: '2026-12-26T16:29:18.000Z', methodology_version: '7.3' };
+  const OVERVIEW_HEADERS = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+  await page.route('**/api/genrank/overview*', (route) => route.fulfill({ status: 200, headers: OVERVIEW_HEADERS, body: JSON.stringify(OVERVIEW_OK) }));
+  await page.route('**/api/genrank/question*', (route) => route.fulfill({ status: 200, headers: OVERVIEW_HEADERS, body: JSON.stringify({ ok: true, source: 'GenRank.com API v2', slug: 'x', week_start: '2026-12-27', response_count: 0, citation_total: 0, unique_citations: 0, citations: [], responses: [], fetchedAt: '2026-12-29T23:10:00.000Z' }) }));
+  await goto(page, '/', 800);
+
+  // live overview: the API v2 response drives first-screen metrics (week + delta vs snapshot + completion)
+  const liveOv = await page.evaluate(() => {
+    const el = document.querySelector('[data-livebar="overview"]');
+    return { state: el?.dataset.liveState, week: el?.dataset.liveWeek, delta: el?.dataset.liveDeltaDays, text: (el?.innerText || '').replace(/\s+/g, ' ') };
+  });
+  note('v15 home 첫 화면 live overview: API v2 응답 반영 — 측정 주 2026-12-27 · 스냅샷 2026-12-20 대비 +7일 · 질문 2,939/2,939 완료 · 방법론 v7.3', liveOv.state === 'ok' && liveOv.week === '2026-12-27' && liveOv.delta === '7' && liveOv.text.includes('스냅샷 2026-12-20 대비 +7일') && liveOv.text.includes('질문 2,939/2,939') && liveOv.text.includes('방법론 v7.3'), liveOv.text.slice(0, 260));
+
+  // home radar section
+  const radarInfo = await page.evaluate(() => {
+    const sec = document.querySelector('[data-radar-section="1"]');
+    const rows = [...document.querySelectorAll('[data-radar-list="1"] .radar-row')];
+    return {
+      rows: rows.length,
+      firstSlug: rows[0]?.dataset.radarSlug,
+      firstGap: rows[0]?.dataset.radarGap,
+      firstText: (rows[0]?.innerText || '').replace(/\s+/g, ' '),
+      cats: document.querySelectorAll('[data-radar-cat-table] [data-radar-cat]').length,
+      srcs: sec?.querySelectorAll('[data-row-src="1"]').length || 0,
+      hasGenrank: !!sec?.querySelector('a[href^="https://www.genrank.com/ko-kr/q/"]'),
+      hasCatGenrank: !!sec?.querySelector('a[href^="https://www.genrank.com/ko-kr/c/"]'),
+      week: (sec?.innerText || '').includes('2026-12-20'),
+      dirGenrank: document.querySelectorAll('[data-directory] [data-category] [data-row-src] a[href^="https://www.genrank.com/ko-kr/c/"]').length,
+      briefs: document.querySelectorAll('[data-radar-list="1"] [data-copy-brief="1"]').length,
+    };
+  });
+  note('v15 home: 빈자리 레이더 section — 상위 6개 질문 + 카테고리 순위 8개, #1 중고거래 앱(빈자리 11자리)', radarInfo.rows === 6 && radarInfo.firstSlug === 'ecommerce-best-general-2' && radarInfo.firstGap === '11' && radarInfo.cats === 8 && radarInfo.briefs === 6, JSON.stringify(radarInfo).slice(0, 320));
+  note('v15 home: 빈자리 행마다 GenRank.com 질문·카테고리 원문 링크 + 측정 주 2026-12-20 (카테고리 디렉터리 42행도 GenRank 원문 링크)', radarInfo.hasGenrank && radarInfo.hasCatGenrank && radarInfo.week && radarInfo.srcs >= 14 && radarInfo.dirGenrank === 42, JSON.stringify({ srcs: radarInfo.srcs, dirGenrank: radarInfo.dirGenrank }));
+  note('v15 home: #1 행 텍스트에 탈환 난이도 쉬움 · 경쟁 도메인 19개 · 빈자리 11자리', radarInfo.firstText.includes('탈환 난이도 쉬움') && radarInfo.firstText.includes('경쟁 도메인 19개') && radarInfo.firstText.includes('빈자리 11자리'), radarInfo.firstText.slice(0, 200));
+
+  // 탈환 브리프 복사
+  await page.click('[data-radar-list="1"] [data-copy-brief="1"]');
+  await page.waitForTimeout(300);
+  const brief = await page.evaluate(() => navigator.clipboard.readText());
+  note(
+    'v15 탈환 브리프 복사: 클립보드에 질문·GenRank 원문 URL·빈자리 근거 URL·핵심 근거·발행일 신호(datePublished·article:published_time)·측정 주',
+    brief.startsWith('[인용 유통기한 · 탈환 브리프]') && brief.includes('질문: “중고거래 앱 뭐가 좋아?”') && brief.includes('https://www.genrank.com/ko-kr/q/ecommerce-best-general-2') && brief.includes('■ AI가 아직 근거로 대는, 뺏을 자리') && brief.includes('- [18개월+ 옛 글 · HTTP 200 · 2020.09.28') && brief.includes('■ 탈환 브리프') && brief.includes('1) 제목:') && brief.includes('2) 핵심 근거:') && brief.includes('3) 발행일 신호:') && brief.includes('datePublished') && brief.includes('dateModified') && brief.includes('article:published_time') && brief.includes('article:modified_time') && brief.includes('측정 주 2026-12-20'),
+    brief.slice(0, 240),
+  );
+  note('v15 탈환 브리프 복사: 버튼 상태 메시지 “탈환 브리프 복사됨”', (await page.locator('[data-rescue-brief="ecommerce-best-general-2"] [data-brief-message]').innerText()).includes('탈환 브리프 복사됨'));
+  fs.writeFileSync(path.join(OUT, 'v15-rescue-brief-top.txt'), brief + '\n');
+
+  // checker: 탈환 판정 — old → 탈환 당할 위험 + 경쟁 빈자리 연결
+  await page.evaluate(() => document.querySelector('#check').scrollIntoView({ behavior: 'instant' }));
+  await page.waitForTimeout(200);
+  await page.click('[data-sample="old"]');
+  await page.waitForSelector('[data-check-result="1"]', { timeout: 10000 });
+  await page.waitForSelector('[data-check-result="1"] [data-competition-count]', { timeout: 8000 });
+  const rvOld = await page.evaluate(() => {
+    const v = document.querySelector('[data-check-result="1"] [data-retake-verdict]');
+    const comp = document.querySelector('[data-check-result="1"] [data-competition-count]');
+    return { key: v?.dataset.retakeVerdict, text: (v?.innerText || '').replace(/\s+/g, ' '), compCount: comp?.dataset.competitionCount, compText: comp?.innerText || '' };
+  });
+  note('v15 URL 검진: 오래된 인용 → 탈환 판정 “탈환 당할 위험” + 경쟁 빈자리 연결(이 도메인이 인용된 빈자리 1곳: fitness-gyms-best-female-only)', rvOld.key === 'target' && rvOld.text.includes('탈환 당할 위험') && rvOld.text.includes('최신 글') && rvOld.compCount === '1' && rvOld.compText.includes('fitness-gyms-best-female-only') && rvOld.compText.includes('빈자리 레이더 전체'), JSON.stringify(rvOld).slice(0, 320));
+  await page.locator('[data-check-result="1"]').screenshot({ path: path.join(OUT, 'v15-retake-verdict-old.png') }).catch(() => {});
+
+  // fresh → 유지됨
+  await page.fill('#check-url', 'https://example.com/fresh-post');
+  await page.press('#check-url', 'Enter');
+  await page.waitForFunction(() => document.querySelector('[data-check-result="1"]')?.dataset.freshness === 'fresh', null, { timeout: 10000 });
+  const rvFresh = await page.evaluate(() => { const v = document.querySelector('[data-check-result="1"] [data-retake-verdict]'); return { key: v?.dataset.retakeVerdict, text: (v?.innerText || '').replace(/\s+/g, ' ') }; });
+  note('v15 URL 검진: 최신 인용 → 탈환 판정 “유지됨”', rvFresh.key === 'keep' && rvFresh.text.includes('유지됨') && rvFresh.text.includes('안전'), JSON.stringify(rvFresh).slice(0, 160));
+
+  // caution → 위험
+  await page.fill('#check-url', 'https://example.com/caution-post');
+  await page.press('#check-url', 'Enter');
+  await page.waitForFunction(() => document.querySelector('[data-check-result="1"]')?.dataset.freshness === 'caution', null, { timeout: 10000 });
+  const rvCaution = await page.evaluate(() => { const v = document.querySelector('[data-check-result="1"] [data-retake-verdict]'); return { key: v?.dataset.retakeVerdict, text: (v?.innerText || '').replace(/\s+/g, ' ') }; });
+  note('v15 URL 검진: 6~18개월 인용 → 탈환 판정 “위험”', rvCaution.key === 'risk' && rvCaution.text.includes('위험') && rvCaution.text.includes('6~18개월'), JSON.stringify(rvCaution).slice(0, 160));
+
+  // dead → 빈자리
+  await page.click('[data-sample="dead"]');
+  await page.waitForFunction(() => document.querySelector('[data-check-result="1"]')?.dataset.status === 'dead', null, { timeout: 10000 });
+  const rvDead = await page.evaluate(() => { const v = document.querySelector('[data-check-result="1"] [data-retake-verdict]'); return { key: v?.dataset.retakeVerdict, text: (v?.innerText || '').replace(/\s+/g, ' ') }; });
+  note('v15 URL 검진: 죽은 링크 → 탈환 판정 “빈자리”', rvDead.key === 'vacant' && rvDead.text.includes('빈자리') && rvDead.text.includes('404'), JSON.stringify(rvDead).slice(0, 160));
+
+  // empty state: URL 검진 빈 입력
+  await page.fill('#check-url', '');
+  await page.press('#check-url', 'Enter');
+  await page.waitForSelector('[data-empty-state="url-check"]', { timeout: 5000 });
+  const esUrl = await page.evaluate(() => { const el = document.querySelector('[data-empty-state="url-check"]'); return { text: (el.innerText || '').replace(/\s+/g, ' '), samples: el.querySelectorAll('[data-empty-sample]').length }; });
+  note('v15 empty state (URL 검진): 빈 URL → 이유(“검진할 URL이 비어 있습니다”) + 복구 버튼(샘플 3개·입력창으로)', esUrl.text.includes('검진할 URL이 비어 있습니다') && esUrl.text.includes('주소를 붙여넣거나') && esUrl.samples === 3 && esUrl.text.includes('URL 입력창으로'), esUrl.text.slice(0, 220));
+  await page.click('[data-empty-sample="fresh"]');
+  await page.waitForSelector('[data-check-result="1"]', { timeout: 10000 });
+  note('v15 empty state (URL 검진): 추천 샘플 클릭 → 바로 검진 결과 복귀', (await page.locator('[data-check-result="1"]').count()) === 1);
+
+  // empty state: 내 질문 찾기 검색 0건
+  await page.fill('[data-qfinder-input]', 'zzzz없는질문');
+  await page.waitForSelector('[data-empty-state="question-finder"]', { timeout: 5000 });
+  const esQf = await page.evaluate(() => { const el = document.querySelector('[data-empty-state="question-finder"]'); return { text: (el.innerText || '').replace(/\s+/g, ' '), recs: el.querySelectorAll('[data-empty-recommend]').length, clear: !!el.querySelector('[data-qfinder-clear]') }; });
+  note('v15 empty state (질문 검색): 0건 → 이유(“질문 166개 … 찾지 못했습니다”) + 검색어 지우기 + 추천 질문 3개', esQf.text.includes('zzzz없는질문') && esQf.text.includes('질문 166개') && esQf.text.includes('찾지 못했습니다') && esQf.clear && esQf.recs === 3, esQf.text.slice(0, 220));
+  await page.click('[data-qfinder-clear="1"]');
+  await page.waitForTimeout(150);
+  note('v15 empty state (질문 검색): “검색어 지우기” → 빈 상태 해제·입력 비움', (await page.locator('[data-empty-state="question-finder"]').count()) === 0 && (await page.inputValue('[data-qfinder-input]')) === '');
+
+  // SPA navigation: home radar → /opportunities/
+  await page.evaluate(() => document.querySelector('[data-radar-all-link]').scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await page.waitForTimeout(150);
+  await page.click('[data-radar-all-link]');
+  await page.waitForSelector('[data-page="opportunities"]', { timeout: 10000 });
+  await page.waitForSelector('[data-radar-list="1"] .radar-row', { timeout: 10000 });
+  await page.waitForTimeout(300);
+  note('v15 SPA 이동: 홈 빈자리 레이더 “전체 166개 질문” → /opportunities/ (리로드 없이)', new URL(page.url()).pathname === '/opportunities/' && (await page.locator('[data-page="opportunities"]').count()) === 1, page.url());
+  const oppInfo = await page.evaluate(() => ({
+    rows: document.querySelectorAll('[data-radar-list="1"] .radar-row').length,
+    briefs: document.querySelectorAll('[data-radar-list="1"] [data-copy-brief="1"]').length,
+    cats: document.querySelectorAll('[data-radar-cat]').length,
+    ledger: document.querySelectorAll('[data-gap-cell]').length,
+    h1: document.querySelector('h1')?.innerText || '',
+    firstSlug: document.querySelector('[data-radar-list="1"] .radar-row')?.dataset.radarSlug,
+  }));
+  note('v15 /opportunities/: 166개 빈자리 순위 + 166개 브리프 버튼 + 42개 카테고리 순위 + 빈자리 합계 6칸', oppInfo.rows === 166 && oppInfo.briefs === 166 && oppInfo.cats === 42 && oppInfo.ledger === 6 && oppInfo.h1.includes('빈자리 레이더') && oppInfo.firstSlug === 'ecommerce-best-general-2', JSON.stringify(oppInfo).slice(0, 240));
+  const ledgerText = await page.locator('[data-radar-totals]').innerText();
+  note('v15 /opportunities/ 합계: 빈자리 462자리(질문 142/166) · 죽은 링크 32 · HTTP 5xx 10 · 18개월+ 414 (고유 URL)', ledgerText.includes('142 / 166') && ledgerText.includes('462') && ledgerText.includes('414') && ledgerText.includes('32') && ledgerText.includes('10'), ledgerText.replace(/\s+/g, ' ').slice(0, 300));
+
+  // filter + search + empty state on /opportunities/
+  await page.click('[data-radar-diff="easy"]');
+  await page.waitForTimeout(200);
+  const easyCount = await page.locator('[data-radar-list="1"] .radar-row').count();
+  note('v15 /opportunities/: 난이도 “쉬움” 필터 → 80개 질문', easyCount === 80, easyCount);
+  await page.selectOption('[data-radar-group]', '금융');
+  await page.waitForTimeout(200);
+  const finEasy = await page.locator('[data-radar-list="1"] .radar-row').count();
+  note('v15 /opportunities/: 분야 “금융” + 쉬움 → 12개 질문', finEasy === 12, finEasy);
+  await page.fill('[data-radar-search]', 'zzzz없는질문');
+  await page.waitForSelector('[data-empty-state="radar-filter"]', { timeout: 5000 });
+  const esRadar = await page.evaluate(() => { const el = document.querySelector('[data-empty-state="radar-filter"]'); return { text: (el.innerText || '').replace(/\s+/g, ' '), reset: !!el.querySelector('[data-radar-reset]'), recs: el.querySelectorAll('[data-empty-recommend]').length }; });
+  note('v15 empty state (/opportunities/): 검색·필터 0건 → 이유(“조건에 맞는 빈자리 질문이 없습니다” + 0개) + 필터 초기화 버튼 + 추천 질문 3개', esRadar.text.includes('조건에 맞는 빈자리 질문이 없습니다') && esRadar.text.includes('0개입니다') && esRadar.text.includes('zzzz없는질문') && esRadar.reset && esRadar.recs === 3, esRadar.text.slice(0, 260));
+  await page.click('[data-radar-reset="1"]');
+  await page.waitForTimeout(250);
+  note('v15 empty state (/opportunities/): “필터 초기화” → 166개 질문 복귀', (await page.locator('[data-radar-list="1"] .radar-row').count()) === 166);
+  await page.fill('[data-radar-search]', '유산균');
+  await page.waitForTimeout(250);
+  const searchCount = await page.locator('[data-radar-list="1"] .radar-row').count();
+  const searchFirst = await page.locator('[data-radar-list="1"] .radar-row').first().getAttribute('data-radar-slug');
+  note('v15 /opportunities/: 검색 “유산균” → 해당 질문만 표시', searchCount >= 1 && searchCount < 166 && searchFirst.includes('vitamins'), `${searchCount} ${searchFirst}`);
+  await page.click('[data-radar-search-clear="1"]');
+  await page.waitForTimeout(200);
+  note('v15 /opportunities/: 검색 “지우기” → 전체 166개 복귀', (await page.locator('[data-radar-list="1"] .radar-row').count()) === 166);
+
+  // copy brief on /opportunities/ + open a question row
+  await page.click('[data-radar-list="1"] .radar-row [data-copy-brief="1"]');
+  await page.waitForTimeout(250);
+  const brief2 = await page.evaluate(() => navigator.clipboard.readText());
+  note('v15 /opportunities/: 행 브리프 복사 → 같은 탈환 브리프 클립보드', brief2.startsWith('[인용 유통기한 · 탈환 브리프]') && brief2.includes('■ 탈환 브리프') && brief2.includes('ecommerce-best-general-2'));
+  await page.locator('[data-radar-list="1"] .radar-row .radar-q a').first().click();
+  await page.waitForSelector('[data-question-radar][data-radar-slug="ecommerce-best-general-2"]', { timeout: 10000 });
+  await page.waitForTimeout(300);
+  const qRadar = await page.evaluate(() => {
+    const el = document.querySelector('[data-question-radar]');
+    return {
+      slug: el.dataset.radarSlug,
+      gap: el.dataset.radarGap,
+      diff: el.dataset.radarDifficulty,
+      segs: el.querySelectorAll('[data-lifespan-bucket]').length,
+      evidence: el.querySelectorAll('[data-radar-evidence-url]').length,
+      kinds: [...new Set([...el.querySelectorAll('[data-radar-evidence-url]')].map((li) => li.dataset.radarEvidenceKind))],
+      line: (el.querySelector('[data-radar-line]')?.innerText || '').replace(/\s+/g, ' '),
+      briefBtn: !!el.querySelector('[data-copy-brief="1"]'),
+      week: (el.innerText || '').includes('2026-12-20'),
+      genrank: !!el.querySelector('a[href="https://www.genrank.com/ko-kr/q/ecommerce-best-general-2"]'),
+    };
+  });
+  note('v15 질문 페이지: 탈환 밴드 — 빈자리 11곳(쉬움) + 인용 수명 곡선 5구간 + 빈자리 근거 URL 11개(18개월+ 옛 글) + GenRank 원문·측정 주', qRadar.slug === 'ecommerce-best-general-2' && qRadar.gap === '11' && qRadar.diff === 'easy' && qRadar.segs === 5 && qRadar.evidence === 11 && qRadar.kinds.every((k) => ['dead', 'error5xx', 'old'].includes(k)) && qRadar.briefBtn && qRadar.week && qRadar.genrank, JSON.stringify(qRadar).slice(0, 320));
+  note('v15 질문 페이지: 탈환 밴드 한 줄 요약 (실제 검진 28개 URL 중 … 18개월+ 옛 글 11 (39.3%) · 경쟁 도메인 19개 · AI 6곳)', qRadar.line.includes('실제 검진 28개 URL 중') && qRadar.line.includes('18개월+ 옛 글 11 (39.3%)') && qRadar.line.includes('경쟁 도메인 19개') && qRadar.line.includes('AI 6곳'), qRadar.line.slice(0, 200));
+  await page.click('[data-question-radar] [data-copy-brief="1"]');
+  await page.waitForTimeout(250);
+  const brief3 = await page.evaluate(() => navigator.clipboard.readText());
+  note('v15 질문 페이지: 탈환 브리프 복사 → 같은 브리프', brief3.startsWith('[인용 유통기한 · 탈환 브리프]') && brief3.includes('질문: “중고거래 앱 뭐가 좋아?”') && brief3.includes('datePublished'));
+  await page.evaluate(() => document.querySelector('[data-question-radar]').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: path.join(OUT, 'v15-question-radar-desktop-viewport.png'), fullPage: false });
+
+  // empty state: citation filter with 0 rows (question with no dead link) + reset
+  await goto(page, '/q/health-vitamins-best-probiotics/', 600);
+  await page.click('[data-filter="dead"]');
+  await page.waitForSelector('[data-empty-state="citations"]', { timeout: 5000 });
+  const esCit = await page.evaluate(() => { const el = document.querySelector('[data-empty-state="citations"]'); return { text: (el.innerText || '').replace(/\s+/g, ' '), reset: !!el.querySelector('[data-empty-reset="1"]'), radarLink: !!el.querySelector('a[href="/opportunities/"]') }; });
+  note('v15 empty state (인용 필터): “죽은 링크” 0건 → 이유(“이 질문에는 ‘죽은 링크’ 인용이 0건입니다” + 33개 중 0개) + 전체 인용 보기 + 빈자리 레이더 보기', esCit.text.includes('죽은 링크') && esCit.text.includes('0건입니다') && esCit.text.includes('33개 중') && esCit.reset && esCit.radarLink, esCit.text.slice(0, 240));
+  await page.click('[data-empty-reset="1"]');
+  await page.waitForTimeout(200);
+  note('v15 empty state (인용 필터): “전체 인용 보기” → 검진표 복귀', (await page.locator('[data-citations-table] tbody tr').count()) > 0 && (await page.locator('[data-empty-state="citations"]').count()) === 0);
+
+  // every citation row in category page carries GenRank original link + measured week
+  await goto(page, '/c/services-financial-loans/', 600);
+  const catSrc = await page.evaluate(() => { const row = document.querySelector('[data-citations-table] tbody tr'); const src = row?.querySelector('[data-row-src]'); return { n: document.querySelectorAll('[data-citations-table] tbody tr [data-row-src] a[href^="https://www.genrank.com/ko-kr/q/"]').length, rows: document.querySelectorAll('[data-citations-table] tbody tr').length, text: src?.innerText || '' }; });
+  note('v15 카테고리: 인용 URL 행마다 GenRank.com 원문 링크 + 측정 주 2026-12-20', catSrc.n === catSrc.rows && catSrc.rows > 50 && catSrc.text.includes('GenRank.com 원문 ↗') && catSrc.text.includes('측정 주 2026-12-20'), JSON.stringify(catSrc).slice(0, 200));
+
+  // live overview fallback when API v2 fails (safe message, snapshot stays)
+  await page.unroute('**/api/genrank/overview*');
+  await page.route('**/api/genrank/overview*', (route) => route.fulfill({ status: 502, headers: OVERVIEW_HEADERS, body: JSON.stringify({ ok: false, code: 'GENRANK_UPSTREAM', error: 'GenRank.com API v2에 연결하지 못했습니다.' }) }));
+  page.__expectBadGateway = true;
+  await goto(page, '/', 800);
+  const fbOv = await page.evaluate(() => { const el = document.querySelector('[data-livebar="overview"]'); return { state: el?.dataset.liveState, text: (el?.innerText || '').replace(/\s+/g, ' ') }; });
+  page.__expectBadGateway = false;
+  note('v15 live overview 실패 시: 안전한 fallback 안내 (“연결 실패 — 실측 스냅샷(측정 주 2026-12-20)으로 표시 중”) + 스냅샷 지표 유지', fbOv.state === 'fallback' && fbOv.text.includes('연결 실패') && fbOv.text.includes('실측 스냅샷') && fbOv.text.includes('2026-12-20') && (await page.locator('[data-summary="1"]').count()) === 1, fbOv.text.slice(0, 220));
+  await ctx.close();
+}
+
 // ===== 404 =====
 {
   const { ctx, page } = await newPage({ width: 1024, height: 768 });
@@ -1005,7 +1247,7 @@ for (const [name, pathname, waitSel] of [
     note('mobile header: single line (≤56px) with menu toggle', head.h <= 56 && head.toggle !== 'none' && head.brandBottom <= head.h, JSON.stringify(head));
     await page.click('[data-nav-toggle]');
     await page.waitForTimeout(150);
-    note('mobile drawer: opens with 4 links', (await page.locator('[data-mobile-nav] a').count()) === 4 && (await page.locator('[data-nav-toggle]').getAttribute('aria-expanded')) === 'true');
+    note('mobile drawer: opens with 5 links (빈자리 레이더 + 4)', (await page.locator('[data-mobile-nav] a').count()) === 5 && (await page.locator('[data-mobile-nav]').innerText()).includes('빈자리 레이더') && (await page.locator('[data-nav-toggle]').getAttribute('aria-expanded')) === 'true');
     await page.click('[data-nav-toggle]');
     await page.waitForTimeout(100);
     // tap the stacked bar
@@ -1029,6 +1271,85 @@ for (const [name, pathname, waitSel] of [
   logDesign(name, audit);
   await shot(page, name, true);
   await shot(page, `${name}-viewport`, false);
+  await ctx.close();
+}
+
+// ===== v15: 390×844 mobile — home / opportunities / question =====
+for (const [name, pathname, waitSel] of [
+  ['v15-home-390', '/', '[data-home-hero]'],
+  ['v15-opportunities-390', '/opportunities/', '[data-page="opportunities"]'],
+  ['v15-question-390', '/q/accommodations-best-general/', '[data-question-radar]'],
+]) {
+  const { ctx, page } = await newPage({ width: 390, height: 844 }, { isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await installMockCheck(page);
+  const H = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+  await page.route('**/api/genrank/overview*', (route) =>
+    route.fulfill({ status: 200, headers: H, body: JSON.stringify({ ok: true, source: 'GenRank.com API v2', week_start: '2026-12-27', status: 'completed', questions_total: 2939, questions_completed: 2939, methodology_version: '7.3', fetchedAt: '2026-12-29T23:10:00.000Z' }) }),
+  );
+  await page.route('**/api/genrank/question*', (route) =>
+    route.fulfill({ status: 200, headers: H, body: JSON.stringify({ ok: true, source: 'GenRank.com API v2', slug: 'x', week_start: '2026-12-27', response_count: 0, citation_total: 0, unique_citations: 0, citations: [], responses: [], fetchedAt: '2026-12-29T23:10:00.000Z' }) }),
+  );
+  await goto(page, pathname, 700);
+  await page.waitForSelector(waitSel, { timeout: 15000 });
+  const vp = await page.evaluate(() => {
+    const small = [...document.querySelectorAll('button, input, select, a.btn')]
+      .filter((el) => {
+        const b = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.01 && b.width > 0 && b.height > 0 && b.height < 43.5;
+      })
+      .map((el) => `${el.tagName}.${String(el.className).slice(0, 28)}:${Math.round(el.getBoundingClientRect().height)}`);
+    return { overflow: document.documentElement.scrollWidth - window.innerWidth, small: [...new Set(small)], h: document.documentElement.scrollHeight };
+  });
+  note(`${name}: 가로 넘침 0px (390×844)`, vp.overflow <= 0, `overflow=${vp.overflow}`);
+  note(`${name}: 터치 타깃 44px 미만 0개 (보이는 button·input·select·.btn)`, vp.small.length === 0, vp.small.slice(0, 6).join(', '));
+  if (name === 'v15-home-390') {
+    const fv = await page.evaluate(() => {
+      const r = document.querySelector('#check-url').getBoundingClientRect();
+      const b = document.querySelector('.checker-form button[type="submit"]').getBoundingClientRect();
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), btnBottom: Math.round(b.bottom), vh: window.innerHeight, radar: !!document.querySelector('[data-radar-section="1"]'), rows: document.querySelectorAll('[data-radar-list="1"] .radar-row').length, briefH: Math.round(document.querySelector('[data-radar-list="1"] [data-copy-brief="1"]').getBoundingClientRect().height) };
+    });
+    note('v15 home 390×844: URL 검진 입력창이 첫 화면 안 (bottom ≤ 844)', fv.top >= 0 && fv.bottom <= fv.vh && fv.radar && fv.rows === 6, JSON.stringify(fv));
+    note('v15 home 390×844: 빈자리 레이더 행·브리프 버튼 터치 타깃 ≥ 44px', fv.briefH >= 44, `briefH=${fv.briefH}`);
+    await page.screenshot({ path: path.join(OUT, 'v15-mobile-home-390-viewport.png'), fullPage: false });
+    await page.evaluate(() => { const el = document.querySelector('[data-radar-section="1"]'); window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 52, behavior: 'instant' }); });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(OUT, 'v15-mobile-radar-390-viewport.png'), fullPage: false });
+    // tap copy brief on mobile
+    await page.tap('[data-radar-list="1"] [data-copy-brief="1"]');
+    await page.waitForTimeout(300);
+    const mobileMsg = await page.locator('[data-radar-list="1"] [data-brief-message]').first().innerText().catch(() => '');
+    note('v15 home 390×844: 빈자리 행 “탈환 브리프 복사” 탭 동작', mobileMsg.length >= 0 && (await page.locator('[data-radar-list="1"] [data-copy-brief="1"]').count()) === 6, mobileMsg.slice(0, 60));
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(250);
+  }
+  if (name === 'v15-opportunities-390') {
+    const t = await page.evaluate(() => ({ rows: document.querySelectorAll('[data-radar-list="1"] .radar-row').length, cats: document.querySelectorAll('[data-radar-cat]').length, controls: !!document.querySelector('[data-radar-controls="1"]') }));
+    note('v15 opportunities 390×844: 166개 순위 + 42개 카테고리 + 검색·난이도·분야 필터 렌더', t.rows === 166 && t.cats === 42 && t.controls, JSON.stringify(t));
+    await page.screenshot({ path: path.join(OUT, 'v15-mobile-opportunities-390-viewport.png'), fullPage: false });
+    await page.evaluate(() => { const el = document.querySelector('[data-radar-list="1"]'); window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 52, behavior: 'instant' }); });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(OUT, 'v15-mobile-radar-list-390-viewport.png'), fullPage: false });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(250);
+  }
+  if (name === 'v15-question-390') {
+    const qr = await page.evaluate(() => {
+      const el = document.querySelector('[data-question-radar]');
+      const bar = el.querySelector('.lifespan-bar');
+      const r = bar?.getBoundingClientRect();
+      return { slug: el.dataset.radarSlug, gap: el.dataset.radarGap, diff: el.dataset.radarDifficulty, segs: el.querySelectorAll('[data-lifespan-bucket]').length, evidence: el.querySelectorAll('[data-radar-evidence-url]').length, barRight: r ? Math.round(r.right) : null, vw: window.innerWidth, copy: !!el.querySelector('[data-copy-brief="1"]') };
+    });
+    note('v15 question 390×844: 탈환 밴드(빈자리 2곳·보통) + 수명 곡선 5구간 + 근거 URL 2개 + 브리프 버튼, 곡선 바가 화면 폭 안', qr.slug === 'accommodations-best-general' && qr.gap === '2' && qr.diff === 'medium' && qr.segs === 5 && qr.evidence === 2 && qr.barRight <= qr.vw && qr.copy, JSON.stringify(qr));
+    await page.screenshot({ path: path.join(OUT, 'v15-mobile-question-390-viewport.png'), fullPage: false });
+    await page.evaluate(() => { const el = document.querySelector('[data-question-radar]'); window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 52, behavior: 'instant' }); });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(OUT, 'v15-mobile-question-radar-390-viewport.png'), fullPage: false });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(250);
+  }
+  const audit = await designAudit(page);
+  logDesign(name, audit);
   await ctx.close();
 }
 

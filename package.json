@@ -1,15 +1,15 @@
 {
   "name": "geoscope-genrank",
   "private": true,
-  "version": "14.0.0",
-  "description": "인용 유통기한 — AI 6곳이 추천 근거로 댄 인용 URL의 생존·유통기한을 실제 HTTP로 실측하고, GenRank.com API v2 응답의 인용 URL을 실시간 HTTP 검진·조치 요약·내 검진 목록(변화 비교/CSV·Markdown 내보내기)으로 연결하는 검진 도구 (v14).",
+  "version": "15.0.0",
+  "description": "인용 유통기한 (GeoScope) v15 — AI 6곳이 추천 근거로 댄 인용 URL의 생존·유통기한을 실제 HTTP로 실측하고, AI가 아직 인용 중인 죽은 링크·18개월+ 옛 글의 '빈자리'를 찾아 탈환 브리프(제목·핵심 근거·발행일 신호)로 연결하는 빈자리 레이더 + 3초 URL 검진기.",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "audit": "node scripts/audit-citations.mjs --concurrency=24 --host-delay=250",
     "audit:retry": "node scripts/audit-citations.mjs --retry-failed --concurrency=8 --host-delay=250 --timeout=5000 --max-rps=5",
     "og": "node scripts/make_og.mjs",
-    "build": "node scripts/build_v11_aggregates.mjs && vite build && node scripts/prerender.mjs",
+    "build": "node scripts/build_v11_aggregates.mjs && node scripts/build_v15_radar.mjs && vite build && node scripts/prerender.mjs",
     "preview": "vite preview --port 4173",
     "validate": "node scripts/validate_site.mjs",
     "test:url": "node scripts/test_url_check.mjs",
@@ -18,7 +18,9 @@
     "test:decode": "node scripts/test_safe_decode.mjs",
     "e2e:v11": "node scripts/e2e_v11.mjs",
     "test:live": "node scripts/test_genrank_live.mjs",
-    "test:v14": "node scripts/test_v14_features.mjs"
+    "test:v14": "node scripts/test_v14_features.mjs",
+    "radar": "node scripts/build_v15_radar.mjs",
+    "test:v15": "node scripts/test_v15_radar.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

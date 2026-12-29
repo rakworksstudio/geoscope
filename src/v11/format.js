@@ -167,8 +167,13 @@ export function ageLabel(months) {
 export function ageLong(months) {
   if (months === null || months === undefined) return '';
   if (months >= 12) {
-    const y = Math.floor(months / 12);
-    const m = Math.round(months - y * 12);
+    let y = Math.floor(months / 12);
+    let m = Math.round(months - y * 12);
+    // 71.6개월처럼 반올림이 12개월이 되면 "5년 12개월"이 아니라 "6년"으로 쓴다.
+    if (m >= 12) {
+      y += 1;
+      m = 0;
+    }
     return m > 0 ? `${y}년 ${m}개월` : `${y}년`;
   }
   return `${Math.max(1, Math.round(months))}개월`;

@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from './router.jsx';
 import { MiniBar } from './charts.jsx';
 import { SaveCheckButton } from './live.jsx';
+import { loadRadarDomains } from './api.js';
+import { competitionForHost, retakeVerdict } from './radar.js';
 import {
   CHECK_API_URL,
   GENRANK_CATEGORY_URL,
@@ -59,6 +61,9 @@ export function SiteHeader({ meta, current = '' }) {
           <span className="brand-sub">GeoScope</span>
         </Link>
         <nav className="site-nav" aria-label="주요 메뉴">
+          <Link href="/opportunities/" onClick={close}>
+            빈자리 레이더
+          </Link>
           <Link href="/#check" onClick={close}>
             URL 검진
           </Link>
@@ -92,6 +97,9 @@ export function SiteHeader({ meta, current = '' }) {
       </div>
       {open && (
         <nav id="mobile-nav" className="mobile-nav" aria-label="모바일 메뉴" data-mobile-nav="1">
+          <Link href="/opportunities/" onClick={close}>
+            빈자리 레이더
+          </Link>
           <Link href="/#check" onClick={close}>
             URL 검진
           </Link>
@@ -127,7 +135,8 @@ export function SiteFooter({ meta, summary }) {
           <p className="footer-source">
             출처: GenRank.com · <a href={GENRANK_SITE} target="_blank" rel="noopener noreferrer">GenRank.com</a> API v2 원문 ·{' '}
             <a href={GENRANK_DOCS_URL} target="_blank" rel="noopener noreferrer">API 문서 ↗</a> ·{' '}
-            <a href={GENRANK_CONTEST_URL} target="_blank" rel="noopener noreferrer">공모전 ↗</a>
+            <a href={GENRANK_CONTEST_URL} target="_blank" rel="noopener noreferrer">공모전 ↗</a> ·{' '}
+            <Link href="/opportunities/">빈자리 레이더</Link>
           </p>
           <p>
             측정 주 <span className="mono">{week}</span> · 실측 <span className="mono">{fmtDateTime(checkedAt)}</span> KST
@@ -166,6 +175,17 @@ export function FreshMark({ record }) {
   const f = record?.freshness || 'unknown';
   const tone = { fresh: 'ok', caution: 'warn', old: 'bad', unknown: 'muted' }[f] || 'muted';
   return <Mark tone={tone}>{freshnessShort(f)}</Mark>;
+}
+
+/** v15 — clear empty state: what is empty, why, and how to recover (button / recommended links). */
+export function EmptyState({ kind = 'empty', title, reason, children, ...rest }) {
+  return (
+    <div className="empty-state" data-empty-state={kind} role="status" {...rest}>
+      <p className="empty-title">{title}</p>
+      {reason ? <p className="empty-reason">{reason}</p> : null}
+      {children ? <div className="empty-actions">{children}</div> : null}
+    </div>
+  );
 }
 
 export function figureText(value) {
@@ -246,7 +266,10 @@ export function SummaryLedger({ stats: givenStats, source, week, checkedAt, comp
           <h2>이번 실측 숫자</h2>
         </div>
         <p className="section-note">
-          측정 주 <span className="mono">{week || '—'}</span> · 실측 <span className="mono">{fmtDateTime(checkedAt)}</span> KST · 지어낸 값 없이 실제 HTTP 응답만 셉니다.
+          측정 주 <span className="mono">{week || '—'}</span> · 실측 <span className="mono">{fmtDateTime(checkedAt)}</span> KST · 지어낸 값 없이 실제 HTTP 응답만 셉니다 ·{' '}
+          <a href={GENRANK_SITE} target="_blank" rel="noopener noreferrer">
+            GenRank.com 원문 ↗
+          </a>
         </p>
       </div>
       <dl className="ledger">
@@ -308,14 +331,30 @@ function sampleList(samples) {
   return out;
 }
 
-export function UrlChecker({ initialUrl = '', samples = null, questions = [] }) {
+export function UrlChecker({ initialUrl = '', samples = null, questions = [], radar = null }) {
   const [value, setValue] = useState(initialUrl);
   const touchedRef = useRef(false);
   const [phase, setPhase] = useState('idle'); // idle | loading | error | done
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
+  const [emptyInput, setEmptyInput] = useState(false);
   const [target, setTarget] = useState('');
+  const [domainMap, setDomainMap] = useState(null);
   const chips = useMemo(() => sampleList(samples), [samples]);
+
+  // v15: lazily load the host → gap-question index so a check result can link to the
+  // competing gap questions this domain is cited in (never blocks the first render).
+  useEffect(() => {
+    let alive = true;
+    loadRadarDomains()
+      .then((d) => {
+        if (alive) setDomainMap(d?.domains || null);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // ?url= is read after hydration (App) so the first client render matches the static HTML.
   useEffect(() => {
@@ -326,10 +365,12 @@ export function UrlChecker({ initialUrl = '', samples = null, questions = [] }) 
     const raw = String(rawInput ?? '').trim();
     if (!raw) {
       setPhase('error');
-      setError('검사할 URL을 입력해 주세요.');
+      setEmptyInput(true);
+      setError('검사할 URL이 비어 있습니다. 주소를 붙여넣거나 아래 실전 샘플로 바로 검진하세요.');
       setResult(null);
       return;
     }
+    setEmptyInput(false);
     let targetUrl = raw;
     if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(targetUrl)) targetUrl = `https://${targetUrl}`;
     setPhase('loading');
@@ -381,6 +422,9 @@ export function UrlChecker({ initialUrl = '', samples = null, questions = [] }) 
 
   const stamp = result ? stampFor(result) : null;
   const evidence = result ? dateEvidence(result) : [];
+  const retake = result ? retakeVerdict(result) : null;
+  const resultHost = result ? hostOf(result.finalUrl || result.url) : '';
+  const compSlugs = resultHost && domainMap ? competitionForHost(domainMap, resultHost) : null;
 
   return (
     <section className="checker checker-top" id="check" aria-labelledby="checker-title" data-checker="1">
@@ -394,6 +438,14 @@ export function UrlChecker({ initialUrl = '', samples = null, questions = [] }) 
           <p className="checker-lede">
             <b>이런 순간:</b> AI 챗봇이 우리 블로그 글을 추천 근거로 댔는데 그 글이 3년 전 글일 때. 마케터·에디터·PR 담당자가 내 사이트·문서가 AI 답변·보도자료에 오래된 채 인용됐거나 죽은 링크가 됐는지 URL 하나로 3초 안에 확인합니다. 결과는
             <b> 조치 요약</b>으로 복사하고, <b>내 검진 목록</b>에 저장해 두면 다시 검진할 때 달라진 점만 표시합니다.
+          </p>
+          <p className="checker-radar-line" data-checker-radar-link="1">
+            <span className="radar-line-text">
+              반대로 AI가 인용 중인 그 글이 죽은 링크·18개월+ 옛 글이면, 그 자리는 내 새 글이 뺏을 수 있는 <b>빈자리</b>입니다.{' '}
+            </span>
+            <Link href="/opportunities/">
+              빈자리 레이더{radar?.totals ? ` — 빈자리 ${fmtNum(radar.totals.gapSlots)}자리` : ''} →
+            </Link>
           </p>
           <p className="checker-note">
             http·https 공개 URL만 검사합니다. 내부·사설 IP와 표준 포트 외 주소는 차단하며, 5초 안에 응답이 없으면 ‘응답 없음’으로 기록합니다.
@@ -460,11 +512,34 @@ export function UrlChecker({ initialUrl = '', samples = null, questions = [] }) 
                 </div>
               </div>
             )}
-            {phase === 'error' && (
-              <p className="check-error" role="alert" data-check-error="1">
-                <b>검진할 수 없습니다.</b> {error}
-              </p>
-            )}
+            {phase === 'error' &&
+              (emptyInput ? (
+                <div className="check-error empty-input" role="alert" data-check-error="1" data-empty-state="url-check">
+                  <p className="empty-title">검진할 URL이 비어 있습니다</p>
+                  <p className="empty-reason">{error}</p>
+                  <div className="empty-actions">
+                    {chips.map((c) => (
+                      <button type="button" key={c.key} className="sample-chip" data-empty-sample={c.key} onClick={() => onPick(c)}>
+                        {c.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="btn btn-line btn-small"
+                      onClick={() => {
+                        const el = document.getElementById('check-url');
+                        if (el) el.focus();
+                      }}
+                    >
+                      URL 입력창으로
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="check-error" role="alert" data-check-error="1">
+                  <b>검진할 수 없습니다.</b> {error}
+                </p>
+              ))}
             {phase === 'done' && result && stamp && (
               <article className="check-result" data-check-result="1" data-status={result.status} data-freshness={result.freshness}>
                 <div className="stamp-col">
@@ -501,6 +576,30 @@ export function UrlChecker({ initialUrl = '', samples = null, questions = [] }) 
                     <span className="tag tag-risk">AI 인용 리스크</span>
                     {riskLine(result)}
                   </p>
+                  {retake && (
+                    <div className={`retake tone-${retake.tone}`} data-retake-verdict={retake.key}>
+                      <span className="retake-kicker">탈환 판정</span>{' '}
+                      <b className="retake-word">{retake.label}</b>{' '}
+                      <span className="retake-line">{retake.line}</span>
+                      {compSlugs && compSlugs.length > 0 ? (
+                        <p className="retake-comp" data-competition-count={compSlugs.length}>
+                          이 도메인이 인용된 경쟁 빈자리 {compSlugs.length}곳:{' '}
+                          {compSlugs.map((s, i) => (
+                            <span key={s}>
+                              {i > 0 ? ' · ' : ''}
+                              <Link href={`/q/${s}/`}>{s}</Link>
+                            </span>
+                          ))}
+                          {' · '}
+                          <Link href="/opportunities/">빈자리 레이더 전체 →</Link>
+                        </p>
+                      ) : compSlugs ? (
+                        <p className="retake-comp" data-competition-count="0">
+                          실측 4,428건에 이 도메인이 인용된 질문은 없습니다. <Link href="/opportunities/">빈자리 레이더에서 빈자리 많은 질문 보기 →</Link>
+                        </p>
+                      ) : null}
+                    </div>
+                  )}
                   <div className="result-facts">
                     <div className="fact">
                       <span className="fact-k">판정</span>
@@ -571,7 +670,9 @@ export function UrlChecker({ initialUrl = '', samples = null, questions = [] }) 
               </article>
             )}
           </div>
-          {questions && questions.length > 0 && <QuestionFinder questions={questions} />}
+          {questions && questions.length > 0 && (
+            <QuestionFinder questions={questions} recommended={(radar?.questions || []).map((r) => ({ slug: r.slug, text: r.text }))} />
+          )}
         </div>
       </div>
     </section>
@@ -606,7 +707,7 @@ export function GenrankSourceLinks({ className = '' }) {
   );
 }
 
-export function GenrankQuestionCards({ examples }) {
+export function GenrankQuestionCards({ examples, week = '' }) {
   const picks = [];
   for (const key of ['old', 'dead', 'blocked']) {
     for (const it of examples?.[key] || []) {
@@ -643,6 +744,7 @@ export function GenrankQuestionCards({ examples }) {
                 <a href={GENRANK_CATEGORY_URL(it.categoryKey)} target="_blank" rel="noopener noreferrer">
                   {it.categoryName} 카테고리 원문 ↗
                 </a>
+                <span className="gr-card-week">측정 주 {week}</span>
               </p>
             </li>
           ))}
@@ -653,7 +755,7 @@ export function GenrankQuestionCards({ examples }) {
 }
 
 /** “내 질문 찾기” — type part of a question or category name → jump to its live question check. */
-export function QuestionFinder({ questions }) {
+export function QuestionFinder({ questions, recommended = [] }) {
   const [q, setQ] = useState('');
   const list = questions || [];
   const needle = q.trim().toLowerCase();
@@ -663,6 +765,7 @@ export function QuestionFinder({ questions }) {
       .filter((x) => `${x.questionText || ''} ${x.categoryName || ''} ${x.slug || ''}`.toLowerCase().includes(needle))
       .slice(0, 6);
   }, [needle, list]);
+  const recs = (recommended || []).slice(0, 3);
   return (
     <form className="qfinder" data-question-finder="1" onSubmit={(e) => e.preventDefault()} aria-label="내 질문 찾기">
       <label htmlFor="qfinder-input" className="qfinder-label">
@@ -691,9 +794,21 @@ export function QuestionFinder({ questions }) {
             ))}
           </ul>
         ) : (
-          <p className="qfinder-none" data-qfinder-none="1">
-            “{q.trim()}”에 맞는 질문이 없습니다.
-          </p>
+          <EmptyState
+            kind="question-finder"
+            data-qfinder-none="1"
+            title={`“${q.trim()}”에 맞는 질문이 없습니다`}
+            reason={`질문 ${fmtNum(list.length)}개의 제목·카테고리·slug에서 찾지 못했습니다. 검색어를 줄이거나 아래 추천 질문으로 이동하세요.`}
+          >
+            <button type="button" className="btn btn-paper btn-small" data-qfinder-clear="1" onClick={() => setQ('')}>
+              검색어 지우기
+            </button>
+            {recs.map((r) => (
+              <Link key={r.slug} href={`/q/${r.slug}/`} className="empty-chip" data-empty-recommend={r.slug}>
+                {displayText(r.text)}
+              </Link>
+            ))}
+          </EmptyState>
         )
       ) : (
         <p className="qfinder-hint">질문을 고르면 그 질문의 인용 URL을 GenRank.com API v2에서 다시 받아 실시간으로 검진합니다.</p>
@@ -872,11 +987,37 @@ export function CopyActions({ rows, scopeLabel }) {
 // Citation table — sticky header on desktop, stacked cards on narrow screens.
 // ---------------------------------------------------------------------------
 
-export function CitationTable({ rows, showQuestions = true, showModels = true, emptyText = '조건에 맞는 인용 URL이 없습니다.', panelId = 'citations-panel', labelledBy = null }) {
+export function CitationTable({
+  rows,
+  showQuestions = true,
+  showModels = true,
+  emptyText = '조건에 맞는 인용 URL이 없습니다.',
+  panelId = 'citations-panel',
+  labelledBy = null,
+  onReset = null,
+  sourceWeek = '',
+  genrankHref = '',
+  emptyTitle = '',
+  emptyReason = '',
+}) {
   if (!rows || rows.length === 0)
     return (
       <div id={panelId} role="tabpanel" aria-labelledby={labelledBy || undefined} tabIndex={-1}>
-        <p className="empty-note">{emptyText}</p>
+        <EmptyState
+          kind="citations"
+          data-citations-empty="1"
+          title={emptyTitle || emptyText}
+          reason={emptyReason || '이 필터에 맞는 인용 URL이 0건입니다. 다른 필터로 넓히거나 빈자리 레이더에서 교체할 자리를 보세요.'}
+        >
+          {onReset && (
+            <button type="button" className="btn btn-line btn-small" data-empty-reset="1" onClick={onReset}>
+              전체 인용 보기
+            </button>
+          )}
+          <Link href="/opportunities/" className="btn btn-line btn-small">
+            빈자리 레이더 보기
+          </Link>
+        </EmptyState>
       </div>
     );
   return (
@@ -926,6 +1067,18 @@ export function CitationTable({ rows, showQuestions = true, showModels = true, e
                 )}
                 {record.pageTitle ? <div className="source-title">{displayText(record.pageTitle)}</div> : null}
                 {record.error ? <div className="error-note">{errorLabel(record.error)}</div> : null}
+                {(genrankHref || (showQuestions && questions && questions[0])) && (
+                  <div className="row-src" data-row-src="1">
+                    <a
+                      href={showQuestions && questions && questions[0] ? GENRANK_QUESTION_URL(questions[0].questionSlug) : genrankHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      GenRank.com 원문 ↗
+                    </a>
+                    {sourceWeek ? <span> · 측정 주 {sourceWeek}</span> : null}
+                  </div>
+                )}
               </td>
               {showModels && (
                 <td data-label="인용 AI">
@@ -956,7 +1109,7 @@ export function CitationTable({ rows, showQuestions = true, showModels = true, e
 // Hero case files: the three worst real citations.
 // ---------------------------------------------------------------------------
 
-export function WorstCases({ examples }) {
+export function WorstCases({ examples, week = '' }) {
   const old = examples?.old || [];
   const dead = examples?.dead || [];
   const deadPick = dead[0];
@@ -997,6 +1150,12 @@ export function WorstCases({ examples }) {
               <p className="worst-q">
                 “{displayText(it.questionText)}” <span>· {it.categoryName}</span>
               </p>
+              <p className="worst-src" data-row-src="1">
+                측정 주 {week} ·{' '}
+                <a href={GENRANK_QUESTION_URL(it.questionSlug)} target="_blank" rel="noopener noreferrer">
+                  GenRank.com 질문 원문 ↗
+                </a>
+              </p>
               <Link href={`/q/${it.questionSlug}/`} className="worst-link">
                 이 질문의 검진표 보기 →
               </Link>
@@ -1012,7 +1171,7 @@ export function WorstCases({ examples }) {
 // Full example lists (oldest 8 / dead 8 / blocked 6)
 // ---------------------------------------------------------------------------
 
-export function ExampleList({ items, kind = 'old' }) {
+export function ExampleList({ items, kind = 'old', week = '' }) {
   if (!items || items.length === 0) return <p className="empty-note">해당하는 실제 사례가 없습니다.</p>;
   return (
     <ol className="example-list" data-examples={kind}>
@@ -1052,6 +1211,12 @@ export function ExampleList({ items, kind = 'old' }) {
             <p className="example-question">
               <Link href={`/q/${it.questionSlug}/`}>“{displayText(it.questionText)}”</Link>
               <span> · {it.categoryName}</span>
+            </p>
+            <p className="example-src" data-row-src="1">
+              측정 주 {week} ·{' '}
+              <a href={GENRANK_QUESTION_URL(it.questionSlug)} target="_blank" rel="noopener noreferrer">
+                GenRank.com 질문 원문 ↗
+              </a>
             </p>
           </div>
           {kind === 'blocked' ? (
@@ -1109,6 +1274,14 @@ export function DirectoryTable({ categories }) {
                         {c.name_ko}
                       </Link>
                       <span className="cell-sub"> {c.key}</span>
+                      <span className="cell-sub row-src" data-row-src="1">
+                        {' '}
+                        ·{' '}
+                        <a href={GENRANK_CATEGORY_URL(c.key)} target="_blank" rel="noopener noreferrer">
+                          GenRank.com 원문 ↗
+                        </a>{' '}
+                        · 측정 주 {c.week_start || ''}
+                      </span>
                     </td>
                     <td data-label="질문" className="num">
                       {fmtNum(c.questionCount)}
@@ -1139,7 +1312,7 @@ export function DirectoryTable({ categories }) {
   );
 }
 
-export function QuestionTable({ questions, records }) {
+export function QuestionTable({ questions, records, week = '' }) {
   if (!questions || questions.length === 0) return <p className="empty-note">질문 데이터가 없습니다.</p>;
   return (
     <div className="table-scroll">
@@ -1166,6 +1339,14 @@ export function QuestionTable({ questions, records }) {
                     {displayText(q.text)}
                   </Link>
                   <span className="cell-sub"> {q.slug}</span>
+                  <span className="cell-sub row-src" data-row-src="1">
+                    {' '}
+                    ·{' '}
+                    <a href={GENRANK_QUESTION_URL(q.slug)} target="_blank" rel="noopener noreferrer">
+                      GenRank.com 원문 ↗
+                    </a>{' '}
+                    · 측정 주 {week}
+                  </span>
                 </td>
                 <td data-label="인용 URL" className="num">
                   {fmtNum(recs.length)}

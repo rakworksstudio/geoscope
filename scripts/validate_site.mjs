@@ -88,6 +88,18 @@ else {
     'data-genrank-cards',
     'GenRank.com 홈',
     'API v2 문서',
+    // v15 — 빈자리 레이더 · 탈환 브리프 · 빈 결과 화면 · 탈환 판정
+    '빈자리 레이더',
+    '탈환 브리프 복사',
+    '인용 수명 곡선',
+    '탈환 당할 위험',
+    '유지됨',
+    'data-retake-verdict',
+    'data-empty-state',
+    'data-radar-list',
+    'data-lifespan',
+    'data-live-delta',
+    'data-radar-cat-table',
   ]) {
     if (!js.includes(needle)) errors.push(`bundle missing expected string: ${needle}`);
   }
@@ -98,7 +110,7 @@ else {
     if (css.includes(banned)) errors.push(`CSS contains banned gradient: ${banned}`);
   }
   if (css.includes('backdrop-filter')) errors.push('CSS contains glassmorphism backdrop-filter');
-  for (const needle of ['.ledger', '.mark-ok', '.filter-tabs', '.citations-table', '.checker-form', '.model-section', '.stack-bar', '.stack-legend', '.year-bar', '.years-svg', '.svg-seg', '.url-host', '.url-rest', '.stamp', '.evidence-list', '.worst-item', '.mini-bar', '.filter-tabs', '.hero-title']) {
+  for (const needle of ['.ledger', '.mark-ok', '.filter-tabs', '.citations-table', '.checker-form', '.model-section', '.stack-bar', '.stack-legend', '.year-bar', '.years-svg', '.svg-seg', '.url-host', '.url-rest', '.stamp', '.evidence-list', '.worst-item', '.mini-bar', '.filter-tabs', '.hero-title', '.radar-home', '.radar-row', '.lifespan-bar', '.retake', '.empty-state', '@media (max-width: 760px)']) {
     if (!css.includes(needle)) errors.push(`CSS missing expected class: ${needle}`);
   }
   if (/grk_[A-Za-z0-9_-]{8,}|cfut_[A-Za-z0-9_-]{8,}/.test(js)) errors.push('bundle contains a key-shaped secret');
@@ -249,15 +261,97 @@ for (const c of curated) {
   }
 }
 if (catPages !== curated.length) errors.push(`category pages ${catPages}/${curated.length}`);
-ok.push(`SSG pages: 1 home + ${catPages} categories + ${qPages} questions, unique titles & meta & canonical & og:image`);
+ok.push(`SSG pages: 1 home + 1 opportunities + ${catPages} categories + ${qPages} questions, unique titles & meta & canonical & og:image`);
+
+// ---------- 2c) v15 — /opportunities/ 「빈자리 레이더」 page + per-page meta audit ----------
+const oppFile = path.join(DIST, 'opportunities/index.html');
+if (!exists(oppFile)) {
+  errors.push('opportunities page missing: /opportunities/');
+} else {
+  const oppHtml = read(oppFile);
+  const oppRoot = rootInner(oppHtml);
+  const oppTitle = titleOf(oppHtml);
+  const oppDesc = metaContent(oppHtml, 'name', 'description');
+  const oppCanonical = (/<link rel="canonical" href="([^"]+)"/.exec(oppHtml) || [])[1] || '';
+  const oppOg = metaContent(oppHtml, 'property', 'og:image');
+  if (!oppTitle.includes('빈자리 레이더') || oppTitle === homeTitle) errors.push('opportunities title missing or equals home title');
+  if (!oppDesc.includes('빈자리') || oppDesc.length < 80) errors.push('opportunities meta description missing/short');
+  if (oppCanonical !== 'https://geoscope-21z.pages.dev/opportunities/') errors.push(`opportunities canonical wrong (${oppCanonical})`);
+  if (oppOg !== 'https://geoscope-21z.pages.dev/og/og-opportunities.png') errors.push(`opportunities og:image wrong (${oppOg})`);
+  if (!exists(path.join(DIST, 'og/og-opportunities.png'))) errors.push('og-opportunities.png missing');
+  if (!oppHtml.includes('application/ld+json')) errors.push('opportunities JSON-LD missing');
+  if (oppRoot.length < 25000) errors.push(`opportunities #root content too small (${oppRoot.length})`);
+  const oppRows = (oppRoot.match(/data-radar-slug="[^"]+"/g) || []).length;
+  if (oppRows !== 166) errors.push(`opportunities ranked rows ${oppRows} != 166`);
+  if ((oppRoot.match(/data-copy-brief="1"/g) || []).length !== 166) errors.push('opportunities rows missing 탈환 브리프 복사 buttons');
+  if ((oppRoot.match(/data-radar-cat="[^"]+"/g) || []).length !== 42) errors.push('opportunities category ranking != 42');
+  const oppRowSrcs = (oppRoot.match(/data-row-src="1"/g) || []).length;
+  if (oppRowSrcs < 166 + 42) errors.push(`opportunities row GenRank source lines too few (${oppRowSrcs})`);
+  if (!oppRoot.includes('https://www.genrank.com/ko-kr/q/ecommerce-best-general-2') || !oppRoot.includes('측정 주') || !oppRoot.includes('2026-12-20')) errors.push('opportunities missing GenRank original link + measured week');
+  ok.push(`v15 opportunities page: ${oppRows} ranked gap questions + 42 category rows + ${oppRowSrcs} GenRank source lines-with-week, unique head + JSON-LD + og-opportunities.png`);
+}
+
+// v15 per-page meta audit: home / opportunities / category / question must each carry unique title, description, og:image, canonical.
+{
+  const sample = [
+    ['home', path.join(DIST, 'index.html')],
+    ['opportunities', path.join(DIST, 'opportunities/index.html')],
+    ['category', path.join(DIST, 'c/products-health-vitamins/index.html')],
+    ['question', path.join(DIST, 'q/health-vitamins-best-probiotics/index.html')],
+  ];
+  const seen = { title: new Set(), desc: new Set(), og: new Set(), canonical: new Set() };
+  let metaBad = 0;
+  for (const [kind, file] of sample) {
+    if (!exists(file)) {
+      errors.push(`v15 meta: missing ${kind} page`);
+      metaBad += 1;
+      continue;
+    }
+    const html = read(file);
+    const t = titleOf(html);
+    const d = metaContent(html, 'name', 'description');
+    const og = metaContent(html, 'property', 'og:image');
+    const c = (/<link rel="canonical" href="([^"]+)"/.exec(html) || [])[1] || '';
+    if (!t || !d || !og || !c) metaBad += 1;
+    for (const [key, v] of [['title', t], ['desc', d], ['og', og], ['canonical', c]]) {
+      if (seen[key].has(v)) {
+        errors.push(`v15 meta: ${kind} ${key} not unique across page types (${v})`);
+        metaBad += 1;
+      }
+      seen[key].add(v);
+    }
+  }
+  if (!metaBad) ok.push('v15 per-page meta: home / opportunities / category / question — 4 unique titles, descriptions, og:image, canonical');
+}
+
+// v15: question pages each get their own share card, and rows carry GenRank original links + measured week.
+{
+  const qHtmlFile = path.join(DIST, 'q/health-vitamins-best-probiotics/index.html');
+  const qHtml = read(qHtmlFile);
+  const qOg = metaContent(qHtml, 'property', 'og:image');
+  if (qOg !== 'https://geoscope-21z.pages.dev/og/q-health-vitamins-best-probiotics.png') errors.push(`question og:image not per-question (${qOg})`);
+  if (!exists(path.join(DIST, 'og/q-health-vitamins-best-probiotics.png'))) errors.push('question OG card q-health-vitamins-best-probiotics.png missing');
+  const qRoot = rootInner(qHtml);
+  if (!qRoot.includes('data-question-radar="1"') || !qRoot.includes('data-lifespan="1"') || !qRoot.includes('data-radar-evidence-list="1"')) errors.push('question page missing rescue radar band / lifespan curve / evidence list');
+  const qRowSrc = (qRoot.match(/data-row-src="1"/g) || []).length;
+  if (qRowSrc < 10) errors.push(`question page row GenRank source lines too few (${qRowSrc})`);
+  if (!qRoot.includes('data-copy-brief="1"')) errors.push('question page missing 탈환 브리프 복사 button');
+  ok.push(`v15 question page: rescue radar band + lifespan curve + ${qRowSrc} GenRank link·week row sources + per-question og:image`);
+  // home: radar section + checker radar link + empty-state markup in bundle
+  if (!homeRoot.includes('data-radar-section="1"') || !homeRoot.includes('data-radar-list="1"')) errors.push('home missing 빈자리 레이더 section');
+  if (!homeRoot.includes('data-checker-radar-link="1"')) errors.push('home checker missing radar link line');
+  if ((homeRoot.match(/data-row-src="1"/g) || []).length < 20) errors.push('home rows missing GenRank link + measured week');
+  ok.push(`v15 home: 빈자리 레이더 section (top 6 + 8 categories) + ${(homeRoot.match(/data-row-src="1"/g) || []).length} GenRank link·week row sources`);
+}
 
 const questionsIndex = readJson(path.join(DATA, 'audit/questions-index.json'));
 const expectedQuestions = (questionsIndex.questions || []).length;
 if (qPages !== expectedQuestions) errors.push(`expected ${expectedQuestions} unique question pages, got ${qPages}`);
 const sitemap = read(path.join(DIST, 'sitemap.xml'));
 const locCount = (sitemap.match(/<loc>/g) || []).length;
-if (locCount !== 1 + catPages + qPages) errors.push(`sitemap has ${locCount} locs, expected ${1 + catPages + qPages}`);
-else ok.push(`sitemap.xml: ${locCount} static URLs`);
+if (locCount !== 2 + catPages + qPages) errors.push(`sitemap has ${locCount} locs, expected ${2 + catPages + qPages}`);
+else if (!sitemap.includes('https://geoscope-21z.pages.dev/opportunities/')) errors.push('sitemap missing /opportunities/');
+else ok.push(`sitemap.xml: ${locCount} static URLs (home + opportunities + 42 categories + 166 questions)`);
 const robots = read(path.join(DIST, 'robots.txt'));
 if (!/User-agent: \*/.test(robots) || !/Allow: \//.test(robots) || !/Sitemap: https:\/\/geoscope-21z\.pages\.dev\/sitemap\.xml/.test(robots) || /noindex/i.test(robots)) {
   errors.push('robots.txt invalid or noindex present');
@@ -273,16 +367,23 @@ for (const f of allHtmlFiles) {
   if (!read(f).includes('출처: GenRank.com')) missingSourceFooter.push(path.relative(DIST, f));
 }
 if (missingSourceFooter.length) errors.push(`pages missing "출처: GenRank.com" (${missingSourceFooter.length}): ${missingSourceFooter.slice(0, 5).join(', ')}`);
-else ok.push(`source footer: "출처: GenRank.com" present on all ${allHtmlFiles.length} HTML pages (209 routes + 404)`);
+else ok.push(`source footer: "출처: GenRank.com" present on all ${allHtmlFiles.length} HTML pages (210 routes + 404)`);
 // v12 #11: retired data URLs must not exist in dist.
 for (const oldData of ['data/brands.json', 'data/index.json', 'data/questions_index.json', 'data/briefing.json', 'data/models.json', 'data/sources.json', 'data/global_index.json', 'data/questions_manifest.json', 'data/categories', 'data/global']) {
   if (exists(path.join(DIST, oldData))) errors.push(`retired data path still in dist: ${oldData}`);
 }
 const ogDefault = path.join(DIST, 'og/og-default.png');
 if (!exists(ogDefault) || fs.statSync(ogDefault).size < 5000) errors.push('dist/og/og-default.png missing/small');
-else ok.push('OG images: og-default.png + 42 category cards present');
+else ok.push('OG images: og-default.png + 42 category cards + og-opportunities.png + 166 per-question cards present');
 for (const c of curated) {
   if (!exists(path.join(DIST, 'og', `c-${c.key}.png`))) errors.push(`missing OG card for ${c.key}`);
+}
+if (!exists(path.join(DIST, 'og/og-opportunities.png'))) errors.push('missing OG card og-opportunities.png');
+{
+  const qidx = readJson(path.join(DATA, 'audit/questions-index.json'));
+  let missingQOg = 0;
+  for (const q of qidx.questions || []) if (!exists(path.join(DIST, 'og', `q-${q.slug}.png`))) missingQOg += 1;
+  if (missingQOg) errors.push(`${missingQOg} question OG cards missing in dist/og/q-*.png`);
 }
 
 // ---------- 3) snapshot + real audit integrity ----------
@@ -385,6 +486,45 @@ else {
     else if (k === 'fresh' && !(results[smp.url].status === 'alive' && results[smp.url].freshness === 'fresh')) errors.push('distribution fresh sample is not fresh');
   }
   ok.push(`v11 distribution: ${dist.years.length} years · dated ${dist.dated} · 3 real live-check samples`);
+}
+
+// v15 — 빈자리 레이더 data (opportunities.json + radar-domains.json) must be derived from the real audit, never invented.
+{
+  const oppPath = path.join(DATA, 'audit/opportunities.json');
+  const domPath = path.join(DATA, 'audit/radar-domains.json');
+  if (!exists(oppPath)) errors.push('audit/opportunities.json missing — run node scripts/build_v15_radar.mjs');
+  else if (!exists(domPath)) errors.push('audit/radar-domains.json missing — run node scripts/build_v15_radar.mjs');
+  else {
+    const opp = readJson(oppPath);
+    const dom = readJson(domPath);
+    const ot = opp.totals || {};
+    if ((opp.questions || []).length !== 166) errors.push(`opportunities questions ${opp.questions.length} != 166`);
+    if ((opp.categoryRank || []).length !== 42) errors.push(`opportunities categoryRank ${opp.categoryRank.length} != 42`);
+    if (ot.uniqueMeasured !== t.measured) errors.push(`opportunities uniqueMeasured ${ot.uniqueMeasured} != summary measured ${t.measured}`);
+    if (ot.uniqueDead !== t.status.dead) errors.push(`opportunities uniqueDead ${ot.uniqueDead} != summary dead ${t.status.dead}`);
+    if (ot.uniqueOld !== summary.freshnessOfAlive.old) errors.push(`opportunities uniqueOld ${ot.uniqueOld} != summary old ${summary.freshnessOfAlive.old}`);
+    if (ot.gapSlots !== ot.deadSlots + ot.err5xxSlots + ot.oldSlots) errors.push('opportunities gapSlots != dead+5xx+old');
+    if (ot.withGap + ot.noGap !== 166) errors.push('opportunities withGap + noGap != 166');
+    if (ot.easy + ot.medium + ot.hard + ot.noGap !== 166) errors.push('opportunities difficulty tallies != 166');
+    if (!opp.questions.every((q, i) => q.rank === i + 1 && (i === 0 || opp.questions[i - 1].gap >= q.gap))) errors.push('opportunities questions not sorted by gap with sequential ranks');
+    let badGap = 0;
+    for (const q of opp.questions) {
+      if (q.gap !== q.dead + q.err5xx + q.old) badGap += 1;
+      for (const g of q.gapItems || []) {
+        const rec = results[g.url];
+        if (!rec) badGap += 1;
+        else if (g.kind === 'dead' && rec.status !== 'dead') badGap += 1;
+        else if (g.kind === 'error5xx' && !(rec.status === 'error' && Number(rec.httpCode) >= 500)) badGap += 1;
+        else if (g.kind === 'old' && !(rec.status === 'alive' && rec.freshness === 'old')) badGap += 1;
+      }
+      if (!Array.isArray(dom.domains[Object.keys(dom.domains)[0]])) badGap += 1;
+    }
+    if (badGap) errors.push(`opportunities gap items inconsistent with audit records (${badGap})`);
+    if (!dom.domains || Object.keys(dom.domains).length < 1000) errors.push('radar-domains.json domain index missing/small');
+    if (!errors.some((e) => /opportunities|radar-domains/.test(e))) {
+      ok.push(`v15 빈자리 레이더 data: 166 questions (${ot.withGap} with gap, ${ot.gapSlots} gap slots = dead ${ot.deadSlots} + 5xx ${ot.err5xxSlots} + old ${ot.oldSlots}) · unique dead ${ot.uniqueDead} / old ${ot.uniqueOld} / 5xx ${ot.uniqueErr5xx} match audit · ${Object.keys(dom.domains).length} domains indexed`);
+    }
+  }
 }
 
 // snapshot basics (meta.json only after v12 cleanup)

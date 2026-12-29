@@ -9,6 +9,7 @@ export function parseRoute(pathname) {
   }
   p = p.replace(/\/+$/, '') || '/';
   if (p === '/' || p === '/index.html') return { name: 'home', key: 'home' };
+  if (p === '/opportunities' || p === '/opportunities/index.html') return { name: 'opportunities', key: 'opportunities' };
   let m = /^\/c\/([a-z0-9][a-z0-9-]{0,79})$/.exec(p);
   if (m) return { name: 'category', key: m[1] };
   m = /^\/q\/([A-Za-z0-9가-힣._%-]{1,120})$/.exec(p);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { HomePage, CategoryPage, QuestionPage, NotFoundPage } from './v11/pages.jsx';
+import { HomePage, CategoryPage, QuestionPage, NotFoundPage, OpportunitiesPage } from './v11/pages.jsx';
 import { SiteFooter, SiteHeader } from './v11/ui.jsx';
 
 /**
@@ -13,7 +13,9 @@ export function renderStaticPage({ route, data }) {
   const footerSummary = data.summary || data.detail || null;
   let content;
   if (route.name === 'home') {
-    content = <HomePage meta={meta} summary={data.summary} categories={data.categories || []} distribution={data.distribution} questions={data.questions || []} />;
+    content = <HomePage meta={meta} summary={data.summary} categories={data.categories || []} distribution={data.distribution} questions={data.questions || []} radar={data.radar || null} />;
+  } else if (route.name === 'opportunities' && data.opportunities) {
+    content = <OpportunitiesPage opportunities={data.opportunities} meta={meta} />;
   } else if (route.name === 'category') {
     const categoryMeta = (meta?.curated || []).find((c) => c.key === data.detail.key) || null;
     content = <CategoryPage detail={data.detail} meta={meta} categoryMeta={categoryMeta} />;

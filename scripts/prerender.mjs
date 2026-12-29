@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build as viteBuild } from 'vite';
+import { slimRadar } from '../src/v11/radar.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -125,6 +126,12 @@ function ogPathFor(key) {
   return fs.existsSync(p) ? `${SITE}/og/c-${key}.png` : `${SITE}/og/og-default.png`;
 }
 
+// v15: every question has its own share card (public/og/q-<slug>.png) so og:image changes per URL.
+function ogQuestionPathFor(slug) {
+  const p = path.join(DIST, 'og', `q-${slug}.png`);
+  return fs.existsSync(p) ? `${SITE}/og/q-${slug}.png` : ogPathFor('default');
+}
+
 async function main() {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     throw new Error('dist/index.html not found — run vite build first.');
@@ -154,6 +161,7 @@ async function main() {
   const distribution = readJson(path.join(DATA, 'audit/distribution.json'));
   const categoriesIndex = readJson(path.join(DATA, 'audit/categories-index.json'));
   const questionsIndex = readJson(path.join(DATA, 'audit/questions-index.json'));
+  const opportunities = readJson(path.join(DATA, 'audit/opportunities.json'));
   const categories = categoriesIndex.categories || [];
   // Two question slugs appear in a parent and a child category with identical responses.
   // Build one canonical page per slug, using the primary category chosen by the audit index.
@@ -200,25 +208,54 @@ async function main() {
   const dated = fa.fresh + fa.caution + fa.old;
   const oldPct = dated > 0 ? ((fa.old / dated) * 100).toFixed(1) : '0.0';
   const homeTitle = `인용 유통기한 — AI가 추천 근거로 댄 인용, 날짜를 확인한 ${fmt(dated)}건 중 ${fmt(fa.old)}건(${oldPct}%)은 18개월 넘은 옛 글`;
-  const homeDesc = `AI 6곳이 추천 근거로 댄 인용 URL ${fmt(summary.totals.uniqueUrls)}개 중 출처 사이트 GenRank.com ${fmt(summary.totals.excluded)}개를 빼고 ${fmt(summary.totals.measured)}개를 실제 HTTP로 실측. 날짜를 확인한 정상 ${fmt(dated)}건 중 18개월 넘은 글 ${fmt(fa.old)}건(${oldPct}%), 죽은 링크 ${fmt(st.dead)}건, 차단·확인 못함 ${fmt(down)}건, 날짜 미상 ${fmt(fa.unknown)}건. 차단·확인 못함은 열리지 않는다고 세지 않습니다. 내 URL·내 질문의 인용 유통기한을 3초 안에 검진하고 조치 요약·변화 비교·CSV 내보내기로 이어집니다.`;
+  const homeDesc = `AI 6곳이 추천 근거로 댄 인용 URL ${fmt(summary.totals.uniqueUrls)}개 중 출처 사이트 GenRank.com ${fmt(summary.totals.excluded)}개를 빼고 ${fmt(summary.totals.measured)}개를 실제 HTTP로 실측. 날짜를 확인한 정상 ${fmt(dated)}건 중 18개월 넘은 글 ${fmt(fa.old)}건(${oldPct}%), 죽은 링크 ${fmt(st.dead)}건, 차단·확인 못함 ${fmt(down)}건, 날짜 미상 ${fmt(fa.unknown)}건. 차단·확인 못함은 열리지 않는다고 세지 않습니다. 내 URL·내 질문의 인용 유통기한을 3초 안에 검진하고 조치 요약·변화 비교·CSV 내보내기로 이어집니다. 빈자리 레이더로 AI가 아직 인용 중인 죽은 링크·옛 글의 인용 자리를 탈환 브리프로 받습니다.`;
   const homeQuestions = (questionsIndex.questions || []).map((q) => ({ slug: q.slug, questionText: q.questionText, categoryName: q.categoryName, categoryKey: q.categoryKey, measured: q.measured }));
+  const homeRadar = slimRadar(opportunities, 6, 8);
   const homeHtml = assemble(
     { name: 'home' },
-    { meta, summary, categories, distribution, questions: homeQuestions },
+    { meta, summary, categories, distribution, questions: homeQuestions, radar: homeRadar },
     {
       title: homeTitle,
       description: homeDesc,
       canonical: `${SITE}/`,
       ogImage: `${SITE}/og/og-default.png`,
       ogType: 'website',
-      jsonLd: [webpageNode({ canonical: `${SITE}/`, title: homeTitle, description: homeDesc, extra: { about: { '@type': 'Thing', name: 'AI 추천 답변 인용 출처의 생존·유통기한' } } })],
+      jsonLd: [webpageNode({ canonical: `${SITE}/`, title: homeTitle, description: homeDesc, extra: { about: { '@type': 'Thing', name: 'AI 추천 답변 인용 출처의 생존·유통기한과 빈자리' } } })],
     },
-    { route: { name: 'home', key: 'home' }, meta, data: { summary, categories, distribution, questions: homeQuestions } },
+    { route: { name: 'home', key: 'home' }, meta, data: { summary, categories, distribution, questions: homeQuestions, radar: homeRadar } },
   );
   writeRoute('/', homeHtml);
 
+  // v15 — 「빈자리 레이더」 (/opportunities/): unique title / description / og:image / canonical + JSON-LD.
+  const rt = opportunities.totals;
+  const oppTitle = `빈자리 레이더 — AI가 아직 인용 중인 죽은 링크 ${fmt(rt.uniqueDead)} · 18개월+ 옛 글 ${fmt(rt.uniqueOld)}, 내가 뺏을 인용 자리 | 인용 유통기한`;
+  const oppDesc = `GenRank.com API v2 질문 ${fmt(rt.questions)}개·실측 ${fmt(rt.uniqueMeasured)}개 인용 URL에서 AI가 아직 죽은 링크(HTTP 404·410) ${fmt(rt.uniqueDead)}건·HTTP 5xx ${fmt(rt.uniqueErr5xx)}건·18개월 넘은 옛 글 ${fmt(rt.uniqueOld)}건을 근거로 대는 빈자리 ${fmt(rt.gapSlots)}자리(질문별)가 확인됐습니다. 질문 ${fmt(rt.withGap)}개에 빈자리 — 빈자리 순위, 경쟁 도메인, 인용 수명 곡선, 원클릭 탈환 브리프(제목·핵심 근거·발행일 신호).`;
+  const oppHtml = assemble(
+    { name: 'opportunities', key: 'opportunities' },
+    { meta, opportunities },
+    {
+      title: oppTitle,
+      description: oppDesc,
+      canonical: `${SITE}/opportunities/`,
+      ogImage: `${SITE}/og/og-opportunities.png`,
+      ogType: 'website',
+      jsonLd: [
+        webpageNode({ canonical: `${SITE}/opportunities/`, title: oppTitle, description: oppDesc }),
+        breadcrumbNode([
+          { name: '인용 유통기한', url: `${SITE}/` },
+          { name: '빈자리 레이더', url: `${SITE}/opportunities/` },
+        ]),
+      ],
+    },
+    { route: { name: 'opportunities', key: 'opportunities' }, meta, data: { opportunities } },
+  );
+  writeRoute('/opportunities/', oppHtml);
+
   // Category pages
-  const urls = [{ loc: `${SITE}/`, lastmod: String(summary.checkedAt || '').slice(0, 10), priority: '1.0' }];
+  const urls = [
+    { loc: `${SITE}/`, lastmod: String(summary.checkedAt || '').slice(0, 10), priority: '1.0' },
+    { loc: `${SITE}/opportunities/`, lastmod: String(summary.checkedAt || '').slice(0, 10), priority: '0.9' },
+  ];
   for (const c of categories) {
     const detail = readJson(path.join(DATA, 'audit', `${c.key}.json`));
     const recs = Object.values(detail.records || {});
@@ -266,7 +303,7 @@ async function main() {
           title: qTitle,
           description: qDesc,
           canonical: `${SITE}/q/${q.slug}/`,
-          ogImage: ogPathFor(c.key),
+          ogImage: ogQuestionPathFor(q.slug),
           ogType: 'article',
           jsonLd: [
             webpageNode({
@@ -333,7 +370,7 @@ async function main() {
     ].join('\n'),
   );
 
-  console.log(`Prerendered ${urls.length} routes (1 home + ${categories.length} categories + ${urls.length - 1 - categories.length} unique questions) + 404.html.`);
+  console.log(`Prerendered ${urls.length} routes (1 home + 1 opportunities + ${categories.length} categories + ${urls.length - 2 - categories.length} unique questions) + 404.html.`);
   console.log(`Wrote dist/sitemap.xml (${urls.length} URLs), dist/robots.txt, dist/_redirects (no catch-all), dist/404.html.`);
 }
 
