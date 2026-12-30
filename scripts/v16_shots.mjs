@@ -50,13 +50,18 @@ async function scrollToSel(page, sel, offset = 0) {
 }
 async function runSwap(page, { question, compIncludes, myUrl }) {
   await page.waitForFunction(() => document.querySelector('[data-swap-state]')?.getAttribute('data-swap-state') === 'ready', null, { timeout: 30000 });
-  await page.selectOption('#swap-q', question);
-  await page.waitForFunction((q) => {
-    const s = document.querySelector('[data-swap-state]');
-    const sel = document.querySelector('#swap-q');
-    return s?.getAttribute('data-swap-state') === 'ready' && sel?.value === q;
-  }, question, { timeout: 30000 });
-  await page.waitForTimeout(600);
+  const cur = await page.locator('#swap-q').inputValue();
+  if (cur !== question) {
+    const prevQ = await page.locator('.swap-qline').textContent().catch(() => '');
+    await page.selectOption('#swap-q', question);
+    // wait until the fetch for the NEW question finished (the question line actually changed)
+    await page.waitForFunction((p) => {
+      const s = document.querySelector('[data-swap-state]');
+      const ql = document.querySelector('.swap-qline');
+      return s?.getAttribute('data-swap-state') === 'ready' && ql && ql.textContent !== p;
+    }, prevQ, { timeout: 30000 });
+    await page.waitForTimeout(500);
+  }
   const opts = await page.locator('#swap-comp option').allTextContents();
   const pick = opts.find((t) => (compIncludes || []).some((s) => t.includes(s))) || opts[0];
   const value = await page.locator('#swap-comp option').evaluateAll((els, needle) => (els.find((e) => e.textContent === needle) || els[0]).value, pick);
@@ -78,8 +83,8 @@ async function runSwap(page, { question, compIncludes, myUrl }) {
   meta.shots.push({ name: 'desktop-home', overflow: await overflow(page), liveWeek: (await page.locator('[data-live-week]').textContent().catch(() => '')) || '' });
   await save(page, 'v16-desktop-home.png', { overflow: await overflow(page) });
 
-  // swap result with competitor-win reasons (real measurement: my example page vs a real cited page)
-  const state = await runSwap(page, { question: Q2, compIncludes: ['joongang.co.kr', 'blog.naver.com'], myUrl: 'https://example.com/' });
+  // swap result with competitor-win reasons (real measurement: my old cited page vs the fresh top citation)
+  const state = await runSwap(page, { question: Q1, compIncludes: ['blog.naver.com'], myUrl: process.env.V16_MYURL || 'https://www.clien.net/service/board/cm_iphonien/15429962' });
   await page.waitForTimeout(400);
   const verdict = await page.getAttribute('[data-swap-result]', 'data-verdict').catch(() => null);
   await scrollToSel(page, '[data-swap-result]', 70);
@@ -101,6 +106,10 @@ async function runSwap(page, { question, compIncludes, myUrl }) {
   await save(page, 'v16-desktop-watch.png', { report: (await page.locator('[data-report-text]').textContent().catch(() => '')).slice(0, 120), overflow: await overflow(page) });
   await ctx.close();
 }
+
+// Worker per-IP limit is 20 requests / 60 s: let the desktop phase's window expire first.
+console.log('waiting 62s for the Worker rate-limit window before the mobile phase…');
+await new Promise((r) => setTimeout(r, 62000));
 
 // ───────────── mobile 390×844 (DPR 2) ─────────────
 {
@@ -125,7 +134,7 @@ async function runSwap(page, { question, compIncludes, myUrl }) {
   await save(page, 'v16-mobile-home.png', { overflow: await overflow(page), runBottom: runBox.bottom, touchUnder44: await smallCount() });
 
   // simulator: example run (competitor win can't be guaranteed, so drive a real comparison)
-  const state = await runSwap(page, { question: Q2, compIncludes: ['joongang.co.kr', 'blog.naver.com'], myUrl: 'https://example.com/' });
+  const state = await runSwap(page, { question: Q1, compIncludes: ['blog.naver.com'], myUrl: process.env.V16_MYURL || 'https://www.clien.net/service/board/cm_iphonien/15429962' });
   await page.waitForTimeout(400);
   await scrollToSel(page, '[data-swap-result]', 56);
   await save(page, 'v16-mobile-swap.png', { state, verdict: await page.getAttribute('[data-swap-result]', 'data-verdict').catch(() => null), overflow: await overflow(page), touchUnder44: await smallCount() });

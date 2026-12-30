@@ -196,6 +196,21 @@ if (d2) {
   check('downloaded .json holds patch + comparison (5) + verdict', !!j.patch && j.patch.jsonLd['@type'] === 'Article' && j.comparison.length === 5 && typeof j.verdict.tone === 'string');
 }
 await page.locator('[data-swap-result]').screenshot({ path: path.join(OUT, 'desktop-swap-result.png') }).catch(() => {});
+// switching the question reloads that question's live citations + competitor domains
+{
+  const prevQ = await page.locator('.swap-qline').textContent();
+  await page.selectOption('#swap-q', 'food-beer-best-wheat-beer');
+  await page.waitForFunction((p) => {
+    const s = document.querySelector('[data-swap-state]');
+    const ql = document.querySelector('.swap-qline');
+    return s?.getAttribute('data-swap-state') === 'ready' && ql && ql.textContent !== p && ql.textContent.includes('밀맥주');
+  }, prevQ, { timeout: 30000 });
+  check('choosing another question reloads its live answer + domains', (await page.locator('[data-swap-question-meta] a[href="https://www.genrank.com/ko-kr/q/food-beer-best-wheat-beer"]').count()) === 1 && (await page.locator('#swap-comp option').count()) >= 5);
+  await page.selectOption('#swap-q', 'ecommerce-best-general-2');
+  await page.waitForFunction(() => document.querySelector('.swap-qline')?.textContent.includes('중고거래'), null, { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector('[data-swap-state]')?.getAttribute('data-swap-state') === 'ready', null, { timeout: 30000 });
+  await page.waitForTimeout(200);
+}
 // invalid my-url → inline run error state (no network)
 await page.fill('[data-swap-myurl]', 'not a url');
 await page.click('[data-swap-run]');

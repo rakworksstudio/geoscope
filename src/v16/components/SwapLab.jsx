@@ -125,13 +125,14 @@ export default function SwapLab({ questions = [], defaultSlug = 'ecommerce-best-
       .finally(() => clearTimeout(slowTimer));
   }, []);
 
+  // Every question selection (select, preset chip, ?q= preselect) fetches its own live answer.
   useEffect(() => {
-    loadQuestion(initialSlug);
+    loadQuestion(slug);
     return () => {
       reqSeq.current += 1;
       runSeq.current += 1;
     };
-  }, [initialSlug, loadQuestion]);
+  }, [slug, loadQuestion]);
 
   const domains = useMemo(() => domainsOf(qState.data?.citations || []), [qState.data]);
   const compInfo = domains.find((d) => d.domain === compDomain) || domains[0] || null;
