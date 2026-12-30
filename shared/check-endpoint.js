@@ -173,8 +173,8 @@ function rememberCache(url, result, nowMs) {
   while (memoryCache.size > MEMORY_CACHE_MAX) memoryCache.delete(memoryCache.keys().next().value);
 }
 
-function cacheKeyFor(url) {
-  return `https://geoscope-check-url.internal/__check?url=${encodeURIComponent(url)}`;
+function cacheKeyFor(url, probeLlms = false) {
+  return `https://geoscope-check-url.internal/__check?url=${encodeURIComponent(url)}${probeLlms ? '&llms=1' : ''}`;
 }
 
 function publicPayload(result, cacheState) {
@@ -288,9 +288,13 @@ export async function handleCheckUrlRequest(request, options = {}) {
     return errorResponse(status, valid.code, valid.message, origin, { 'X-RateLimit-Remaining': String(limit.remaining) });
   }
   const canonicalUrl = valid.url;
+  // v16: `llms=1` adds one SSRF-validated GET of https://<origin>/llms.txt to the answer
+  // (the Citation Swap Lab compares llms.txt presence). It is cached separately.
+  const probeLlms = url.searchParams.get('llms') === '1';
 
   // 1) In-isolate memory cache
-  const mem = memoryCache.get(canonicalUrl);
+  const memKey = probeLlms ? `${canonicalUrl}|llms` : canonicalUrl;
+  const mem = memoryCache.get(memKey);
   if (mem && mem.expiresAt > nowMs) {
     return jsonResponse(200, publicPayload(mem.result, 'HIT'), {
       'Cache-Control': 'public, max-age=600',
@@ -300,7 +304,7 @@ export async function handleCheckUrlRequest(request, options = {}) {
     });
   }
 
-  const cacheKey = cacheKeyFor(canonicalUrl);
+  const cacheKey = cacheKeyFor(canonicalUrl, probeLlms);
 
   // 2) Workers Cache API (shared across isolates)
   if (cache) {
@@ -308,7 +312,7 @@ export async function handleCheckUrlRequest(request, options = {}) {
       const hit = await cache.match(new Request(cacheKey, { method: 'GET' }));
       if (hit) {
         const cached = await hit.json();
-        rememberCache(canonicalUrl, cached, nowMs);
+        rememberCache(memKey, cached, nowMs);
         return jsonResponse(200, publicPayload(cached, 'HIT'), {
           'Cache-Control': 'public, max-age=600',
           'X-Check-Cache': 'HIT',
@@ -324,7 +328,7 @@ export async function handleCheckUrlRequest(request, options = {}) {
   // 3) Coalesce concurrent identical checks
   let result;
   let cacheState = 'MISS';
-  const pending = inflight.get(canonicalUrl);
+  const pending = inflight.get(memKey);
   if (pending) {
     result = await pending;
     cacheState = 'COALESCED';
@@ -334,14 +338,15 @@ export async function handleCheckUrlRequest(request, options = {}) {
       resolveHost,
       nowMs,
       timeoutMs: options.timeoutMs || DEFAULT_TIMEOUT_MS,
+      probeLlms,
     });
-    inflight.set(canonicalUrl, task);
+    inflight.set(memKey, task);
     try {
       result = await task;
     } finally {
-      inflight.delete(canonicalUrl);
+      inflight.delete(memKey);
     }
-    rememberCache(canonicalUrl, result, nowMs);
+    rememberCache(memKey, result, nowMs);
     if (cache) {
       try {
         const stored = new Response(JSON.stringify(result), {

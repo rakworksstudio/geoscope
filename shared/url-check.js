@@ -278,8 +278,10 @@ function parseAttributes(tag) {
   return attrs;
 }
 
-function parseJsonLdDateValues(html) {
-  const out = [];
+function collectJsonLd(html) {
+  const dates = [];
+  const types = [];
+  let blocks = 0;
   const re = /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi;
   let m;
   let count = 0;
@@ -295,6 +297,7 @@ function parseJsonLdDateValues(html) {
     } catch {
       continue;
     }
+    blocks += 1;
     const stack = [data];
     let guard = 0;
     while (stack.length && guard < 200) {
@@ -305,17 +308,32 @@ function parseJsonLdDateValues(html) {
         for (const v of item) stack.push(v);
         continue;
       }
+      const t = item['@type'];
+      if (typeof t === 'string' && t.length <= 60 && types.length < 12 && !types.includes(t)) types.push(t);
+      else if (Array.isArray(t)) for (const x of t) if (typeof x === 'string' && x.length <= 60 && types.length < 12 && !types.includes(x)) types.push(x);
       for (const [key, value] of Object.entries(item)) {
         const k = key.toLowerCase();
         if (typeof value === 'string' && ['datepublished', 'datemodified', 'datecreated', 'uploaddate'].includes(k)) {
-          out.push({ key: k, value });
+          dates.push({ key: k, value });
         } else if (value && typeof value === 'object') {
           stack.push(value);
         }
       }
     }
   }
-  return out;
+  return { dates, blocks, types };
+}
+
+function parseJsonLdDateValues(html) {
+  return collectJsonLd(html).dates;
+}
+
+/** First <h1> text — a cheap "is this a real content page" signal for the swap comparison. */
+function extractH1(html) {
+  const m = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(String(html || ''));
+  if (!m) return null;
+  const text = cleanText(m[1].replace(/<[^>]+>/g, ' '), 120);
+  return text || null;
 }
 
 function parseHtmlMeta(html) {
@@ -365,7 +383,8 @@ function parseHtmlMeta(html) {
     if (/dateModified|modified/i.test(tag) && !meta.modified) meta.modified = { value: dt.trim(), basis: 'time:datetime' };
   }
 
-  for (const item of parseJsonLdDateValues(html)) {
+  const ld = collectJsonLd(html);
+  for (const item of ld.dates) {
     if (item.key === 'datepublished' || item.key === 'datecreated' || item.key === 'uploaddate') {
       if (!meta.jsonLdPublished) meta.jsonLdPublished = { value: item.value, basis: `jsonld:${item.key}` };
     }
@@ -373,6 +392,10 @@ function parseHtmlMeta(html) {
       if (!meta.jsonLdModified) meta.jsonLdModified = { value: item.value, basis: 'jsonld:dateModified' };
     }
   }
+  // v16 swap signals (additive; date precedence above is unchanged):
+  meta.jsonLdBlocks = ld.blocks;
+  meta.jsonLdTypes = ld.types;
+  meta.h1 = extractH1(html);
 
   return meta;
 }
@@ -532,6 +555,10 @@ export function extractMetadata(html, headers, finalUrl, nowMs) {
   return {
     pageTitle: title,
     metaDescription: parsed.description,
+    h1: parsed.h1 || null,
+    jsonLdBlocks: parsed.jsonLdBlocks || 0,
+    jsonLdTypes: parsed.jsonLdTypes || [],
+    hasJsonLd: (parsed.jsonLdBlocks || 0) > 0,
     publishedAt: published ? iso(published.ms) : null,
     modifiedAt: modified ? iso(modified.ms) : null,
     pathDate: path ? iso(path.ms) : null,
@@ -760,6 +787,13 @@ function baseResult(url, checkedAt) {
     redirects: 0,
     pageTitle: null,
     metaDescription: null,
+    h1: null,
+    jsonLdBlocks: 0,
+    jsonLdTypes: [],
+    hasJsonLd: false,
+    contentLength: null,
+    totalContentLength: null,
+    llmsTxt: null,
     publishedAt: null,
     modifiedAt: null,
     pathDate: null,
@@ -774,6 +808,60 @@ function baseResult(url, checkedAt) {
     elapsedMs: 0,
     error: null,
   };
+}
+
+/**
+ * Probe `https://<origin>/llms.txt` — the llms.txt convention AI crawlers can read.
+ * Same SSRF validation as every other URL we touch. Returns { present, httpCode, bytes, url }.
+ */
+export async function probeLlmsTxt(pageUrl, options = {}) {
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+  const resolveHost = options.resolveHost;
+  const timeoutMs = Math.max(1000, Math.min(options.timeoutMs ?? 4000, 10000));
+  const userAgent = options.userAgent || CHECK_USER_AGENT;
+  const maxBytes = options.maxBytes || 64 * 1024;
+  let origin;
+  try {
+    origin = new URL(pageUrl).origin;
+  } catch {
+    return { present: false, httpCode: null, bytes: 0, url: null };
+  }
+  const target = `${origin}/llms.txt`;
+  if (typeof fetchImpl !== 'function') return { present: false, httpCode: null, bytes: 0, url: target };
+  const valid = await validateUrl(target, { resolveHost });
+  if (!valid.ok) return { present: false, httpCode: null, bytes: 0, url: target };
+  const timeout = withTimeout(timeoutMs);
+  try {
+    const res = await fetchImpl(valid.url, {
+      method: 'GET',
+      redirect: 'manual',
+      headers: { 'User-Agent': userAgent, Accept: 'text/plain, text/markdown, */*;q=0.5' },
+      signal: timeout.controller.signal,
+    });
+    const code = res.status;
+    if (code < 200 || code >= 300) {
+      try { if (res.body && typeof res.body.cancel === 'function') await res.body.cancel(); } catch { /* ignore */ }
+      return { present: false, httpCode: code, bytes: 0, url: valid.url };
+    }
+    let bytes = new Uint8Array(0);
+    try { bytes = await readLimitedBytes(res, maxBytes); } catch { bytes = new Uint8Array(0); }
+    const text = decodeBody(bytes, res.headers.get('content-type') || 'text/plain');
+    const head = text.trim().slice(0, 4000);
+    const looksHtml = /^<!doctype html|<html[\s>]/i.test(head);
+    const present = bytes.length > 0 && !looksHtml;
+    return {
+      present,
+      httpCode: code,
+      bytes: bytes.length,
+      url: valid.url,
+      contentType: String(res.headers.get('content-type') || '').split(';')[0] || null,
+      lines: present ? head.split(/\r?\n/).filter((l) => l.trim()).length : 0,
+    };
+  } catch {
+    return { present: false, httpCode: null, bytes: 0, url: valid.url };
+  } finally {
+    timeout.clear();
+  }
 }
 
 function withTimeout(ms) {
@@ -957,6 +1045,24 @@ export async function checkUrl(rawUrl, options = {}) {
       Object.assign(result, meta);
       result.bytesRead = bytes.length;
       result.contentType = contentType.split(';')[0] || null;
+      const clHeader = res.headers.get('content-length');
+      const clNum = clHeader != null && /^\d+$/.test(String(clHeader).trim()) ? Number(clHeader) : null;
+      result.contentLength = clNum != null ? clNum : bytes.length;
+      // Range response (`bytes 0-131071/1234567`) reveals the full document size; the brief
+      // "본문 길이" comparison uses this total when the server exposes it.
+      const crHeader = res.headers.get('content-range');
+      const crTotal = crHeader != null && /\/(\d+)\s*$/.test(String(crHeader)) ? Number(RegExp.$1) : null;
+      result.totalContentLength = crTotal != null && crTotal >= 0 ? crTotal : result.contentLength;
+
+      // v16 (opt-in, `probeLlms: true`): does the site publish /llms.txt? One extra
+      // SSRF-validated GET on the same origin; a failure never breaks the check.
+      if (options.probeLlms) {
+        try {
+          result.llmsTxt = await probeLlmsTxt(result.finalUrl || currentUrl, { fetchImpl, resolveHost, timeoutMs: 4000, userAgent, maxBytes: 64 * 1024 });
+        } catch {
+          result.llmsTxt = { present: false, httpCode: null, bytes: 0, url: null };
+        }
+      }
 
       // Naver Blog (v12): the PC page is an empty frame and the mobile page carries blog_date.
       // When no date was found yet, read se_publishDate / blog_date safely (validated hop,

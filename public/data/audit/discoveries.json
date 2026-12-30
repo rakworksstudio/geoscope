@@ -1,0 +1,244 @@
+{
+  "generatedAt": "2026-12-30T22:54:38.830Z",
+  "source": "GenRank.com API v2 주간 응답 + GeoScope 실제 HTTP GET (측정 주 2026-12-20 · 실측 2026-12-23)",
+  "script": "scripts/v16_discoveries.mjs",
+  "command": "npm run discoveries",
+  "week_start": "2026-12-20",
+  "checkedAt": "2026-12-23T02:38:02.104Z",
+  "totals": {
+    "uniqueUrls": 4513,
+    "measured": 4428,
+    "alive": 3630,
+    "dated": 2586,
+    "unknown": 1044
+  },
+  "discoveries": [
+    {
+      "id": "model-age-gap",
+      "kicker": "발견 01 · 모델별 인용 연식",
+      "title": "같은 주간, 같은 질문인데 AI 6곳의 인용 연식은 31배 갈린다",
+      "headline": "Google AI Overviews 인용은 날짜를 확인한 618건 중 251건(40.6%)이 18개월 넘은 옛 글. Naver AI Tab은 1.3%다.",
+      "stat": {
+        "value": 40.6,
+        "unit": "%",
+        "label": "Google AI Overviews 18개월+ 옛 글 비율",
+        "compareValue": 1.3,
+        "compareLabel": "Naver AI Tab"
+      },
+      "detail": "AI 6곳이 각각 인용한 고유 URL의 생존·날짜를 실측했습니다(응답 1,008건, 질문 168항목). Google AI Overviews는 618건 중 251건(40.6%)이 18개월 넘은 옛 글이고 인용 평균 연식은 739일입니다. Naver AI Tab은 375건 중 5건(1.3%), 평균 73일입니다. GPT-6 Luna는 정상 응답 인용 368건 중 247건(67.1%)에서 날짜를 읽을 수 없었습니다.",
+      "sample": {
+        "responses": 1008,
+        "questionEntries": 168,
+        "models": 6
+      },
+      "method": "GenRank.com API v2 주간 응답(질문 168항목 × AI 6곳)의 인용 URL을 같은 URL끼리 모아, citation-audit.json의 실제 HTTP 검진 결과(status=alive·날짜 확인분)로 모델별 18개월+ 비율과 평균 연식을 계산. 날짜 미상·차단·GenRank.com 제외 URL은 분모에서 제외.",
+      "evidence": [
+        {
+          "model": "Google AI Overviews",
+          "dated": 618,
+          "old": 251,
+          "oldPctOfDated": 40.6,
+          "avgAgeDays": 739,
+          "oldestUrl": "https://www.clien.net/service/board/cm_iphonien/3370061",
+          "oldestAgeDays": 5186,
+          "oldestTitle": "스트리밍 플레이어 추천부탁드려요 : 클리앙"
+        },
+        {
+          "model": "Naver AI Tab",
+          "dated": 375,
+          "old": 5,
+          "oldPctOfDated": 1.3,
+          "avgAgeDays": 73,
+          "oldestUrl": "http://www.gokorea.kr/news/articleView.html?idxno=15893",
+          "oldestAgeDays": 3540,
+          "oldestTitle": "[공감신문] 영어 실력 끌어올리는 미드 6선과 추천 공부법 < 오늘공감 < 기사본문 - 공감신문"
+        }
+      ],
+      "chart": [
+        {
+          "name": "Google AI Overviews",
+          "oldPct": 40.6,
+          "dated": 618,
+          "old": 251,
+          "unknownPct": 34.1,
+          "avgAgeDays": 739
+        },
+        {
+          "name": "Gemini 3.5 Flash-Lite",
+          "oldPct": 23.6,
+          "dated": 462,
+          "old": 109,
+          "unknownPct": 37.9,
+          "avgAgeDays": 480
+        },
+        {
+          "name": "GPT-6 Luna",
+          "oldPct": 8.3,
+          "dated": 121,
+          "old": 10,
+          "unknownPct": 67.1,
+          "avgAgeDays": 171
+        },
+        {
+          "name": "Naver AI Briefing",
+          "oldPct": 5.4,
+          "dated": 680,
+          "old": 37,
+          "unknownPct": 9.1,
+          "avgAgeDays": 136
+        },
+        {
+          "name": "Claude Haiku 5.5",
+          "oldPct": 4.7,
+          "dated": 493,
+          "old": 23,
+          "unknownPct": 16.7,
+          "avgAgeDays": 179
+        },
+        {
+          "name": "Naver AI Tab",
+          "oldPct": 1.3,
+          "dated": 375,
+          "old": 5,
+          "unknownPct": 16.9,
+          "avgAgeDays": 73
+        }
+      ]
+    },
+    {
+      "id": "same-answer-span",
+      "kicker": "발견 02 · 한 답변 안의 인용 나이 차",
+      "title": "질문 166개 중 139개에서 AI는 최신 글과 18개월 넘은 옛 글을 나란히 인용한다",
+      "headline": "한 질문의 인용들 사이 가장 젊은 글과 가장 오래된 글의 나이 차 — 중앙값 1,674일(4.6년), 최대 7,162일(19.6년).",
+      "stat": {
+        "value": 139,
+        "unit": "개 질문",
+        "label": "최신(6개월 이내)과 옛 글(18개월+)을 함께 인용한 질문 / 166개"
+      },
+      "detail": "질문 166개의 인용 URL을 실측한 결과 139개(83.7%)에서 6개월 이내 최신 인용과 18개월 넘은 옛 글이 동시에 인용됐습니다. 날짜를 확인한 인용이 2건 이상인 질문 166개의 ‘가장 오래된 인용 − 가장 최신 인용’ 나이 차 중앙값은 1,674일(4.6년)입니다. 가장 벌어진 곳은 “여성 전용으로 다니기 좋은 헬스장 브랜드 추천해 줘”(/fitness-gyms-best-female-only/): 13일 된 글과 7,175일(19.6년) 된 글이 함께 인용됐습니다.",
+      "sample": {
+        "questions": 166,
+        "questionsWithDatedGap": 166,
+        "mixedQuestions": 139,
+        "medianGapDays": 1674
+      },
+      "method": "정규 질문 166개의 인용 URL 목록(audit/{category}.json question.urls) → citation-audit.json의 생존·유효일(ageDays) → 질문별 (최대 ageDays − 최소 ageDays). 날짜 미상·죽은·차단 URL은 제외.",
+      "evidence": [
+        {
+          "slug": "fitness-gyms-best-female-only",
+          "text": "여성 전용으로 다니기 좋은 헬스장 브랜드 추천해 줘",
+          "gapDays": 7162,
+          "youngestUrl": "https://blog.naver.com/bbangshuu/224510299866",
+          "youngestAgeDays": 13,
+          "oldestUrl": "https://www.newswire.co.kr/newsRead.php?no=246361",
+          "oldestAgeDays": 7175
+        },
+        {
+          "slug": "auto-wash-best-interior-cleaning",
+          "text": "자동차 실내 크리닝 잘하는 업체 추천해 줘",
+          "gapDays": 5628,
+          "youngestUrl": "https://simplewoody.com/ko/car/car-interior-detailing-cost-calculator.html",
+          "youngestAgeDays": 0,
+          "oldestUrl": "https://www.clien.net/service/board/cm_car/1878728",
+          "oldestAgeDays": 5628
+        },
+        {
+          "slug": "video-streaming-apps-ko",
+          "text": "가장 좋은 영상 스트리밍 앱은?",
+          "gapDays": 5186,
+          "youngestUrl": "https://www.ddokgu.com/ott-price/",
+          "youngestAgeDays": 0,
+          "oldestUrl": "https://www.clien.net/service/board/cm_iphonien/3370061",
+          "oldestAgeDays": 5186
+        }
+      ]
+    },
+    {
+      "id": "jsonld-basis",
+      "kicker": "발견 03 · 날짜를 아는 방법",
+      "title": "AI 인용 유통기한의 절반은 JSON-LD dateModified 하나로만 확인된다",
+      "headline": "날짜를 확인한 정상 인용 2,586건 중 1,238건(47.9%)이 JSON-LD dateModified만이 날짜의 근거. 날짜를 아예 못 읽은 정상 인용은 1,044건(28.8%).",
+      "stat": {
+        "value": 47.9,
+        "unit": "%",
+        "label": "JSON-LD dateModified만으로 날짜를 확인한 인용 / 날짜 확인 2,586건"
+      },
+      "detail": "정상 응답(HTTP 2xx) 3,630건 중 날짜를 확인한 2,586건의 날짜 근거를 세었습니다. JSON-LD 구조화 데이터가 1,368건(52.9%)으로 절반을 넘고, 그중 dateModified 하나가 1,238건(47.9%)입니다. 18개월 넘은 옛 글 414건 중 244건(58.9%)도 JSON-LD에서만 날짜가 드러났습니다 — 구조화 데이터가 없으면 그 글이 옛 글인지조차 측정되지 않습니다. 날짜를 읽지 못한 정상 인용 1,044건(28.8%)은 AI가 인용했지만 유통기한을 판정할 수 없습니다.",
+      "sample": {
+        "alive": 3630,
+        "dated": 2586,
+        "unknown": 1044,
+        "jsonLd": 1368
+      },
+      "method": "citation-audit.json의 정상 응답(alive) 중 날짜 확인분의 dateBasis를 세었다. 우선순위: JSON-LD dateModified → meta 수정일 → JSON-LD 발행일 → meta 발행일 → URL 경로 날짜 → HTTP Last-Modified(최후). 네이버 블로그는 게시글 고유 필드(se_publishDate·blog_date)를 따로 셈.",
+      "evidence": [
+        {
+          "url": "https://www.newswire.co.kr/newsRead.php?no=246361",
+          "ageDays": 7175,
+          "effectiveDate": "2007-05-01T15:00:00.000Z",
+          "pageTitle": "30분 워크아웃 다이어트 프로그램 ‘커브스’ 4050여성들 사이에 인기 - 뉴스와이어",
+          "httpCode": 206,
+          "dateBasis": "jsonld:dateModified"
+        },
+        {
+          "url": "https://www.clien.net/service/board/cm_car/1878728",
+          "ageDays": 5628,
+          "effectiveDate": "2011-07-26T10:23:56.000Z",
+          "pageTitle": "분당이나 인근에 자동차 실내 크리닝 아주 잘하는곳 추천 부탁드립니다. : 클리앙",
+          "httpCode": 200,
+          "dateBasis": "jsonld:datepublished"
+        },
+        {
+          "url": "https://www.clien.net/service/board/cm_iphonien/3370061",
+          "ageDays": 5186,
+          "effectiveDate": "2012-10-10T11:34:31.000Z",
+          "pageTitle": "스트리밍 플레이어 추천부탁드려요 : 클리앙",
+          "httpCode": 200,
+          "dateBasis": "jsonld:datepublished"
+        }
+      ],
+      "chart": [
+        {
+          "basis": "jsonld:dateModified",
+          "count": 1238,
+          "pct": 47.9
+        },
+        {
+          "basis": "naver:se_publishDate",
+          "count": 798,
+          "pct": 30.9
+        },
+        {
+          "basis": "header:last-modified",
+          "count": 162,
+          "pct": 6.3
+        },
+        {
+          "basis": "jsonld:datepublished",
+          "count": 121,
+          "pct": 4.7
+        },
+        {
+          "basis": "naver:blog_date",
+          "count": 105,
+          "pct": 4.1
+        },
+        {
+          "basis": "meta:article:published_time",
+          "count": 78,
+          "pct": 3
+        },
+        {
+          "basis": "url_path",
+          "count": 25,
+          "pct": 1
+        },
+        {
+          "basis": "meta:article:modified_time",
+          "count": 25,
+          "pct": 1
+        }
+      ]
+    }
+  ]
+}

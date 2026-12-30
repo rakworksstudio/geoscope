@@ -15,8 +15,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { questionRadar, rankQuestions, gapKindOf, GENRANK_QUESTION_BASE } from '../src/v11/radar.js';
-import { hostOf, pct } from '../src/v11/format.js';
+import { questionRadar, rankQuestions, gapKindOf, GENRANK_QUESTION_BASE } from '../src/v16/lib/radar.js';
+import { hostOf, pct } from '../src/v16/lib/format.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'public/data');
