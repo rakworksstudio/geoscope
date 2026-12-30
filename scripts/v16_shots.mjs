@@ -83,8 +83,8 @@ async function runSwap(page, { question, compIncludes, myUrl }) {
   meta.shots.push({ name: 'desktop-home', overflow: await overflow(page), liveWeek: (await page.locator('[data-live-week]').textContent().catch(() => '')) || '' });
   await save(page, 'v16-desktop-home.png', { overflow: await overflow(page) });
 
-  // swap result with competitor-win reasons (real measurement: my old cited page vs the fresh top citation)
-  const state = await runSwap(page, { question: Q1, compIncludes: ['blog.naver.com'], myUrl: process.env.V16_MYURL || 'https://www.clien.net/service/board/cm_iphonien/15429962' });
+  // swap result with competitor-win reasons (real measurement: a stand-in "my page" vs joongang.co.kr cited for 밀맥주)
+  const state = await runSwap(page, { question: Q2, compIncludes: ['joongang.co.kr'], myUrl: process.env.V16_MYURL || 'https://example.com/' });
   await page.waitForTimeout(400);
   const verdict = await page.getAttribute('[data-swap-result]', 'data-verdict').catch(() => null);
   await scrollToSel(page, '[data-swap-result]', 70);
@@ -134,7 +134,7 @@ await new Promise((r) => setTimeout(r, 62000));
   await save(page, 'v16-mobile-home.png', { overflow: await overflow(page), runBottom: runBox.bottom, touchUnder44: await smallCount() });
 
   // simulator: example run (competitor win can't be guaranteed, so drive a real comparison)
-  const state = await runSwap(page, { question: Q1, compIncludes: ['blog.naver.com'], myUrl: process.env.V16_MYURL || 'https://www.clien.net/service/board/cm_iphonien/15429962' });
+  const state = await runSwap(page, { question: Q2, compIncludes: ['joongang.co.kr'], myUrl: process.env.V16_MYURL || 'https://example.com/' });
   await page.waitForTimeout(400);
   await scrollToSel(page, '[data-swap-result]', 56);
   await save(page, 'v16-mobile-swap.png', { state, verdict: await page.getAttribute('[data-swap-result]', 'data-verdict').catch(() => null), overflow: await overflow(page), touchUnder44: await smallCount() });

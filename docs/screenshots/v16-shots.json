@@ -1,6 +1,6 @@
 {
   "site": "https://geoscope-21z.pages.dev",
-  "capturedAt": "2026-12-30T23:05:10.312Z",
+  "capturedAt": "2026-12-30T23:14:55.747Z",
   "shots": [
     {
       "name": "desktop-home",
@@ -14,19 +14,19 @@
     },
     {
       "file": "docs/screenshots/v16-desktop-swap.png",
-      "bytes": 97756,
+      "bytes": 112273,
       "state": "done",
-      "verdict": "me",
+      "verdict": "comp",
       "overflow": 0
     },
     {
       "file": "docs/screenshots/v16-desktop-patch.png",
-      "bytes": 137848,
+      "bytes": 133089,
       "overflow": 0
     },
     {
       "file": "docs/screenshots/v16-desktop-watch.png",
-      "bytes": 128298,
+      "bytes": 128290,
       "report": "*GeoScope 주간 인용 보고 — 2026-12-31*\n측정 주 2026-12-27 · 워치리스트 3개 · GeoScope 인용 워룸\n\n• Q. 중고거래 앱 뭐가 좋아? — 첫 스냅샷(인용 4건 기록)\n• Q. ",
       "overflow": 0
     },
@@ -39,20 +39,20 @@
     },
     {
       "file": "docs/screenshots/v16-mobile-swap.png",
-      "bytes": 114029,
+      "bytes": 118280,
       "state": "done",
-      "verdict": "me",
+      "verdict": "comp",
       "overflow": 0,
       "touchUnder44": 0
     },
     {
       "file": "docs/screenshots/v16-mobile-patch.png",
-      "bytes": 141556,
+      "bytes": 138828,
       "overflow": 0
     },
     {
       "file": "docs/screenshots/v16-mobile-watch.png",
-      "bytes": 148761,
+      "bytes": 148715,
       "overflow": 0,
       "touchUnder44": 0
     },
