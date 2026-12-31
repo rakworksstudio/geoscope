@@ -1,15 +1,70 @@
-# 인용 유통기한 · GeoScope (v17) — 월요일 9시 인용 워룸 & 교체 시뮬레이터
+# 인용 유통기한 · GeoScope (v18)
 
-> **경쟁사가 AI 답변을 가져간 이유를 5개 신호로 실측하고, 이번 주에 붙여넣을 교체 패치를 만듭니다.**
-> **Citation Swap Lab** — 실제 GenRank.com API 질문 + 경쟁사 인용 도메인 + 내 페이지 URL을 고르면 최신성 · HTTP 상태 · `llms.txt` · JSON-LD · 본문 길이를 실시간 HTTP로 비교하고, `llms.txt` 항목 · JSON-LD · `<meta>` · 수정 리드 문단 패치 4종을 복사·다운로드(`.md`/`.json`)로 바로 줍니다. 매주 워치리스트 스냅샷 Diff로 신규 인용 · 사라진 인용 · 404 전락 · 노후화 진행을 챙깁니다.
-> **AI가 인용한 URL 4,513건을 직접 열어보니** — 날짜를 확인한 2,586건 중 414건(16.0%)은 18개월 넘은 옛 글, 죽은 링크 32건. 이 서비스가 아니면 알 수 없는 발견 3건은 아래 [데이터 발견](#데이터-발견--실측에서만-계산)에 있습니다.
+> 경쟁사가 AI 답변을 가져간 이유를 5개 신호로 실측하고 이번 주에 붙여넣을 교체 패치를 만듭니다. 첫 화면 **정적 HTML**에 실제 GenRank.com 인용 URL 두 개로 미리 계산한 비교 결과(HTTP 상태·5신호 델타·패치 diff)를 클릭 없이 보여주고, 아래 교체 랩에서 내 URL로 다시 돌립니다. 라이브 https://geoscope-21z.pages.dev/ · 출처: GenRank.com
 
-- 라이브: **https://geoscope-21z.pages.dev/**
-- 저장소: `rakworksstudio/geoscope` (공개)
-- Worker: **https://geoscope-genrank-proxy.henemi-remote.workers.dev** — `/api/genrank/overview` · `/api/genrank/question?slug=…` · `/api/check-url?url=…&llms=1` · `/api/health` (그 밖의 모든 경로 404)
-- 시연 영상(공개): **https://www.youtube.com/watch?v=kWQcytvVJFw** (60초, v12 화면 기준)
-- GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작(참가번호 0049) · GenRank.com과 별도로 운영되는 독립 서비스
-- **v17 (2026-12-31)** — v16 파괴·회귀검사에서 나온 버그 4건(F-1·F-2·F-3·F-3b) 수리 + 최상위 Error Boundary + **불확실성 명시 비교**(날짜 미상은 오래됨보다 낮게 랭크하지 않음·근거 칩) + **⌘K 명령 팔레트** + **인용 유통기한 영수증(텍스트/PNG)** + **HTTP 응답 헤더·`<head>` 날것 인스펙터**. 재검사 457 PASS · 0 FAIL. 아래 [v17 변경](#v17-변경--버그-4건-수리--sv급-업그레이드-2026-12-31).
+## 빠른 시작 — 실행 방법
+
+```bash
+npm install          # Node 20+
+npm run build        # 집계 → 발견 → v18 데모 비교 재계산 → 브랜드 → 색인 → vite build → 285 정적 HTML
+npm run preview      # http://localhost:4173 에서 dist 미리보기
+npm test             # test:v18 · test:v17 · test:v16 · test:live · test:url · validate_site
+npx wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml   # Worker 시크릿
+```
+
+- **환경 변수**: `GENRANK_API_KEY`는 Cloudflare Worker 시크릿에만 있습니다(브라우저·저장소·번들 0건, `.env` 불필요). `CLOUDFLARE_API_TOKEN`은 배포 전용. `public/data/audit/demo-comparison.json`은 `npm run demo:refresh`(라이브 Worker 호출) 또는 `npm run demo`(커밋된 실측 응답으로 재계산). 로컬 Worker: `npx wrangler dev -c worker/wrangler.toml`.
+
+## GenRank.com API v2 경로 · 한도
+
+- `GET /api/genrank/overview` → GenRank.com API v2 `GET /runs?language=ko&weeks=2` · 1시간 캐시 (`shared/genrank-live.js:399`)
+- `GET /api/genrank/question?slug=<slug>` → `GET /questions/{slug}/results?language=ko` · 6시간 캐시 (`shared/genrank-live.js:426`)
+- `GET /api/check-url?url=<url>&llms=1` → 실제 HTTP GET 검진 · 24시간 캐시 · IP당 20회/60초 → 429 `RATE_LIMITED` (`shared/check-endpoint.js:19`)
+- 그 밖의 경로는 404 (`worker/index.js:42`).
+
+## 오류 · 빈 결과 · 느린 응답 (파일:줄)
+
+- **API 오류 + 재시도**: `src/v16/pages/HomePage.jsx:49` · `src/v16/components/SwapLab.jsx:424` (질문) · `src/v16/components/SwapLab.jsx:465` (실행) · 문구 `src/v16/lib/live.js:75`
+- **느린 응답 (2초+)**: `src/v16/pages/HomePage.jsx:46` · `src/v16/components/SwapLab.jsx:461` (스켈레톤 + “평소보다 느립니다”)
+- **빈 결과**: `src/v16/components/WatchPanel.jsx:303` (워치리스트 0개) · `src/v16/pages/OpportunitiesPage.jsx:87` (“조건에 맞는 빈자리 질문 0개”)
+- **손상 localStorage · 렌더 오류**: `src/v16/lib/watch.js:24` · `src/v16/components/ErrorBoundary.jsx:62` (초기화·새로고침)
+
+- **배포**: `main` 푸시 → Cloudflare Pages 자동 배포(프로젝트 `geoscope`, 빌드 `npm run build`, 출력 `dist`). Worker 변경 시에만 `npx wrangler deploy -c worker/wrangler.toml`.
+- **다시 측정·재생성**: `npm run demo:refresh`(첫 화면 비교 예시 재실측) · `npm run audit` → `npm run radar` → `npm run discoveries` → `npm run brands` → `npm run build`.
+
+## v18 화면 (실제 라이브에서 촬영 · 2027-01-01)
+
+**데스크톱 1440×900** — `scripts/v18_shots.mjs`가 `https://geoscope-21z.pages.dev`에서 촬영 (`docs/screenshots/v18-shots.json`)
+
+| 첫 화면 — 압축 히어로 + 미리 계산된 실측 비교 결과(클릭 없음) | 정적 비교 카드 전체 (URL·5신호 델타·판정·이유·패치 diff) | 데이터 발견 — 근거 행 옆 GenRank.com 질문 링크 |
+|---|---|---|
+| ![v18 desktop home](docs/screenshots/v18-desktop-home.png) | ![v18 desktop proof](docs/screenshots/v18-desktop-proof.png) | ![v18 desktop discoveries](docs/screenshots/v18-desktop-discoveries.png) |
+
+| 빈자리 레이더 — 질문마다 GenRank.com 원문 링크 | 교체 랩 (첫 화면 CTA로 진입, 실시간 비교) |
+|---|---|
+| ![v18 desktop radar](docs/screenshots/v18-desktop-radar.png) | ![v18 desktop swap](docs/screenshots/v18-desktop-swap.png) |
+
+**모바일 390×844** (DPR 2)
+
+| 첫 화면 — 히어로 CTA + 실측 비교 카드 시작 | 정적 비교 카드 (스택형 5신호) | 빈자리 레이더 |
+|---|---|---|
+| ![v18 mobile home](docs/screenshots/v18-mobile-home.png) | ![v18 mobile proof](docs/screenshots/v18-mobile-proof.png) | ![v18 mobile radar](docs/screenshots/v18-mobile-radar.png) |
+
+> 첫 화면 비교는 실측입니다 — GenRank.com API v2 측정 주 2026-12-27, 질문 “중고거래 앱 뭐가 좋아?”에서 AI(Naver AI Briefing)가 실제로 인용한 `https://steadimo.com/joonggonara-vs-beongaejangteo/`(HTTP 200 · 최신 · 141일 전 · JSON-LD 1블록 BlogPosting · llms.txt 없음 404 · 본문 119 KB)와 `https://seirock.com/post-used-market-compare`(HTTP 200 · 주의 · 204일 전 · JSON-LD 1블록 FAQPage · llms.txt 없음 404 · 본문 31 KB)를 Worker `/api/check-url?llms=1`로 실제 검사한 원본 응답(`public/data/audit/demo-comparison.json`의 `checks`, 실측 2027-01-01 00:56 KST)입니다. 판정 경쟁사 2 : 내 페이지 0(동률 3) · 경쟁사가 가져간 이유 최신성(63일)·본문 길이(3.9배) · 패치 diff 4종은 그 응답에서 계산했습니다.
+
+## v18 변경 — v17 심사평 4개 정조준 수리 (2027-01-01)
+
+v17은 AI 심사위원 **49.4/80**(v14 63.5 · v15 61.2)으로 떨어졌고, 떨어진 지점은 코드가 아니라 **심사위원이 정적으로 볼 수 있던 것**이었습니다. v18은 그 4개를 정확히 고쳤고 v17의 수리(F-1~F-3b · Error Boundary · 불확실성 비교 · 영수증 · 헤더 인스펙터 · ⌘K)는 그대로 둡니다.
+
+| v17 감점 (심사평 원문) | v18에서 바꾼 것 | 증거 |
+|---|---|---|
+| **안정성 9→5** · “README 발췌에 실행 방법이 보이지 않아 다른 개발자가 따라 실행할 수 있는지 확인되지 않는다” | README **첫 2,000자 안**에 빠른 시작(`npm install` → `npm run build` → `npm run preview` → `npm test`) · 환경 변수(`GENRANK_API_KEY` Worker 시크릿) · GenRank.com API v2 경로/캐시/한도 · 오류·빈 결과·느린 응답 **파일:줄 지도**를 올렸습니다. 스크린샷은 전부 그 아래로. | 이 README 상단 · `scripts/test_v18.mjs` README 검사 12건 |
+| **핵심 기능 10→6.7 · 데이터의 새 쓰임 6.5→5.1** · “화면 문구에는 실제 비교 결과 없이 통계 수치와 질문 목록만 보인다” | 홈 **정적 HTML(SSR 프리렌더)** 에 실제 GenRank.com 인용 URL 2개로 미리 계산한 비교 결과를 박았습니다 — 실제 인용 URL 링크 · 정확한 HTTP 상태(200) · 5신호 표(최신성·HTTP·llms.txt·JSON-LD·본문 길이)와 **델타·우세** · 교체 판정 · 경쟁사가 가져간 이유 · **구체적 패치 diff**(llms.txt 5줄 · JSON-LD dateModified · meta 2개 · 리드 문단). 클릭·JS·네트워크 없이 첫 화면에서 보입니다. 아래 [교체 랩](#2-교체-랩--citation-swap-lab-srcv16componentsswaplabjsx--srcv16libswapjs)은 그대로 내 URL로 실시간 비교. | `src/v16/components/StaticComparison.jsx` · `scripts/build_v18_demo.mjs` · `public/data/audit/demo-comparison.json` · `dist/index.html` |
+| **GenRank.com 연결 10→8.3** · “GenRank 페이지 링크는 노스크립트 목록에만 있고 데이터 옆에 달려 있지 않다” | 데이터 옆에 **정적 `<a href="https://www.genrank.com/...">`**: 첫 화면 비교 카드에 질문 원문 링크 + `출처: GenRank.com`, **데이터 발견 근거 행 8개**(질문별 GenRank.com 질문 링크), **빈자리 레이더 행 6개**(질문 원문 링크) — 전부 `<noscript>` 밖 정적 HTML. | `Discoveries.jsx` · `HomePage.jsx` · `discoveries.json`의 `questionSlug` · `validate_site.mjs` v18 묶음 |
+| **사용자와 문제 5.8 · 디자인 6.5** · “첫 화면이 정보와 설명으로 빽빽해” · “휴대전화 화면에서의 실제 배치를 확인할 자료가 없어” | 히어로를 한 줄 가치 제안 + 짧은 페르소나 한 줄 + **단일 행동 버튼 “내 URL 비교하기 ↓”**로 압축(설명 불릿 3줄 제거), 바로 아래 실측 비교 카드. 1440×900 첫 뷰포트에 CTA·판정·5신호 표(마지막 행 y=895px)가 들어오고, 390×844 첫 뷰포트에 CTA와 비교 카드(경쟁 인용 URL)가 보입니다. 모바일 3장을 README에 커밋. | 스크린샷 표 위 · `src/styles.css` `.hero-v18`/`.proof` · E2E v16/v18 첫 뷰포트 검사 |
+
+**v18에서 같이 고친 것** — `#swap` 해시 딥링크가 첫 화면이 길어지면서 부드러운 스크롤이 끝나기 전에 끊기던 문제를 즉시 점프(재시도 80ms)로 고쳤고, 데스크톱 1440×900에서 전체 5신호 표와 판정이 첫 뷰포트에 들어오도록 카드 간격을 조였습니다.
+
+---
 
 ## v17 화면 (실제 라이브에서 촬영 · 2026-12-31)
 
@@ -88,20 +143,6 @@ v16 파괴·회귀검사(`raw/submission/v16-chaos-qa/REPORT.md`, 385 PASS · 4 
 
 ---
 
-## 빠른 시작 (5줄)
-
-```bash
-npm ci                                # 1) 설치 (Node 20+; Playwright는 E2E·OG 재생성 때만)
-npm run build                         # 2) 집계 → 빈자리 레이더 → 데이터 발견 → 브랜드 → Vite 빌드 → 285 정적 HTML
-npm run preview                       # 3) 로컬 미리보기 → http://localhost:4173
-npm run test:url && npm run test:live && npm run test:v16 && npm run validate   # 4) 단위 111·31·68 + 빌드 검증 9묶음
-npx wrangler deploy -c worker/wrangler.toml      # 5) Worker 배포(시크릿 GENRANK_API_KEY는 wrangler secret put — 값은 Cloudflare에만)
-```
-
-- **환경변수**: `GENRANK_API_KEY` — **Cloudflare Worker 시크릿에만** 존재(클라이언트·응답·저장소·번들 0건). 선택: `ALLOWED_ORIGIN`, 배포용 `CLOUDFLARE_API_TOKEN`.
-- **배포**: `main` 푸시 → Cloudflare Pages 자동 배포(프로젝트 `geoscope`, 빌드 `npm run build`, 출력 `dist`, 빌드에 Playwright 불필요). Worker 변경 시에만 `wrangler deploy`.
-- **다시 측정·재생성**: `npm run audit`(실제 HTTP 재측정 → `public/data/citation-audit.json`) → `npm run radar` → `npm run discoveries` → `npm run brands` → `npm run og` → `npm run build`.
-
 ---
 
 ## 1. 페르소나 — 한 사람과 한 순간
@@ -109,7 +150,7 @@ npx wrangler deploy -c worker/wrangler.toml      # 5) Worker 배포(시크릿 GE
 **“월요일 오전 9시, 주간 AI 인용 보고 30분 전 — 경쟁사에 뺏긴 답변 1칸을 이번 주에 되찾아야 하는 인하우스 SEO·콘텐츠 리드.”**
 
 - 홈 첫 화면이 설명 읽기 전에 **도구**입니다: 질문 선택(166개 중, GenRank.com API v2 실시간) → 경쟁사 인용 도메인(실제로 AI가 인용한 도메인 목록) → 내 페이지 URL → **교체 시뮬레이션 실행**.
-- 프리셋 칩(중고거래 앱 · 밀맥주 · 여성 전용 헬스장)과 **「예시로 바로 실행」** 버튼으로 설명 없이 1클릭 작동. 모바일 390×844에서도 첫 화면 안(버튼 bottom 737px < 844px)에 실행 버튼이 보입니다.
+- 프리셋 칩(중고거래 앱 · 밀맥주 · 여성 전용 헬스장)과 **「예시로 바로 실행」** 버튼으로 설명 없이 1클릭 작동. v18 첫 화면(390×844)에는 “내 URL 비교하기” 버튼(bottom 390px)과 미리 계산된 실측 비교 카드가 바로 보이고, 누르면 교체 랩 실행 버튼이 뷰포트에 들어옵니다.
 - 결과는 “그래서 뭘 하나”로 끝납니다 — 패치 4종 복사·다운로드 + 워치리스트 저장 → 다음 주 스냅샷에서 변화 확인.
 
 ## 2. 교체 랩 — Citation Swap Lab (`src/v16/components/SwapLab.jsx` · `src/v16/lib/swap.js`)

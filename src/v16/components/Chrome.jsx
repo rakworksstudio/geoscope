@@ -118,9 +118,9 @@ export function SiteFooter({ week }) {
   );
 }
 
-export function GenRankLink({ href, children = 'GenRank.com 원문 ↗', className = 'src-link' }) {
+export function GenRankLink({ href, children = 'GenRank.com 원문 ↗', className = 'src-link', ...rest }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className} {...rest}>
       {children}
     </a>
   );

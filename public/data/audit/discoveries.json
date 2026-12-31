@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T23:09:13.873Z",
+  "generatedAt": "2026-12-31T16:19:40.948Z",
   "source": "GenRank.com API v2 주간 응답 + GeoScope 실제 HTTP GET (측정 주 2026-12-20 · 실측 2026-12-23)",
   "script": "scripts/v16_discoveries.mjs",
   "command": "npm run discoveries",
@@ -41,7 +41,8 @@
           "avgAgeDays": 739,
           "oldestUrl": "https://www.clien.net/service/board/cm_iphonien/3370061",
           "oldestAgeDays": 5186,
-          "oldestTitle": "스트리밍 플레이어 추천부탁드려요 : 클리앙"
+          "oldestTitle": "스트리밍 플레이어 추천부탁드려요 : 클리앙",
+          "questionSlug": "video-streaming-apps-ko"
         },
         {
           "model": "Naver AI Tab",
@@ -51,7 +52,8 @@
           "avgAgeDays": 73,
           "oldestUrl": "http://www.gokorea.kr/news/articleView.html?idxno=15893",
           "oldestAgeDays": 3540,
-          "oldestTitle": "[공감신문] 영어 실력 끌어올리는 미드 6선과 추천 공부법 < 오늘공감 < 기사본문 - 공감신문"
+          "oldestTitle": "[공감신문] 영어 실력 끌어올리는 미드 6선과 추천 공부법 < 오늘공감 < 기사본문 - 공감신문",
+          "questionSlug": "tv-comedy-best-general"
         }
       ],
       "chart": [
@@ -126,6 +128,7 @@
       "evidence": [
         {
           "slug": "fitness-gyms-best-female-only",
+          "questionSlug": "fitness-gyms-best-female-only",
           "text": "여성 전용으로 다니기 좋은 헬스장 브랜드 추천해 줘",
           "gapDays": 7162,
           "youngestUrl": "https://blog.naver.com/bbangshuu/224510299866",
@@ -135,6 +138,7 @@
         },
         {
           "slug": "auto-wash-best-interior-cleaning",
+          "questionSlug": "auto-wash-best-interior-cleaning",
           "text": "자동차 실내 크리닝 잘하는 업체 추천해 줘",
           "gapDays": 5628,
           "youngestUrl": "https://simplewoody.com/ko/car/car-interior-detailing-cost-calculator.html",
@@ -144,6 +148,7 @@
         },
         {
           "slug": "video-streaming-apps-ko",
+          "questionSlug": "video-streaming-apps-ko",
           "text": "가장 좋은 영상 스트리밍 앱은?",
           "gapDays": 5186,
           "youngestUrl": "https://www.ddokgu.com/ott-price/",
@@ -178,7 +183,8 @@
           "effectiveDate": "2007-05-01T15:00:00.000Z",
           "pageTitle": "30분 워크아웃 다이어트 프로그램 ‘커브스’ 4050여성들 사이에 인기 - 뉴스와이어",
           "httpCode": 206,
-          "dateBasis": "jsonld:dateModified"
+          "dateBasis": "jsonld:dateModified",
+          "questionSlug": "fitness-gyms-best-female-only"
         },
         {
           "url": "https://www.clien.net/service/board/cm_car/1878728",
@@ -186,7 +192,8 @@
           "effectiveDate": "2011-07-26T10:23:56.000Z",
           "pageTitle": "분당이나 인근에 자동차 실내 크리닝 아주 잘하는곳 추천 부탁드립니다. : 클리앙",
           "httpCode": 200,
-          "dateBasis": "jsonld:datepublished"
+          "dateBasis": "jsonld:datepublished",
+          "questionSlug": "auto-wash-best-interior-cleaning"
         },
         {
           "url": "https://www.clien.net/service/board/cm_iphonien/3370061",
@@ -194,7 +201,8 @@
           "effectiveDate": "2012-10-10T11:34:31.000Z",
           "pageTitle": "스트리밍 플레이어 추천부탁드려요 : 클리앙",
           "httpCode": 200,
-          "dateBasis": "jsonld:datepublished"
+          "dateBasis": "jsonld:datepublished",
+          "questionSlug": "video-streaming-apps-ko"
         }
       ],
       "chart": [

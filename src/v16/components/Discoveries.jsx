@@ -87,6 +87,14 @@ function Evidence({ d }) {
                   </a>
                 </>
               ) : null}
+              {e.questionSlug ? (
+                <>
+                  {' · '}
+                  <GenRankLink href={GENRANK.question(e.questionSlug)} data-evidence-genrank={e.questionSlug}>
+                    GenRank.com 질문 ↗
+                  </GenRankLink>
+                </>
+              ) : null}
             </span>
           </li>
         ))}
@@ -100,7 +108,10 @@ function Evidence({ d }) {
           <li key={e.slug}>
             <Link href={`/q/${e.slug}/`} className="src-link">
               “{e.text}” 질문 검진표 →
-            </Link>
+            </Link>{' '}
+            <GenRankLink href={GENRANK.question(e.questionSlug || e.slug)} className="src-link dev-genrank" data-evidence-genrank={e.questionSlug || e.slug}>
+              GenRank.com 질문 ↗
+            </GenRankLink>
             <span className="mono dev-urls">
               최신 {e.youngestUrl.replace(/^https?:\/\/(www\.)?/, '').slice(0, 42)}… ({Math.round(e.youngestAgeDays)}일) · 최고령 {e.oldestUrl.replace(/^https?:\/\/(www\.)?/, '').slice(0, 42)}… ({e.oldestAgeDays.toLocaleString('ko-KR')}일)
             </span>
@@ -120,6 +131,14 @@ function Evidence({ d }) {
             <span className="mono dev-urls">
               {e.effectiveDate?.slice(0, 10)} · {e.ageDays.toLocaleString('ko-KR')}일 · HTTP {e.httpCode} · {e.dateBasis}
             </span>
+            {e.questionSlug ? (
+              <>
+                {' '}
+                <GenRankLink href={GENRANK.question(e.questionSlug)} data-evidence-genrank={e.questionSlug}>
+                  GenRank.com 질문 ↗
+                </GenRankLink>
+              </>
+            ) : null}
           </li>
         ))}
       </ul>

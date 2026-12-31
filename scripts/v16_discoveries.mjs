@@ -32,6 +32,15 @@ export function computeDiscoveries({ audit, questionsDocs, questionIndex, auditD
   const aliveDated = alive.filter((r) => r.freshness === 'fresh' || r.freshness === 'caution' || r.freshness === 'old');
   const aliveUnknown = alive.filter((r) => r.freshness === 'unknown');
 
+  // v18 — which GenRank.com question cites a URL (so every evidence row can link to the
+  // GenRank.com question page right next to the measured data in the static HTML).
+  const urlToQuestion = new Map();
+  for (const detail of auditDetails || []) {
+    for (const q of detail.questions || []) {
+      for (const u of q.urls || []) if (u && !urlToQuestion.has(u)) urlToQuestion.set(u, q.slug);
+    }
+  }
+
   // ── 공통: 응답 단위 인용 집계 (질문 168항목 × AI 6곳 = 1,008 응답) ──
   const modelNames = {};
   for (const doc of questionsDocs) for (const q of doc.questions || []) for (const m of q.models || []) modelNames[m.model_id] = m.name;
@@ -120,6 +129,7 @@ export function computeDiscoveries({ audit, questionsDocs, questionIndex, auditD
       oldestUrl: m.oldest[0]?.url || null,
       oldestAgeDays: m.oldest[0]?.ageDays ?? null,
       oldestTitle: m.oldest[0]?.pageTitle || '',
+      questionSlug: urlToQuestion.get(m.oldest[0]?.url) || null,
     })),
     chart: models.map((m) => ({ name: m.name, oldPct: m.oldPctOfDated, dated: m.dated, old: m.old, unknownPct: pct1(m.unknown, m.alive), avgAgeDays: m.avgAgeDays })),
   };
@@ -181,8 +191,8 @@ export function computeDiscoveries({ audit, questionsDocs, questionIndex, auditD
     sample: { questions: respondedQuestions, questionsWithDatedGap: questionGaps.length, mixedQuestions, medianGapDays: medianGap },
     method: '정규 질문 166개의 인용 URL 목록(audit/{category}.json question.urls) → citation-audit.json의 생존·유효일(ageDays) → 질문별 (최대 ageDays − 최소 ageDays). 날짜 미상·죽은·차단 URL은 제외.',
     evidence: [
-      { slug: topGap.slug, text: topGap.text, gapDays: topGap.gapDays, youngestUrl: topGap.youngestUrl, youngestAgeDays: topGap.youngestAgeDays, oldestUrl: topGap.oldestUrl, oldestAgeDays: topGap.oldestAgeDays },
-      ...[...questionGaps].sort((a, b) => b.gapDays - a.gapDays).slice(1, 3).map((g) => ({ slug: g.slug, text: g.text, gapDays: g.gapDays, youngestUrl: g.youngestUrl, youngestAgeDays: g.youngestAgeDays, oldestUrl: g.oldestUrl, oldestAgeDays: g.oldestAgeDays })),
+      { slug: topGap.slug, questionSlug: topGap.slug, text: topGap.text, gapDays: topGap.gapDays, youngestUrl: topGap.youngestUrl, youngestAgeDays: topGap.youngestAgeDays, oldestUrl: topGap.oldestUrl, oldestAgeDays: topGap.oldestAgeDays },
+      ...[...questionGaps].sort((a, b) => b.gapDays - a.gapDays).slice(1, 3).map((g) => ({ slug: g.slug, questionSlug: g.slug, text: g.text, gapDays: g.gapDays, youngestUrl: g.youngestUrl, youngestAgeDays: g.youngestAgeDays, oldestUrl: g.oldestUrl, oldestAgeDays: g.oldestAgeDays })),
     ],
   };
 
@@ -194,7 +204,7 @@ export function computeDiscoveries({ audit, questionsDocs, questionIndex, auditD
   const dateModified = basisRows.find((r) => r.basis === 'jsonld:dateModified');
   const jsonldOld = aliveDated.filter((r) => r.freshness === 'old' && String(r.dateBasis || '').startsWith('jsonld:'));
   const oldAll = aliveDated.filter((r) => r.freshness === 'old');
-  const jsonldOldSamples = jsonldOld.sort((a, b) => b.ageDays - a.ageDays).slice(0, 3).map((r) => ({ url: r.url, ageDays: r.ageDays, effectiveDate: r.effectiveDate, pageTitle: r.pageTitle || '', httpCode: r.httpCode, dateBasis: r.dateBasis }));
+  const jsonldOldSamples = jsonldOld.sort((a, b) => b.ageDays - a.ageDays).slice(0, 3).map((r) => ({ url: r.url, ageDays: r.ageDays, effectiveDate: r.effectiveDate, pageTitle: r.pageTitle || '', httpCode: r.httpCode, dateBasis: r.dateBasis, questionSlug: urlToQuestion.get(r.url) || null }));
   const discovery3 = {
     id: 'jsonld-basis',
     kicker: '발견 03 · 날짜를 아는 방법',

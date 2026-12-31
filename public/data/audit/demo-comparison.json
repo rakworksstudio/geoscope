@@ -1,0 +1,513 @@
+{
+  "version": 18,
+  "generatedAt": "2026-12-31T16:05:16.320Z",
+  "capturedAtMs": 1798733116320,
+  "source": "GenRank.com API v2 주간 응답(질문 인용 목록) + GeoScope Worker /api/check-url?llms=1 실제 HTTP 실측 — 아래 checks가 원본 응답입니다.",
+  "checkedAtKst": "2027-01-01 00:56 KST",
+  "question": {
+    "slug": "ecommerce-best-general-2",
+    "text": "중고거래 앱 뭐가 좋아?",
+    "categoryName": "중고거래 앱",
+    "genrankUrl": "https://www.genrank.com/ko-kr/q/ecommerce-best-general-2",
+    "weekStart": "2026-12-27",
+    "measuredAt": "2026-12-26T15:46:56.014+00:00",
+    "fetchedAt": "2026-12-31T10:32:45.613Z",
+    "responseCount": 6,
+    "modelCount": 6,
+    "citationTotal": 29,
+    "uniqueCitations": 29
+  },
+  "competitor": {
+    "url": "https://steadimo.com/joonggonara-vs-beongaejangteo/",
+    "host": "steadimo.com",
+    "citedBy": [
+      "Naver AI Briefing"
+    ],
+    "citedCount": 1,
+    "httpCode": 200,
+    "status": "alive",
+    "checkedAt": "2026-12-31T15:56:10.236Z"
+  },
+  "mine": {
+    "url": "https://seirock.com/post-used-market-compare",
+    "host": "seirock.com",
+    "citedBy": [
+      "Naver AI Briefing"
+    ],
+    "citedCount": 1,
+    "httpCode": 200,
+    "status": "alive",
+    "checkedAt": "2026-12-31T15:56:58.446Z"
+  },
+  "checks": {
+    "comp": {
+      "url": "https://steadimo.com/joonggonara-vs-beongaejangteo/",
+      "finalUrl": "https://steadimo.com/joonggonara-vs-beongaejangteo/",
+      "checkedAt": "2026-12-31T15:56:10.236Z",
+      "status": "alive",
+      "httpCode": 200,
+      "redirects": 0,
+      "pageTitle": "중고나라 번개장터 당근마켓 뭐가 다를까? 딱 1분이면 정리됩니다 - steady move",
+      "metaDescription": "중고나라, 번개장터, 당근마켓 완벽 비교! 수수료, 매물 특징, 거래 방식 차이점을 확인하고 내 상황에 딱 맞는 중고거래 앱을 골라보세요.",
+      "h1": "중고나라 번개장터 당근마켓 뭐가 다를까? 딱 1분이면 정리됩니다",
+      "canonical": "https://steadimo.com/joonggonara-vs-beongaejangteo/",
+      "robots": "index, follow, max-snippet:-1, max-video-preview:-1, max-image-preview:large",
+      "ogTitle": "중고나라 번개장터 당근마켓 뭐가 다를까? 딱 1분이면 정리됩니다 - steady move",
+      "jsonLdBlocks": 1,
+      "jsonLdTypes": [
+        "BlogPosting",
+        "Person",
+        "ImageObject",
+        "WebPage",
+        "BreadcrumbList",
+        "ListItem",
+        "WebSite",
+        "Organization"
+      ],
+      "hasJsonLd": true,
+      "dateSources": [
+        "jsonld:dateModified",
+        "meta:og:updated_time",
+        "jsonld:datepublished",
+        "meta:article:published_time"
+      ],
+      "jsonLdDates": {
+        "modified": "2026-08-12T14:23:33+09:00",
+        "published": "2026-06-29T17:49:20+09:00"
+      },
+      "metaDates": {
+        "modified": "2026-08-12T14:23:33+09:00",
+        "published": "2026-06-29T17:49:20+09:00"
+      },
+      "responseHeaders": {
+        "content-type": "text/html; charset=UTF-8",
+        "etag": "\"456-1798398129;;;\""
+      },
+      "contentLength": 121554,
+      "totalContentLength": 121554,
+      "llmsTxt": {
+        "present": false,
+        "httpCode": 404,
+        "bytes": 0,
+        "url": "https://steadimo.com/llms.txt"
+      },
+      "publishedAt": "2026-06-29T08:49:20.000Z",
+      "modifiedAt": "2026-08-12T05:23:33.000Z",
+      "effectiveDate": "2026-08-12T05:23:33.000Z",
+      "dateBasis": "jsonld:dateModified",
+      "datePrecision": "day",
+      "ageDays": 141,
+      "ageMonths": 4.6,
+      "freshness": "fresh",
+      "error": null
+    },
+    "mine": {
+      "url": "https://seirock.com/post-used-market-compare",
+      "finalUrl": "https://seirock.com/post-used-market-compare",
+      "checkedAt": "2026-12-31T15:56:58.446Z",
+      "status": "alive",
+      "httpCode": 200,
+      "redirects": 0,
+      "pageTitle": "당근마켓·번개장터·중고나라 비교 (2026): 수수료·안전결제·사기 예방 총정리 | 생활정보 백서 블로그",
+      "metaDescription": "당근마켓, 번개장터, 중고나라의 수수료·안전결제(에스크로)·거래 방식을 한눈에 비교합니다. 상황별 플랫폼 추천, 사기 예방 실전 팁, 사이버캅·더치트 공식 조회 방법까지 한 번에 정리했습니다.",
+      "h1": "당근마켓·번개장터·중고나라 비교 (2026): 수수료·안전결제·사기 예방 총정리",
+      "canonical": "https://seirock.com/post-used-market-compare",
+      "robots": "index, follow, max-image-preview:large, max-snippet:-1",
+      "ogTitle": "당근마켓·번개장터·중고나라 비교 (2026): 수수료·안전결제·사기 예방 총정리 | 생활정보 백서 블로그",
+      "jsonLdBlocks": 1,
+      "jsonLdTypes": [
+        "FAQPage",
+        "Question",
+        "Answer",
+        "Organization",
+        "PostalAddress",
+        "ContactPoint",
+        "ImageObject",
+        "BlogPosting",
+        "BreadcrumbList",
+        "ListItem"
+      ],
+      "hasJsonLd": true,
+      "dateSources": [
+        "jsonld:dateModified",
+        "jsonld:datepublished"
+      ],
+      "jsonLdDates": {
+        "modified": "2026-06-10",
+        "published": "2026-06-10"
+      },
+      "metaDates": {
+        "modified": null,
+        "published": null
+      },
+      "responseHeaders": {
+        "content-type": "text/html",
+        "x-content-type-options": "nosniff"
+      },
+      "contentLength": 31351,
+      "totalContentLength": 31351,
+      "llmsTxt": {
+        "present": false,
+        "httpCode": 404,
+        "bytes": 0,
+        "url": "https://seirock.com/llms.txt"
+      },
+      "publishedAt": "2026-06-10T00:00:00.000Z",
+      "modifiedAt": "2026-06-10T00:00:00.000Z",
+      "effectiveDate": "2026-06-10T00:00:00.000Z",
+      "dateBasis": "jsonld:dateModified",
+      "datePrecision": "day",
+      "ageDays": 204,
+      "ageMonths": 6.7,
+      "freshness": "caution",
+      "error": null
+    }
+  },
+  "kit": {
+    "rows": [
+      {
+        "id": "freshness",
+        "label": "최신성",
+        "winner": "comp",
+        "why": "경쟁사 페이지는 최신 (6개월 이내) · 141일 전. 내 페이지는 주의 (6~18개월) · 204일 전.",
+        "mine": {
+          "main": "주의 (6~18개월)",
+          "sub": "204일 전",
+          "chips": [
+            "JSON-LD 근거",
+            "실측 00:56 KST"
+          ]
+        },
+        "comp": {
+          "main": "최신 (6개월 이내)",
+          "sub": "141일 전",
+          "chips": [
+            "JSON-LD 근거",
+            "실측 00:56 KST"
+          ]
+        }
+      },
+      {
+        "id": "http",
+        "label": "HTTP 상태",
+        "winner": "tie",
+        "why": "둘 다 HTTP 200.",
+        "mine": {
+          "main": "200 정상 응답",
+          "sub": "",
+          "chips": [
+            "실측 00:56 KST"
+          ]
+        },
+        "comp": {
+          "main": "200 정상 응답",
+          "sub": "",
+          "chips": [
+            "실측 00:56 KST"
+          ]
+        }
+      },
+      {
+        "id": "llms",
+        "label": "llms.txt",
+        "winner": "tie",
+        "why": "llms.txt 없음 (HTTP 404) — 양쪽 같습니다.",
+        "mine": {
+          "main": "없음 (HTTP 404)",
+          "sub": "seirock.com/llms.txt",
+          "chips": [
+            "llms=1 프로브 · HTTP 404",
+            "실측 00:56 KST"
+          ]
+        },
+        "comp": {
+          "main": "없음 (HTTP 404)",
+          "sub": "steadimo.com/llms.txt",
+          "chips": [
+            "llms=1 프로브 · HTTP 404",
+            "실측 00:56 KST"
+          ]
+        }
+      },
+      {
+        "id": "jsonld",
+        "label": "구조화 데이터 (JSON-LD)",
+        "winner": "tie",
+        "why": "JSON-LD 1블록 · FAQPage, Question, Answer, Organization — 같습니다.",
+        "mine": {
+          "main": "1블록 · FAQPage, Question, Answer, Organization",
+          "sub": "날짜 근거: jsonld:dateModified",
+          "chips": [
+            "JSON-LD 근거",
+            "실측 00:56 KST"
+          ]
+        },
+        "comp": {
+          "main": "1블록 · BlogPosting, Person, ImageObject, WebPage",
+          "sub": "날짜 근거: jsonld:dateModified",
+          "chips": [
+            "JSON-LD 근거",
+            "실측 00:56 KST"
+          ]
+        }
+      },
+      {
+        "id": "length",
+        "label": "본문 길이",
+        "winner": "comp",
+        "why": "경쟁사 페이지(119 KB)가 내 페이지(31 KB)보다 깁니다.",
+        "mine": {
+          "main": "31 KB",
+          "sub": "",
+          "chips": [
+            "실측 00:56 KST"
+          ]
+        },
+        "comp": {
+          "main": "119 KB",
+          "sub": "",
+          "chips": [
+            "실측 00:56 KST"
+          ]
+        }
+      }
+    ],
+    "verdict": {
+      "tone": "comp",
+      "line": "경쟁사 인용이 지금 근거에서 앞섭니다 — 결정된 2개 신호 중 경쟁사 2 · 내 페이지 0. 아래 “경쟁사가 가져간 이유”부터 고치세요.",
+      "meWins": [],
+      "compWins": [
+        "freshness",
+        "length"
+      ],
+      "ties": 3,
+      "pending": 0,
+      "totalDecided": 2
+    },
+    "patch": {
+      "llmsTxt": "# seirock.com\n> seirock.com의 AI 인용용 핵심 문서 목록 (최종 갱신 2027-01-01)\n\n## 핵심 문서\n- [당근마켓·번개장터·중고나라 비교 (2026): 수수료·안전결제·사기 예방 총정리](https://seirock.com/post-used-market-compare): 당근마켓, 번개장터, 중고나라의 수수료·안전결제(에스크로)·거래 방식을 한눈에 비교합니다. 상황별 플랫폼 추천, 사기 예방 실전 팁, 사이버캅·더치트 공식 조회 방법까지 한 번에 정리했습니다.",
+      "jsonLd": "<script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Article\",\n  \"headline\": \"당근마켓·번개장터·중고나라 비교 (2026): 수수료·안전결제·사기 예방 총정리\",\n  \"description\": \"당근마켓, 번개장터, 중고나라의 수수료·안전결제(에스크로)·거래 방식을 한눈에 비교합니다. 상황별 플랫폼 추천, 사기 예방 실전 팁, 사이버캅·더치트 공식 조회 방법까지 한 번에 정리했습니다.\",\n  \"inLanguage\": \"ko\",\n  \"datePublished\": \"2026-06-10T09:00:00+09:00\",\n  \"dateModified\": \"2027-01-01T09:00:00+09:00\",\n  \"author\": {\n    \"@type\": \"Organization\",\n    \"name\": \"seirock.com\",\n    \"url\": \"https://seirock.com\"\n  },\n  \"publisher\": {\n    \"@type\": \"Organization\",\n    \"name\": \"seirock.com\",\n    \"url\": \"https://seirock.com\"\n  },\n  \"mainEntityOfPage\": {\n    \"@type\": \"WebPage\",\n    \"@id\": \"https://seirock.com/post-used-market-compare\"\n  },\n  \"about\": {\n    \"@type\": \"Question\",\n    \"name\": \"중고거래 앱 뭐가 좋아?\",\n    \"url\": \"https://www.genrank.com/ko-kr/q/ecommerce-best-general-2\"\n  }\n}\n</script>",
+      "metaTags": "<link rel=\"canonical\" href=\"https://seirock.com/post-used-market-compare\" />\n<meta name=\"description\" content=\"당근마켓, 번개장터, 중고나라의 수수료·안전결제(에스크로)·거래 방식을 한눈에 비교합니다. 상황별 플랫폼 추천, 사기 예방 실전 팁, 사이버캅·더치트 공식 조회 방법까지 한 번에 정리했습니다.\" />\n<meta property=\"og:title\" content=\"당근마켓·번개장터·중고나라 비교 (2026): 수수료·안전결제·사기 예방 총정리\" />\n<meta property=\"og:description\" content=\"당근마켓, 번개장터, 중고나라의 수수료·안전결제(에스크로)·거래 방식을 한눈에 비교합니다. 상황별 플랫폼 추천, 사기 예방 실전 팁, 사이버캅·더치트 공식 조회 방법까지 한 번에 정리했습니다.\" />\n<meta property=\"article:published_time\" content=\"2026-06-10T09:00:00+09:00\" />\n<meta property=\"article:modified_time\" content=\"2027-01-01T09:00:00+09:00\" />",
+      "leadParagraph": "중고거래 앱 뭐가 좋아?\n\nseirock.com에서 2027년 1월 1일 기준으로 정리했습니다. 이 문서는 “당근마켓·번개장터·중고나라 비교 (2026): 수수료·안전결제·사기 예방 총정리”입니다. 당근마켓, 번개장터, 중고나라의 수수료·안전결제(에스크로)·거래 방식을 한눈에 비교합니다. 상황별 플랫폼 추천, 사기 예방 실전 팁, 사이버캅·더치트 공식 조회 방법까지 한 번에 정리했습니다. [핵심 결론 1문장: 질문에 대한 직접 답과 근거 수치 1개를 여기에 넣으세요.]\n\n마지막 수정: 2027년 1월 1일 · 출처: https://seirock.com/post-used-market-compare",
+      "jsonLdObject": {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": "당근마켓·번개장터·중고나라 비교 (2026): 수수료·안전결제·사기 예방 총정리",
+        "description": "당근마켓, 번개장터, 중고나라의 수수료·안전결제(에스크로)·거래 방식을 한눈에 비교합니다. 상황별 플랫폼 추천, 사기 예방 실전 팁, 사이버캅·더치트 공식 조회 방법까지 한 번에 정리했습니다.",
+        "inLanguage": "ko",
+        "datePublished": "2026-06-10T09:00:00+09:00",
+        "dateModified": "2027-01-01T09:00:00+09:00",
+        "author": {
+          "@type": "Organization",
+          "name": "seirock.com",
+          "url": "https://seirock.com"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "seirock.com",
+          "url": "https://seirock.com"
+        },
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://seirock.com/post-used-market-compare"
+        },
+        "about": {
+          "@type": "Question",
+          "name": "중고거래 앱 뭐가 좋아?",
+          "url": "https://www.genrank.com/ko-kr/q/ecommerce-best-general-2"
+        }
+      }
+    },
+    "headline": "당근마켓·번개장터·중고나라 비교 (2026): 수수료·안전결제·사기 예방 총정리",
+    "todayIso": "2027-01-01"
+  },
+  "headDiff": [
+    {
+      "key": "http",
+      "label": "HTTP 상태",
+      "mine": "HTTP 200 · alive",
+      "comp": "HTTP 200 · alive",
+      "status": "same",
+      "kind": "status"
+    },
+    {
+      "key": "header:content-type",
+      "label": "Content-Type",
+      "mine": "text/html",
+      "comp": "text/html; charset=UTF-8",
+      "status": "diff",
+      "kind": "header"
+    },
+    {
+      "key": "header:cache-control",
+      "label": "Cache-Control",
+      "mine": null,
+      "comp": null,
+      "status": "none",
+      "kind": "header"
+    },
+    {
+      "key": "header:last-modified",
+      "label": "Last-Modified",
+      "mine": null,
+      "comp": null,
+      "status": "none",
+      "kind": "header"
+    },
+    {
+      "key": "header:x-robots-tag",
+      "label": "X-Robots-Tag",
+      "mine": null,
+      "comp": null,
+      "status": "none",
+      "kind": "header"
+    },
+    {
+      "key": "header:content-length",
+      "label": "Content-Length",
+      "mine": null,
+      "comp": null,
+      "status": "none",
+      "kind": "header"
+    },
+    {
+      "key": "header:content-range",
+      "label": "Content-Range",
+      "mine": null,
+      "comp": null,
+      "status": "none",
+      "kind": "header"
+    },
+    {
+      "key": "header:etag",
+      "label": "ETag",
+      "mine": null,
+      "comp": "\"456-1798398129;;;\"",
+      "status": "onlyComp",
+      "kind": "header"
+    },
+    {
+      "key": "header:content-language",
+      "label": "Content-Language",
+      "mine": null,
+      "comp": null,
+      "status": "none",
+      "kind": "header"
+    },
+    {
+      "key": "head:canonical",
+      "label": "<link rel=\"canonical\">",
+      "mine": "https://seirock.com/post-used-market-compare",
+      "comp": "https://steadimo.com/joonggonara-vs-beongaejangteo/",
+      "status": "diff",
+      "kind": "head"
+    },
+    {
+      "key": "head:robots",
+      "label": "<meta name=\"robots\">",
+      "mine": "index, follow, max-image-preview:large, max-snippet:-1",
+      "comp": "index, follow, max-snippet:-1, max-video-preview:-1, max-image-preview:large",
+      "status": "diff",
+      "kind": "head"
+    },
+    {
+      "key": "head:title",
+      "label": "<title>",
+      "mine": "당근마켓·번개장터·중고나라 비교 (2026): 수수료·안전결제·사기 예방 총정리 | 생활정보 백서 블로그",
+      "comp": "중고나라 번개장터 당근마켓 뭐가 다를까? 딱 1분이면 정리됩니다 - steady move",
+      "status": "diff",
+      "kind": "head"
+    },
+    {
+      "key": "head:description",
+      "label": "<meta name=\"description\">",
+      "mine": "당근마켓, 번개장터, 중고나라의 수수료·안전결제(에스크로)·거래 방식을 한눈에 비교합니다. 상황별 플랫폼 추천, 사기 예방 실전 팁, 사이버캅·더치트 공식 조회 방법까지 한 번에 정리했습니다.",
+      "comp": "중고나라, 번개장터, 당근마켓 완벽 비교! 수수료, 매물 특징, 거래 방식 차이점을 확인하고 내 상황에 딱 맞는 중고거래 앱을 골라보세요.",
+      "status": "diff",
+      "kind": "head"
+    },
+    {
+      "key": "date:jsonld-modified",
+      "label": "JSON-LD dateModified",
+      "mine": "2026-06-10",
+      "comp": "2026-08-12T14:23:33+09:00",
+      "status": "diff",
+      "kind": "date"
+    },
+    {
+      "key": "date:meta-modified",
+      "label": "<meta> article:modified_time",
+      "mine": null,
+      "comp": "2026-08-12T14:23:33+09:00",
+      "status": "onlyComp",
+      "kind": "date"
+    },
+    {
+      "key": "date:jsonld-published",
+      "label": "JSON-LD datePublished",
+      "mine": "2026-06-10",
+      "comp": "2026-06-29T17:49:20+09:00",
+      "status": "diff",
+      "kind": "date"
+    },
+    {
+      "key": "date:meta-published",
+      "label": "<meta> article:published_time",
+      "mine": null,
+      "comp": "2026-06-29T17:49:20+09:00",
+      "status": "onlyComp",
+      "kind": "date"
+    },
+    {
+      "key": "date:basis",
+      "label": "채택된 날짜 근거",
+      "mine": "jsonld:dateModified (후보 2개)",
+      "comp": "jsonld:dateModified (후보 4개)",
+      "status": "diff",
+      "kind": "date"
+    },
+    {
+      "key": "head:jsonld",
+      "label": "JSON-LD 블록",
+      "mine": "1블록 · FAQPage, Question, Answer, Organization",
+      "comp": "1블록 · BlogPosting, Person, ImageObject, WebPage",
+      "status": "diff",
+      "kind": "head"
+    },
+    {
+      "key": "llms",
+      "label": "llms.txt",
+      "mine": "없음 (HTTP 404)",
+      "comp": "없음 (HTTP 404)",
+      "status": "same",
+      "kind": "head"
+    }
+  ],
+  "deltas": {
+    "freshness": {
+      "winner": "comp",
+      "winnerKo": "경쟁사",
+      "delta": "경쟁사가 63일 더 최신 (최신 vs 주의)"
+    },
+    "http": {
+      "winner": "tie",
+      "winnerKo": "동률",
+      "delta": "둘 다 HTTP 200"
+    },
+    "llms": {
+      "winner": "tie",
+      "winnerKo": "동률",
+      "delta": "둘 다 없음 (HTTP 404)"
+    },
+    "jsonld": {
+      "winner": "tie",
+      "winnerKo": "동률",
+      "delta": "둘 다 1블록 — 유형만 다름"
+    },
+    "length": {
+      "winner": "comp",
+      "winnerKo": "경쟁사",
+      "delta": "경쟁사가 약 3.9배 큼 (119 KB vs 31 KB)"
+    }
+  }
+}

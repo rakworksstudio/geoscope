@@ -47,6 +47,8 @@ export const loadCategoriesIndex = () => loadCached('categories-index', get('/da
 export const loadQuestionsIndex = () => loadCached('questions-index', get('/data/audit/questions-index.json'));
 export const loadOpportunities = () => loadCached('opportunities', get('/data/audit/opportunities.json'));
 export const loadDiscoveries = () => loadCached('discoveries', get('/data/audit/discoveries.json'));
+// v18 — the pre-computed real comparison rendered into the static home page HTML.
+export const loadDemoComparison = () => loadCached('demo-comparison', get('/data/audit/demo-comparison.json'));
 // v17 — compact palette / receipt-gap index (questions · brands · categories · gap), built from the audit.
 export const loadSearchIndex = () => loadCached('search-index', get('/data/audit/search-index.json'));
 export const loadBrandIndex = () => loadCached('brand-index', get('/data/audit/brand-index.json'));

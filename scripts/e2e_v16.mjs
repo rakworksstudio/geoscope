@@ -156,11 +156,25 @@ check('swap lab shows the live question text', (await txt(page, '.swap-qline')).
 check('swap lab competitor select lists cited domains', (await page.locator('#swap-comp option').count()) >= 5);
 check('swap lab meta shows week + GenRank.com question link', (await txt(page, '[data-swap-question-meta]')).includes('측정 주') && (await page.locator('[data-swap-question-meta] a[href="https://www.genrank.com/ko-kr/q/ecommerce-best-general-2"]').count()) === 1);
 check('desktop home overflow 0px', (await overflowOf(page)) === 0, await overflowOf(page));
+// v18: the first viewport shows the pre-computed real comparison (no click) and a single CTA
+// “내 URL 비교하기” → #swap; the interactive run button is reached by that CTA.
 const heroBox = await page.evaluate(() => {
-  const b = document.querySelector('[data-swap-run]').getBoundingClientRect();
-  return { bottom: Math.round(b.bottom) };
+  const g = (s) => document.querySelector(s)?.getBoundingClientRect() || null;
+  const rows = [...document.querySelectorAll('[data-demo-table] tbody tr')].map((r) => r.getBoundingClientRect().bottom);
+  const b = g('[data-hero-cta]');
+  const proof = g('[data-static-comparison]');
+  const verdict = g('[data-demo-verdict-line]');
+  return { ctaBottom: b ? Math.round(b.bottom) : -1, proofTop: proof ? Math.round(proof.top) : -1, verdictBottom: verdict ? Math.round(verdict.bottom) : -1, lastRowBottom: rows.length ? Math.round(Math.max(...rows)) : -1, rows: rows.length };
 });
-check('desktop 1440×900: swap run button inside first viewport', heroBox.bottom <= 900, JSON.stringify(heroBox));
+check('v18 desktop 1440×900: hero CTA + pre-computed comparison result (verdict + 5 signal rows) inside first viewport without any click', heroBox.ctaBottom > 0 && heroBox.ctaBottom <= 900 && heroBox.proofTop > 0 && heroBox.proofTop <= 900 && heroBox.rows === 5 && heroBox.verdictBottom <= 900 && heroBox.lastRowBottom <= 900, JSON.stringify(heroBox));
+await page.click('[data-hero-cta]');
+await page.waitForTimeout(500);
+const swapAfterCta = await page.evaluate(() => {
+  const b = document.querySelector('[data-swap-run]').getBoundingClientRect();
+  return { top: Math.round(b.top), bottom: Math.round(b.bottom), hash: location.hash };
+});
+check('v18 desktop: clicking “내 URL 비교하기” lands on the Swap Lab run button', swapAfterCta.top >= 0 && swapAfterCta.bottom <= 900 && swapAfterCta.hash === '#swap', JSON.stringify(swapAfterCta));
+await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
 console.log('\n3) Citation Swap Lab run · 5 signals · patch kit · copy · download');
 await page.click('[data-swap-example]');
@@ -383,12 +397,23 @@ console.log('\n8) Mobile 390×844: overflow 0 · touch ≥44px · first-screen s
   await mp.waitForFunction(() => document.querySelector('[data-swap-state]')?.getAttribute('data-swap-state') === 'ready', null, { timeout: 25000 });
   await mp.waitForTimeout(400);
   const m1 = await mp.evaluate(() => {
-    const b = document.querySelector('[data-swap-run]').getBoundingClientRect();
-    const q = document.querySelector('#swap-q').getBoundingClientRect();
-    return { overflow: document.documentElement.scrollWidth - window.innerWidth, runBottom: Math.round(b.bottom), runTop: Math.round(b.top), qBottom: Math.round(q.bottom) };
+    const g = (s) => document.querySelector(s)?.getBoundingClientRect() || null;
+    const b = g('[data-hero-cta]');
+    const proof = g('[data-static-comparison]');
+    const cu = g('[data-demo-comp-url]');
+    return { overflow: document.documentElement.scrollWidth - window.innerWidth, ctaBottom: b ? Math.round(b.bottom) : -1, proofTop: proof ? Math.round(proof.top) : -1, compUrlBottom: cu ? Math.round(cu.bottom) : -1 };
   });
   check('mobile 390×844 home overflow 0px', m1.overflow === 0, JSON.stringify(m1));
-  check('mobile first viewport reaches the swap lab run button', m1.runBottom <= 844, JSON.stringify(m1));
+  check('v18 mobile 390×844: hero CTA + pre-computed comparison card (real citation URL) inside first viewport without any click', m1.ctaBottom > 0 && m1.ctaBottom <= 844 && m1.proofTop > 0 && m1.proofTop <= 844 && m1.compUrlBottom > 0 && m1.compUrlBottom <= 844, JSON.stringify(m1));
+  await mp.click('[data-hero-cta]');
+  await mp.waitForTimeout(900);
+  const mAfter = await mp.evaluate(() => {
+    const b = document.querySelector('[data-swap-run]').getBoundingClientRect();
+    return { top: Math.round(b.top), bottom: Math.round(b.bottom) };
+  });
+  check('v18 mobile: tapping “내 URL 비교하기” brings the Swap Lab run button into the viewport', mAfter.top >= 0 && mAfter.bottom <= 844, JSON.stringify(mAfter));
+  await mp.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await mp.waitForTimeout(300);
   check('mobile home touch targets ≥44px (0 violations)', (await smallTargets(mp)) === 0, await smallTargets(mp));
   await mp.screenshot({ path: path.join(OUT, 'mobile-home-viewport.png') });
 

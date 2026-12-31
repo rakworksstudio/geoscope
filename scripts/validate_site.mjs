@@ -101,6 +101,15 @@ group('bundle markers', () => {
     '명령 팔레트',
     'sigchip',
     'headraw',
+    // v18
+    'data-static-comparison',
+    'data-demo-table',
+    'data-demo-patch',
+    'data-hero-cta',
+    '내 URL 비교하기',
+    '미리 계산된 GenRank.com 비교 결과',
+    'data-evidence-genrank',
+    'data-radar-genrank',
   ]) {
     if (!js.includes(needle)) errors.push(`bundle missing expected string: ${needle}`);
   }
@@ -112,7 +121,7 @@ group('bundle markers', () => {
     if (css.includes(banned)) errors.push(`CSS contains banned gradient: ${banned}`);
   }
   if (css.includes('backdrop-filter')) errors.push('CSS contains glassmorphism backdrop-filter');
-  for (const needle of ['.swap', '.disc-grid', '.watch-list', '.radar-row', '.cmp', '.ledger', '.patch-tabs', '.verdict', '@media (max-width: 760px)', '--red: #d9411e', 'tabular-nums', '.palette', '.receipt-card', '.headraw', '.sigchip', '.cell-chips', '@media (max-width: 480px)']) {
+  for (const needle of ['.swap', '.disc-grid', '.watch-list', '.radar-row', '.cmp', '.ledger', '.patch-tabs', '.verdict', '@media (max-width: 760px)', '--red: #d9411e', 'tabular-nums', '.palette', '.receipt-card', '.headraw', '.sigchip', '.cell-chips', '@media (max-width: 480px)', '.proof', '.hero-v18', '.proof-diff', '.proof-verdict', '.proof-urls']) {
     if (!css.includes(needle)) errors.push(`CSS missing expected token: ${needle}`);
   }
 });
@@ -194,6 +203,38 @@ group('home page carries the v16/v17 warp room + discoveries + watchlist HTML', 
   for (const s of ['교체 랩', 'CITATION SWAP LAB', '데이터 발견', '워치리스트', '빈자리 레이더', '이 서비스를 여는 사람과 순간', '주간 AI 인용 보고 30분 전', 'data-palette-open="1"']) {
     if (!html.includes(s)) errors.push(`home HTML missing: ${s}`);
   }
+});
+
+group('v18 static home HTML renders ONE real pre-computed GenRank.com comparison without JS or click', () => {
+  const html = read(path.join(DIST, 'index.html'));
+  const ns = html.indexOf('<noscript');
+  const head = ns > 0 ? html.slice(0, ns) : html;
+  const demo = readJson(path.join(DATA, 'audit/demo-comparison.json'));
+  const need = [
+    'data-static-comparison="1"',
+    'data-demo-verdict=',
+    'data-demo-table="1"',
+    'data-demo-patch="1"',
+    `href="${demo.competitor.url}"`,
+    `href="${demo.mine.url}"`,
+    'HTTP 200 정상 응답',
+    '출처: GenRank.com',
+    demo.question.genrankUrl,
+    demo.checkedAtKst,
+    'data-hero-cta="1"',
+    '내 URL 비교하기',
+  ];
+  for (const s of need) if (!head.includes(s)) errors.push(`home HTML (before <noscript>) missing: ${s}`);
+  const sig = [...head.matchAll(/data-demo-signal="([a-z]+)"/g)].map((m) => m[1]);
+  if (JSON.stringify(sig) !== JSON.stringify(['freshness', 'http', 'llms', 'jsonld', 'length'])) errors.push(`home static comparison signals: ${sig.join(',')}`);
+  if ((head.match(/data-demo-table="1"[\s\S]*?<\/table>/) || [''])[0].split('data-winner=').length !== 6) errors.push('home static comparison must render 5 winner cells');
+  const ev = (head.match(/data-evidence-genrank=/g) || []).length;
+  const rad = (head.match(/data-radar-genrank=/g) || []).length;
+  if (ev < 6) errors.push(`discovery evidence GenRank.com links in static HTML: ${ev} (<6)`);
+  if (rad !== 6) errors.push(`radar row GenRank.com links in static HTML: ${rad} (!=6)`);
+  if (html.includes('hero-points')) errors.push('hero text wall (hero-points) should be removed in v18');
+  if (head.indexOf('출처: GenRank.com') > 9000) errors.push('출처: GenRank.com is not on the first screen');
+  if (demo.kit.rows.length !== 5 || demo.checks.comp.httpCode !== 200 || demo.checks.mine.httpCode !== 200) errors.push('demo-comparison.json drifted');
 });
 
 group('v17 search index (palette + receipt gap) integrity', () => {

@@ -5,6 +5,7 @@ import {
   loadBrandIndex,
   loadCategoriesIndex,
   loadCategoryDetail,
+  loadDemoComparison,
   loadDiscoveries,
   loadOpportunities,
   loadQuestionPage,
@@ -72,11 +73,12 @@ function readInitialData() {
 
 async function loadRouteData(route) {
   if (route.name === 'home') {
-    const [summary, discoveries, opp, qIndex] = await Promise.all([loadSummary(), loadDiscoveries(), loadOpportunities(), loadQuestionsIndex()]);
+    const [summary, discoveries, opp, qIndex, demo] = await Promise.all([loadSummary(), loadDiscoveries(), loadOpportunities(), loadQuestionsIndex(), loadDemoComparison().catch(() => null)]);
     return {
       discoveries,
       radar: slimRadar(opp, 6, 8),
       questions: homeQuestions(qIndex),
+      demo,
     };
   }
   if (route.name === 'opportunities') {
@@ -182,6 +184,9 @@ export default function App() {
   }, [hydrated, ensurePaletteIndex]);
 
   // v17 — after route data is ready, honour #hash deep links (/?q=…#swap, /#watch from the palette)
+  // v18: scroll immediately (and once more after layout settle). The timer is intentionally not
+  // cancelled on unrelated re-renders — marking the hash as done and then clearing its timer on
+  // the next render silently dropped the jump once the v18 first screen pushed #swap below the fold.
   useEffect(() => {
     if (state.status !== 'ready') return undefined;
     const hash = typeof window !== 'undefined' ? window.location.hash : '';
@@ -190,11 +195,13 @@ export default function App() {
     if (hashDoneFor.current === key) return undefined;
     hashDoneFor.current = key;
     const id = hash.slice(1);
-    const t = setTimeout(() => {
+    const jump = () => {
       const el = document.getElementById(id);
-      if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start' });
-    }, 60);
-    return () => clearTimeout(t);
+      if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start', behavior: 'instant' });
+    };
+    jump();
+    setTimeout(jump, 80);
+    return undefined;
   }, [state.status, route]);
 
   useEffect(() => {
@@ -237,7 +244,7 @@ export default function App() {
   let content;
   if (state.status === 'loading') content = <LoadingState />;
   else if (state.status === 'error') content = <ErrorState error={state.error} />;
-  else if (route.name === 'home') content = <HomePage discoveries={data.discoveries} radar={data.radar} questions={data.questions || []} preselectSlug={preselectSlug} prefillUrl={prefillUrl} />;
+  else if (route.name === 'home') content = <HomePage discoveries={data.discoveries} radar={data.radar} questions={data.questions || []} preselectSlug={preselectSlug} prefillUrl={prefillUrl} demo={data.demo || null} />;
   else if (route.name === 'opportunities' && data.opportunities) content = <OpportunitiesPage opportunities={data.opportunities} initialQuery={initialQuery} />;
   else if (route.name === 'brands' && data.brandsList) content = <BrandsPage brands={data.brandsList} totalDomains={data.totalDomains} weekStart={data.weekStart || DEFAULT_WEEK} />;
   else if (route.name === 'brand' && data.brand) content = <BrandPage brand={data.brand} totalDomains={data.totalDomains} weekStart={data.weekStart || DEFAULT_WEEK} />;

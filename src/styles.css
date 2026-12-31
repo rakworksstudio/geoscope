@@ -3502,3 +3502,408 @@ html.palette-open {
     display: none;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════
+   v18 — clean first screen · pre-computed static GenRank.com comparison · data-side links
+   ═══════════════════════════════════════════════════════════════════════════════════════════ */
+
+.hero-v18 {
+  padding: 14px 0 12px;
+  border-bottom: 0;
+}
+
+.hero-v18 .kicker {
+  margin-bottom: 8px;
+}
+
+.hero-v18-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 28px;
+  align-items: end;
+}
+
+.hero-v18 .hero-title {
+  font-size: clamp(30px, 3.4vw, 46px);
+  line-height: 1.05;
+  margin-bottom: 10px;
+}
+
+.hero-line {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  max-width: 70ch;
+  margin-bottom: 6px;
+  word-break: keep-all;
+}
+
+.hero-line b {
+  color: var(--ink);
+}
+
+.persona-v18 {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  max-width: 74ch;
+  margin-bottom: 0;
+}
+
+.hero-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 232px;
+}
+
+.hero-cta .btn {
+  justify-content: center;
+  text-align: center;
+  min-height: 48px;
+}
+
+.hero-cta-note {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  line-height: 1.5;
+  text-align: center;
+  max-width: 260px;
+  margin: 0 auto;
+}
+
+/* ── pre-computed static comparison (SSR, no click needed) ── */
+.proof {
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  padding: 14px 0 18px;
+  background: var(--paper);
+}
+
+.proof-head {
+  margin-bottom: 10px;
+}
+
+.proof-head .sec-kicker {
+  margin-bottom: 6px;
+}
+
+.proof-title {
+  font-size: clamp(20px, 2.1vw, 28px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  word-break: keep-all;
+  margin-bottom: 6px;
+}
+
+.proof-meta {
+  font-size: 11.5px;
+  color: var(--ink-2);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.proof-meta strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.proof-note {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  line-height: 1.55;
+  margin-top: 4px;
+  max-width: 104ch;
+  word-break: keep-all;
+}
+
+.proof-urls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.proof-url {
+  min-width: 0;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--red);
+  background: #fbfaf6;
+  padding: 6px 12px 8px;
+}
+
+.proof-url-mine {
+  border-left-color: var(--ok);
+}
+
+.proof-url-k {
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+  margin-bottom: 2px;
+}
+
+.proof-url-link {
+  display: block;
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.proof-url-facts {
+  font-size: 11px;
+  color: var(--ink-2);
+  line-height: 1.55;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.proof-main {
+  min-width: 0;
+}
+
+.proof-cmp {
+  font-size: 13px;
+}
+
+.proof-cmp th,
+.proof-cmp td {
+  padding: 5px 8px;
+}
+
+.proof-cmp tbody th {
+  font-size: 13px;
+  width: 15%;
+  white-space: nowrap;
+}
+
+.proof-cmp td strong {
+  font-size: 13px;
+}
+
+.proof-delta {
+  font-size: 11px;
+  color: var(--ink-2);
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.proof-verdict {
+  margin: 0 0 10px;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+  padding: 7px 0 9px;
+}
+
+.proof-verdict-k {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--ink-2);
+  margin-bottom: 2px;
+}
+
+.proof-verdict-line {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.proof[data-demo-verdict='comp'] .proof-verdict-line {
+  color: var(--red-ink);
+}
+
+.proof[data-demo-verdict='me'] .proof-verdict-line {
+  color: var(--ok);
+}
+
+.proof-side {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 22px;
+  align-items: start;
+  margin-top: 14px;
+  border-top: 1px solid var(--ink);
+  padding-top: 12px;
+}
+
+.proof-side-col {
+  min-width: 0;
+}
+
+.proof-sub {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  border-top: 2px solid var(--ink);
+  padding-top: 6px;
+  margin: 0 0 8px;
+}
+
+.proof-sub:not(:first-child) {
+  margin-top: 14px;
+}
+
+.proof-reasons {
+  display: grid;
+  gap: 8px;
+}
+
+.proof-reasons li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.proof-reason-no {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--red);
+}
+
+.proof-reason-t {
+  font-weight: 800;
+  font-size: 13px;
+  margin-bottom: 1px;
+}
+
+.proof-reason-d {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.proof-diff {
+  border: 1px solid var(--rule);
+  background: #fbfaf6;
+  padding: 9px 10px;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.proof-side-note {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  line-height: 1.5;
+  margin-top: 6px;
+}
+
+.proof-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 16px;
+}
+
+.proof-cta-row .btn {
+  min-height: 48px;
+}
+
+.proof-cta-note {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+
+/* ── live strip (GenRank.com API v2 overview) ── */
+.live-strip {
+  border-bottom: 1px solid var(--ink);
+  padding: 12px 0 14px;
+}
+
+.live-strip-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.live-strip .livebox-week strong {
+  font-size: 20px;
+}
+
+.dev-genrank {
+  white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+  .hero-v18-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .hero-cta {
+    align-items: flex-start;
+  }
+  .hero-cta-note {
+    text-align: left;
+    margin: 0;
+    max-width: none;
+  }
+  .proof-side,
+  .live-strip-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .proof-side {
+    display: grid;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero-v18 {
+    padding: 14px 0 14px;
+  }
+  .hero-v18 .hero-title {
+    font-size: 30px;
+    margin-bottom: 8px;
+  }
+  .hero-line {
+    font-size: 14px;
+  }
+  .persona-v18 {
+    font-size: 12.5px;
+  }
+  .hero-cta {
+    gap: 6px;
+  }
+  .hero-cta .btn,
+  .proof-cta-row .btn {
+    width: 100%;
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .proof {
+    padding: 16px 0 16px;
+  }
+  .proof-title {
+    font-size: 20px;
+  }
+  .proof-urls {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .proof-cmp tbody th {
+    width: auto;
+    white-space: normal;
+  }
+  .proof-delta {
+    display: inline;
+  }
+  .proof-verdict-line {
+    font-size: 13.5px;
+  }
+  .proof-cta-row {
+    margin-top: 12px;
+  }
+  .proof-cta-note {
+    font-size: 11px;
+  }
+}

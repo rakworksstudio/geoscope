@@ -126,6 +126,7 @@ async function main() {
   const questionsIndex = readJson(path.join(DATA, 'audit/questions-index.json'));
   const opportunities = readJson(path.join(DATA, 'audit/opportunities.json'));
   const discoveries = readJson(path.join(DATA, 'audit/discoveries.json'));
+  const demoComparison = readJson(path.join(DATA, 'audit/demo-comparison.json'));
   const brandIndex = readJson(path.join(DATA, 'audit/brand-index.json'));
   const categories = categoriesIndex.categories || [];
   const primaryQuestionCategory = new Map((questionsIndex.questions || []).map((q) => [q.slug, q.categoryKey]));
@@ -162,8 +163,8 @@ async function main() {
   const dated = fa.fresh + fa.caution + fa.old;
   const oldPct = dated > 0 ? ((fa.old / dated) * 100).toFixed(1) : '0.0';
   const homeTitle = `월요일 9시 인용 워룸 — 경쟁사가 가져간 AI 인용 1칸을 되찾는 교체 시뮬레이터 | 인용 유통기한`;
-  const homeDesc = `질문 하나와 경쟁사 인용 페이지, 내 페이지를 넣으면 최신성·HTTP 상태·llms.txt·JSON-LD·본문 길이 5개 신호를 실측 비교하고 llms.txt·JSON-LD·meta·수정 리드 문단 패치를 바로 생성합니다. GenRank.com API v2 주간 응답의 인용 URL ${fmt(summary.totals.uniqueUrls)}건 중 ${fmt(summary.totals.measured)}건을 실제 HTTP로 검진 — 날짜 확인 ${fmt(dated)}건 중 18개월 넘은 옛 글 ${fmt(fa.old)}건(${oldPct}%), 죽은 링크 ${fmt(st.dead)}건. 매주 워치리스트 Diff로 신규 인용·사라진 인용·404 전락·노후화를 챙깁니다.`;
-  const homeData = { discoveries, radar: slimRadar(opportunities, 6, 8), questions: homeQuestions(questionsIndex) };
+  const homeDesc = `질문 하나와 경쟁사 인용 페이지, 내 페이지를 넣으면 최신성·HTTP 상태·llms.txt·JSON-LD·본문 길이 5개 신호를 실측 비교하고 llms.txt·JSON-LD·meta·수정 리드 문단 패치를 바로 생성합니다. 첫 화면에는 GenRank.com API v2 인용 URL 두 개로 미리 계산한 실제 비교 결과(HTTP 상태·신호 델타·패치 diff)를 클릭 없이 보여줍니다. GenRank.com 주간 응답의 인용 URL ${fmt(summary.totals.uniqueUrls)}건 중 ${fmt(summary.totals.measured)}건을 실제 HTTP로 검진 — 날짜 확인 ${fmt(dated)}건 중 18개월 넘은 옛 글 ${fmt(fa.old)}건(${oldPct}%), 죽은 링크 ${fmt(st.dead)}건.`;
+  const homeData = { discoveries, radar: slimRadar(opportunities, 6, 8), questions: homeQuestions(questionsIndex), demo: demoComparison };
   writeRoute(
     '/',
     assemble(
