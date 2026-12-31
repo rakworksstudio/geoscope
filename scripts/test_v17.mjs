@@ -245,6 +245,18 @@ function check(name, ok, detail = '') {
   check('endpoint v17: response includes responseHeaders + canonical + dateSources', j1.ok && j1.responseHeaders['cache-control'] === 'public, max-age=300' && j1.canonical === 'https://example.com/post' && Array.isArray(j1.dateSources));
   check('endpoint v17: response body has no set-cookie / secret leak', !/set-cookie|secret=1|fake-server/i.test(JSON.stringify(j1)));
   check('endpoint v17: cache HIT keeps the v17 fields', j2.cache === 'HIT' && j2.responseHeaders && j2.canonical === 'https://example.com/post' && j2.cache === 'HIT');
+  // v17 cache version: edge-cache entries are stored under a v17 key, so old v16 payloads (no responseHeaders) are never served
+  {
+    resetCheckEndpointState();
+    const keys = [];
+    const mockCache = {
+      async match(req) { keys.push(`match:${req.url}`); return undefined; },
+      async put(req) { keys.push(`put:${req.url}`); },
+    };
+    const res = await handleCheckUrlRequest(req(), { fetchImpl, resolveHost: resolver, now: () => NOW, cache: mockCache });
+    const j = await res.json();
+    check('endpoint v17: edge cache key is versioned (v=17) so pre-v17 cached payloads are not served', j.ok && keys.some((k) => k.startsWith('match:') && k.includes('__check?v=17&url=')) && keys.some((k) => k.startsWith('put:') && k.includes('__check?v=17&url=')), JSON.stringify(keys));
+  }
   // 404 responses carry status + safe headers too (head diff shows HTTP status even when not alive)
   const deadFetch = async (url) => { if (String(url).endsWith('/llms.txt')) return new Response('no', { status: 404 }); return new Response('nope', { status: 404, headers: { 'content-type': 'text/html', 'cache-control': 'no-store', 'set-cookie': 'x=1' } }); };
   const dead = await checkUrl('https://example.com/gone', { fetchImpl: deadFetch, resolveHost: resolver, nowMs: NOW });

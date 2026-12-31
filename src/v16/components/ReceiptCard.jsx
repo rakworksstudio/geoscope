@@ -119,7 +119,7 @@ export default function ReceiptCard({ receipt: r }) {
                 <th scope="row">{s.label}</th>
                 <td className="mono">{s.mine}</td>
                 <td className="mono">{s.comp}</td>
-                <td className={`receipt-win win-${s.winner}`}>{WINNER_KO[s.winner] || s.winner}</td>
+                <td className={`receipt-win is-${s.winner}`}>{WINNER_KO[s.winner] || s.winner}</td>
               </tr>
             ))}
           </tbody>

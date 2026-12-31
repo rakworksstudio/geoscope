@@ -173,8 +173,13 @@ function rememberCache(url, result, nowMs) {
   while (memoryCache.size > MEMORY_CACHE_MAX) memoryCache.delete(memoryCache.keys().next().value);
 }
 
+// v17: the cache key carries a version so pre-v17 edge-cache entries (which lack
+// responseHeaders / canonical / dateSources / JSON-LD+meta raw dates) are never served
+// as if they were v17 results.
+export const CHECK_CACHE_VERSION = '17';
+
 function cacheKeyFor(url, probeLlms = false) {
-  return `https://geoscope-check-url.internal/__check?url=${encodeURIComponent(url)}${probeLlms ? '&llms=1' : ''}`;
+  return `https://geoscope-check-url.internal/__check?v=${CHECK_CACHE_VERSION}&url=${encodeURIComponent(url)}${probeLlms ? '&llms=1' : ''}`;
 }
 
 function publicPayload(result, cacheState) {

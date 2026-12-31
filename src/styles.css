@@ -3258,12 +3258,16 @@ html.palette-open {
   white-space: nowrap;
 }
 
-.receipt-win.win-comp {
+.receipt-win.is-me {
+  color: #171614;
+}
+
+.receipt-win.is-comp {
   color: #c83715;
 }
 
-.receipt-win.win-na,
-.receipt-win.win-tie {
+.receipt-win.is-na,
+.receipt-win.is-tie {
   color: #615c52;
 }
 
