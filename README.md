@@ -1,4 +1,4 @@
-# 인용 유통기한 · GeoScope (v16) — 월요일 9시 인용 워룸 & 교체 시뮬레이터
+# 인용 유통기한 · GeoScope (v17) — 월요일 9시 인용 워룸 & 교체 시뮬레이터
 
 > **경쟁사가 AI 답변을 가져간 이유를 5개 신호로 실측하고, 이번 주에 붙여넣을 교체 패치를 만듭니다.**
 > **Citation Swap Lab** — 실제 GenRank.com API 질문 + 경쟁사 인용 도메인 + 내 페이지 URL을 고르면 최신성 · HTTP 상태 · `llms.txt` · JSON-LD · 본문 길이를 실시간 HTTP로 비교하고, `llms.txt` 항목 · JSON-LD · `<meta>` · 수정 리드 문단 패치 4종을 복사·다운로드(`.md`/`.json`)로 바로 줍니다. 매주 워치리스트 스냅샷 Diff로 신규 인용 · 사라진 인용 · 404 전락 · 노후화 진행을 챙깁니다.
@@ -9,8 +9,31 @@
 - Worker: **https://geoscope-genrank-proxy.henemi-remote.workers.dev** — `/api/genrank/overview` · `/api/genrank/question?slug=…` · `/api/check-url?url=…&llms=1` · `/api/health` (그 밖의 모든 경로 404)
 - 시연 영상(공개): **https://www.youtube.com/watch?v=kWQcytvVJFw** (60초, v12 화면 기준)
 - GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작(참가번호 0049) · GenRank.com과 별도로 운영되는 독립 서비스
+- **v17 (2026-12-31)** — v16 파괴·회귀검사에서 나온 버그 4건(F-1·F-2·F-3·F-3b) 수리 + 최상위 Error Boundary + **불확실성 명시 비교**(날짜 미상은 오래됨보다 낮게 랭크하지 않음·근거 칩) + **⌘K 명령 팔레트** + **인용 유통기한 영수증(텍스트/PNG)** + **HTTP 응답 헤더·`<head>` 날것 인스펙터**. 재검사 457 PASS · 0 FAIL. 아래 [v17 변경](#v17-변경--버그-4건-수리--sv급-업그레이드-2026-12-31).
 
-## 화면 (실제 라이브에서 촬영)
+## v17 화면 (실제 라이브에서 촬영 · 2026-12-31)
+
+**데스크톱 1440×900** — `scripts/v17_shots.mjs`가 `https://geoscope-21z.pages.dev`에서 촬영 (`docs/screenshots/v17-shots.json`)
+
+| 홈 워룸 (검색 ⌘K 트리거 · 라이브 스트립) | ⌘K 명령 팔레트 (질문 166 · 브랜드 72 · 카테고리 42) | 교체 랩 결과 · 근거/불확실성 칩 |
+|---|---|---|
+| ![v17 desktop home](docs/screenshots/v17-desktop-home.png) | ![v17 desktop palette](docs/screenshots/v17-desktop-palette.png) | ![v17 desktop swap](docs/screenshots/v17-desktop-swap.png) |
+
+| HTTP 응답 헤더 · <head> 날것 인스펙터 (head diff) | 인용 유통기한 영수증 공유 카드 (+ PNG 미리보기) | 다운로드한 영수증 PNG (1100×2355 · 한글 검증) |
+|---|---|---|
+| ![v17 head inspector](docs/screenshots/v17-desktop-head-inspector.png) | ![v17 receipt section](docs/screenshots/v17-desktop-receipt.png) | ![v17 receipt png](docs/screenshots/v17-receipt.png) |
+
+**모바일 390×844** (DPR 2)
+
+| 홈 (헤더 검색 44px · 5탭 전체 노출) | 명령 팔레트 | 인용 유통기한 영수증 |
+|---|---|---|
+| ![v17 mobile home](docs/screenshots/v17-mobile-home.png) | ![v17 mobile palette](docs/screenshots/v17-mobile-palette.png) | ![v17 mobile receipt](docs/screenshots/v17-mobile-receipt.png) |
+
+> 위 화면은 실측입니다 — 질문 “밀맥주 맛있는 거 추천해 줘”(GenRank.com API v2, 측정 주 2026-12-27)에서 AI가 실제로 인용한 `joongang.co.kr/article/25059152`(HTTP 200 · 오래됨 18개월+ · 1,737일 · `jsonld:datepublished` · JSON-LD 3블록 · 24h 캐시)와 예시 `https://example.com/`(HTTP 206 · 최신 · 오늘(0일) · `header:last-modified` · 방금 실측)을 Worker `/api/check-url?llms=1`로 실제 검사한 결과입니다. 경쟁 빈자리는 실측 감사 스냅샷(2026-12-23)의 `search-index.json` 행 그대로(이 질문 빈자리 3자리 · 30.0% · 쉬움 · 경쟁 도메인 10개 · AI 3곳)이며, 지어낸 수치는 없습니다.
+
+---
+
+## v16 화면 (이전 버전 · 실제 라이브에서 촬영, 2026-12-31 08:29)
 
 **데스크톱 1440×900** — `scripts/v16_shots.mjs`가 `https://geoscope-21z.pages.dev`에서 촬영 (`docs/screenshots/v16-shots.json`)
 
@@ -27,6 +50,26 @@
 추가: `docs/screenshots/v16-desktop-patch.png` · `v16-mobile-patch.png` (패치 키트), `v16-shots.json`(측정값: `overflow 0px` · `runBottom 737px < 844px` · `touchUnder44 0`).
 
 > 위 스크린샷의 시뮬레이터 비교는 실측입니다 — 질문 “밀맥주 맛있는 거 추천해 줘”(GenRank.com API v2, 측정 주 2026-12-27)에서 AI가 실제 인용한 `joongang.co.kr` 페이지와 예시로 넣은 `https://example.com/`을 Worker `/api/check-url?llms=1`로 실제 HTTP 검사한 결과입니다.
+
+---
+
+## v17 변경 — 버그 4건 수리 + SV급 업그레이드 (2026-12-31)
+
+v16 파괴·회귀검사(`raw/submission/v16-chaos-qa/REPORT.md`, 385 PASS · 4 FAIL)에서 찾은 버그 3건(F-1·F-2·F-3)과 F-3b를 고치고, 거기서 나온 SV 비평 4가지를 실제 기능으로 올렸습니다. v17 재검사: **457 PASS · 0 FAIL** (`raw/submission/v17-chaos-qa/`).
+
+| ID | 수리 내용 | 위치 · 검증 |
+|---|---|---|
+| **F-1** [P1] | `/?q=<slug>#swap` 질문 프리셀렉트가 수화 뒤 무시되던 문제 — SwapLab이 `defaultSlug` 변경을 동기화(`useEffect`, `slug` 의존 없음 → 수동 선택은 되돌리지 않음). 질문·카테고리·브랜드·빈자리·질문 목록 5곳의 “교체 랩에서 이 질문으로 시작 →” 전부 동작 | `src/v16/components/SwapLab.jsx` · E2E `F-1` · chaos_frontend `02-q-preselect` PASS |
+| **F-2** [P1] | 손상된 `localStorage['geoscope.watch.v16']`(`items:[null]`, `snapshots:null`, 문자열 스냅샷 등) → 홈 백지. `sanitizeWatchState`/`parseWatchStorage`가 items 원소(id·kind·ref)와 snapshots 버킷을 검증·정제하고 저장소에 되써 복구. **최상위 Error Boundary**(`ErrorBoundary.jsx`) — 어떤 렌더 오류에도 백지 대신 복구 화면(“저장된 워치리스트 초기화 후 새로고침” · “새로고침” · 빈자리 레이더 링크). 받은 `?watch=` 퍼머링크도 이제 저장 | `src/v16/lib/watch.js` · `WatchPanel.jsx` · `ErrorBoundary.jsx` · `main.jsx` · corrupt 16+1케이스 · boundary 3검사 PASS |
+| **F-3** [P2] | v15 북마크 `/opportunities/?q=밀맥주` 필터 연결 해제 → `initialQuery` 전달 + 수화 후 동기화 | `src/App.jsx` · `OpportunitiesPage.jsx` · E2E PASS |
+| **F-3b** [P3] | `/?url=…` 프리필 복원 — **자동 실행 없음**. 실행을 눌렀을 때만 `normalizeMyUrl` + Worker SSRF 검증(`javascript:` → `MY_URL`, `127.0.0.1` → `PRIVATE_ADDRESS`) | `src/App.jsx` · `SwapLab.jsx` · E2E 4검사 PASS |
+
+| SV 업그레이드 | 무엇을 하는가 |
+|---|---|
+| **불확실성 명시 비교** (`src/v16/lib/swap.js`) | `freshnessScore`(unknown 0 < old 1) 폐기 → `compareFreshness`. **날짜 미상은 오래됨보다 낮게 랭크하지 않음**: unknown vs old · unknown vs unknown → `판정 보류(na)`로 결정에서 제외. unknown vs fresh/caution → 날짜가 확인된 쪽 우세. 모든 비교 셀에 근거 칩: `JSON-LD 유일 근거` · `JSON-LD 근거` · `<meta> 태그 근거` · `Last-Modified 헤더 근거` · `URL 경로 날짜 근거` · `날짜 미상 · 판정 보류` · `실측 09:54 KST · 방금 실측/24h 캐시` · `llms=1 프로브 · HTTP 404` |
+| **⌘K / Ctrl+K / `/` 명령 팔레트** (`CommandPalette.jsx` · `lib/palette.js`) | 질문 166 · 브랜드 72 · 카테고리 42 · 바로 가기(교체 랩 · 빈자리 레이더 · 워치리스트 · 데이터 발견 · 브랜드/카테고리/질문) 검색. `↑↓` `Home/End` `Enter`(질문 페이지) · `Shift+Enter`(그 질문으로 교체 랩 시작) · `Esc` 닫기 · 포커스 트랩/복원 · `role=combobox/listbox` + `aria-activedescendant` · 헤더 44px 트리거(모바일 아이콘) · 색인 `public/data/audit/search-index.json`(63.8KB, 빌드 시 감사 파일에서 생성). 320px 헤더: 5탭 전체 노출 + 넘칠 때만 스크롤 큐 |
+| **인용 유통기한 영수증 (Citation Expiry Receipt)** (`lib/receipt.js` · `lib/receiptCanvas.js` · `ReceiptCard.jsx`) | 교체 랩 실측 결과로만 뽑는 열영수증 공유 카드. 영수증 번호(`GS-YYYYMMDD-해시`) · 발행 시각(KST) · 질문 · 내 페이지/경쟁 인용의 URL·HTTP 상태·나이/유통기한·날짜 근거·JSON-LD·llms.txt·측정 시각·캐시 · 5신호 · 판정 `내 페이지 1 : 2 경쟁사` · GenRank 경쟁 빈자리(감사 스냅샷 행) · 장식용 바코드(영수증 번호 해시, 라벨에 “GenRank 질문 주소 해시” 명시). **텍스트 복사** + **PNG 다운로드**(캔버스 1100px 폭 · 2.5배 해상도, Pretendard/IBM Plex Mono로 한글 렌더 검증, 미리보기 캔버스 표시) |
+| **HTTP 응답 헤더 · `<head>` 날것 인스펙터** (`HeadInspector.jsx` · `shared/url-check.js`) | Worker가 실제로 받은 **허용 목록 10종**(content-type · content-length · content-range · cache-control · last-modified · etag · x-robots-tag · x-content-type-options · content-language · location)과 `<head>` 신호(canonical · robots · title · description · JSON-LD dateModified/datePublished · meta article:modified_time/published_time · 채택 날짜 근거 · JSON-LD 블록 · llms.txt)를 좌우 2열 표 + 원문 덤프로 비교. `같음/다름/내 페이지에만/경쟁사에만/둘 다 없음` 배지 · “헤더·head 원문 복사”. set-cookie·server·x-powered-by는 응답에 없음. 캐시 키 `v=17` 버전업으로 v16 캐시 응답(헤더 없음)이 섞이지 않음 |
 
 ---
 
@@ -78,7 +121,7 @@ npx wrangler deploy -c worker/wrangler.toml      # 5) Worker 배포(시크릿 GE
 
 | 신호 | 측정 방법 (Worker) | 판정 |
 |---|---|---|
-| 최신성 | `effectiveDate` · `ageDays` · `freshness` (JSON-LD dateModified → meta → JSON-LD 발행 → meta 발행 → URL 경로 → HTTP Last-Modified → 네이버 블로그 게시일) | 최신(≤183일) > 주의(≤548일) > 오래됨 > 날짜 미상 |
+| 최신성 | `effectiveDate` · `ageDays` · `freshness` (JSON-LD dateModified → meta → JSON-LD 발행 → meta 발행 → URL 경로 → HTTP Last-Modified → 네이버 블로그 게시일) · v17 `dateSources[]` | 최신(≤183일) > 주의(≤548일) > 오래됨 · **날짜 미상은 오래됨보다 낮게 랭크하지 않음**(unknown vs old → `판정 보류`로 결정 제외) |
 | HTTP 상태 | 실제 GET 응답 코드·리다이렉트 수 | 정상 2xx > 실패 |
 | `llms.txt` | 같은 origin의 `/llms.txt`를 SSRF 검증 후 1회 GET (최대 64KB, HTML 200은 불인정) | 있음 > 없음(HTTP 코드 표시) |
 | 구조화 데이터 | HTML의 `application/ld+json` 블록 수 · `@type` 목록 (`hasJsonLd` · `jsonLdBlocks` · `jsonLdTypes`) | Article·FAQPage·HowTo·NewsArticle 등 본문형 타입 > 기타 JSON-LD > 없음 |
@@ -91,6 +134,7 @@ npx wrangler deploy -c worker/wrangler.toml      # 5) Worker 배포(시크릿 GE
    - **3 · `<meta>` 태그** (canonical · description · og:title/description · article:published_time · article:modified_time)
    - **4 · 수정 리드 문단** (질문 문장 + 브랜드 + 기준일 + 내 제목·설명 + 핵심 결론 1문장 자리)
    - 탭별 복사 · **전체 패치 복사**(Markdown) · `.md` 다운로드 · `.json` 다운로드(비교표·판정·패치 객체).
+7. **근거 칩 · 인용 유통기한 영수증 · 헤더 인스펙터 (v17)** — 비교표 각 셀 아래에 판정의 근거(날짜 근거 · 측정 시각 KST · 캐시 여부 · llms=1 프로브)를 칩으로 붙입니다. 결과 아래에 열영수증 공유 카드(텍스트 복사 · PNG 1100px 다운로드 · 미리보기)와 `HTTP 응답 헤더 · <head> 날것 인스펙터`(실측 헤더 10종 허용 목록 + canonical·로봇·날짜 원문 head diff · 원문 복사)가 이어집니다.
 
 ## 3. 워치리스트 & 주간 Diff — 재방문 루프 (`src/v16/components/WatchPanel.jsx` · `src/v16/lib/watch.js`)
 
@@ -128,7 +172,7 @@ npx wrangler deploy -c worker/wrangler.toml      # 5) Worker 배포(시크릿 GE
 |---|---|---|---|---|
 | `GET /api/genrank/overview` | `GET https://www.genrank.com/api/v2/runs?language=ko&weeks=2` | 최신 측정 주·질문 완료 수·방법론 버전 (홈 라이브 스트립) | 1시간 (Cache API + isolate 메모리 + 요청 병합) | 홈: “GenRank.com API v2 연결 실패 — 실측 스냅샷(측정 주 2026-12-20) 기준으로 표시 중” + 다시 시도 |
 | `GET /api/genrank/question?slug=<slug>` | `GET https://www.genrank.com/api/v2/questions/{slug}/results?language=ko` | 질문 원문·측정 주·AI 6곳 응답 요약·**인용 URL 목록**(url·domain·title·models·count, 최대 60, 원문 텍스트·키 비노출) | 6시간 | 교체 랩: 실측 스냅샷(측정 주 2026-12-20)으로 계속 + 폴백 고지 / 질문 페이지: 스냅샷 표 유지 + 오류 안내·다시 시도 |
-| `GET /api/check-url?url=<url>[&llms=1]` | (GenRank 아님 — 실제 HTTP GET 검사) | 생존·HTTP·유통기한·제목·설명·`h1`·JSON-LD 블록/@type·본문 길이, `llms=1`이면 같은 origin `/llms.txt` 추가 확인 | 24시간 (`llms=1`은 별도 캐시 키) | 화면에 실패 코드·문구 표시 + 다시 시도 |
+| `GET /api/check-url?url=<url>[&llms=1]` | (GenRank 아님 — 실제 HTTP GET 검사) | 생존·HTTP·유통기한·제목·설명·`h1`·JSON-LD 블록/@type·본문 길이, `llms=1`이면 같은 origin `/llms.txt` 추가 확인 · **v17: `responseHeaders`(허용 목록 10종 · 220자 상한, set-cookie/server 등 제외) · `canonical` · `robots` · `ogTitle` · `dateSources[]` · `jsonLdDates{modified,published}` · `metaDates{modified,published}`** | 24시간 (캐시 키 `v=17` — v16 캐시 응답과 분리, `llms=1`은 별도 키) | 화면에 실패 코드·문구 표시 + 다시 시도 |
 | `GET /api/health` | 없음 | 헬스체크 | 없음 | — |
 | 그 밖의 모든 경로 | 없음 | HTTP 404 `NOT_FOUND` (열린 프록시 아님 — slug는 `^[a-z0-9][a-z0-9-]{0,120}$`) | — | — |
 
@@ -182,16 +226,33 @@ npx wrangler deploy -c worker/wrangler.toml      # 5) Worker 배포(시크릿 GE
 - 반응형: `1120px`(교체 랩 2열·발견 1열) · `960px`(히어로 1열·레이더 2열·워치 1열) · `760px`(모바일: 교체 랩 세로 순서 재배치 — 질문 → 실행 버튼 → 경쟁사 → 내 URL, 비교표 스택형, 터치 타깃 ≥44px, 표는 가로 스크롤 컨테이너) · `420px`.
 - 라이브 Playwright 측정(390×844): 홈·빈자리 레이더·질문·브랜드 **가로 넘침 0px**, 터치 타깃 44px 미만 **0개**, 첫 화면 실행 버튼 bottom 737px. 1440×900 넘침 0px.
 
-## 10. 테스트 · 검증 (v16)
+## 10. 테스트 · 검증 (v17)
 
 ```bash
 npm run test:url          # URL 검진·SSRF·Worker 라우팅·DO rate limit·날짜 우선순위·네이버 파싱 — 111/111
 npm run test:live         # GenRank.com API v2 라이브 브리지 — allowlist·키 비노출·캐시·citations — 31/31
-npm run test:v16          # 교체 랩 5신호·판정·패치 키트(24) · 워치 Diff·보고·체크리스트(21) · 데이터 발견 재계산(13) · 브랜드 인덱스(4) · Worker 신호(llms.txt·JSON-LD·h1·llms 캐시 분리)(6) — 68/68
-npm run validate          # 빌드 검증 9묶음: 번들 마커 · 285 라우트 · 페이지별 고유 meta/og · sitemap · 라우트 패밀리 · 홈 v16 HTML · 스냅샷/발견/브랜드 정합성 · 시크릿 스캔 0
-npm run e2e:v16           # 로컬 dist E2E (Playwright) — 86/86
-V16_URL=https://geoscope-21z.pages.dev npm run e2e:v16   # 라이브 E2E — 86/86
+npm run test:v16          # 교체 랩 5신호·판정·패치 키트 · 워치 Diff · 데이터 발견 · 브랜드 인덱스 · Worker 신호 — 68/68 (v17에서도 그대로 통과)
+npm run test:v17          # 불확실성 모델(unknown≠old 열세) · 근거 칩 · head diff · localStorage 정제 · 영수증 · search-index 정합성 · Worker v17 필드(안전 헤더 허용목록·캐시 키 v=17) · ⌘K 팔레트 — 90/90
+npm run validate          # 빌드 검증 10묶음: 번들 마커 · 285 라우트 · 페이지별 고유 meta/og · sitemap · 라우트 패밀리 · 홈 HTML · v17 search-index 정합성 · 스냅샷/발견/브랜드 정합성 · 시크릿 스캔 0
+npm run e2e:v17           # 로컬 dist E2E 73검사 (Playwright, Worker 스텁) — 73/73
+V17_URL=https://geoscope-21z.pages.dev npm run e2e:v17   # 라이브 페이지 E2E — 73/73
+npm run e2e:v16           # v16 회귀 E2E (라이브, 실제 Worker) — 86/86
 ```
+
+**파괴·회귀검사 v17 (`raw/submission/v17-chaos-qa/`, v16 스크립트를 v17 대상으로 갱신·확장)** — v16 `385 PASS · 4 FAIL` → **v17 `457 PASS · 0 FAIL`**
+
+| 스크립트 | 대상 | v16 | v17 | 비고 |
+|---|---|---:|---:|---|
+| `chaos_api_local.mjs` | Worker 핸들러 로컬 하네스 (mock fetch/DNS, 네트워크 0) | 147/147 | **164/164** | +v17 헤더 허용목록·canonical·dateSources·캐시 HIT 필드·적대적 `<head>`·SSRF 재확인 17검사 |
+| `chaos_api_live.mjs` | 라이브 Worker (20회/60초 레이트리밋 페이싱 + 429 실측) | 107/107 | **116/116** | +v17 라이브 응답 헤더·canonical·dateSources·404 헤더·SSRF·리다이렉트 9검사 |
+| `regression_live.mjs` | 라이브 회귀 (sitemap **285 URL 전수 200** · `/data/*` 가드 · 번들 키 스캔) | 65/65 | **70/70** | +search-index 200(166·72·42) · 홈 팔레트 트리거 · v17 번들 마커 9종 · 질문 페이지 교체 랩 링크 |
+| `chaos_frontend.mjs` | 라이브 페이지 Playwright (실 Worker 기준선 + Worker 스텁 XSS 18·localStorage·레이스·320/390/1440 뷰포트) | 66/70 (FAIL 4) | **107/107** | **F-1·F-2·F-3·F-3b 전부 PASS** · `{items:[null]}`·`{snapshots:null}` 정상 복구 · Error Boundary 3 · 팔레트 11 · 영수증/PNG 9 · head diff 5 · unknown vs old 3 · 320 헤더 3 |
+| **합계** | | **385 / 389** | **457 / 457 · 0 FAIL** | |
+
+- 그 밖의 라이브 실측(2026-12-31): `e2e_v17` 로컬 73/73 · 라이브 73/73, `e2e_v16` 라이브 86/86(`raw/e2e-v16-live-report.json`), `test_genrank_live` 31/31 — 리포트 `raw/e2e-v17-local-report.json` · `raw/e2e-v17-live-report.json`.
+- 파괴검사 항목(모두 PASS): SSRF/사설 IP·메타데이터·IPv4-mapped·DNS 사설 응답 차단(업스트림 fetch 0) · 리다이렉트 홉 재검증(사설/메타데이터 `REDIRECT_BLOCKED`) · XSS 18/18 + 팔레트 입력 XSS · API 키/환경변수 누출 0(라이브 66응답 전수 + 번들) · 레이트리밋 429 실측 · 연타 레이스 3/3 · 빈 상태 4 · 극단값 6 · 320×568 8개 라우트 넘침 0px·터치 타깃 44px 미만 0 · 1440×900 넘침 0px · sitemap 285/285 200 · 콘솔/페이지 오류 0.
+- Worker v17 응답에서 `responseHeaders`는 **허용 목록 10종**만(220자 상한·제어문자 제거)이며 `set-cookie`·`server`·`x-powered-by`가 응답에 없음을 로컬 하네스와 라이브 실측으로 확인했습니다. SSRF 검증·리다이렉트 재검증·레이트리밋·키 격리는 변경 없습니다.
+
 
 **E2E 86검사가 실제로 확인한 동작 (숫자 나열이 아니라 동작 증거)** — `scripts/e2e_v16.mjs` · 리포트 `raw/e2e-v16-local-report.json` · `raw/e2e-v16-live-report.json`
 
@@ -211,6 +272,13 @@ V16_URL=https://geoscope-21z.pages.dev npm run e2e:v16   # 라이브 E2E — 86/
 - Pages 배포: 커밋 `40a77f2` → `dcab7061`(success) · 커밋 `eebc244` → `65172d04`(success). 라이브 라우트 200: `/` · `/opportunities/` · `/brands/` · `/b/blog.naver.com/` · `/categories/` · `/c/products-food-beer/` · `/questions/` · `/q/food-beer-best-wheat-beer/`, 없는 경로 404.
 - 라이브 E2E **86/86** (`raw/e2e-v16-live-report.json`) · 로컬 E2E **86/86** (`raw/e2e-v16-local-report.json`).
 - 커밋된 스크린샷(`docs/screenshots/`, 라이브 촬영): `v16-desktop-home.png` · `v16-desktop-swap.png` · `v16-desktop-patch.png` · `v16-desktop-watch.png` · `v16-mobile-home.png` · `v16-mobile-swap.png` · `v16-mobile-patch.png` · `v16-mobile-watch.png` · `v16-mobile-state.png` · `v16-shots.json`.
+
+**v17 라이브 검증 (2026-12-31 09:56–10:05 KST)**
+
+- 커밋 `45524e45146754aee4feb684c5daeee910854869` (v17 수정: `3617df5` → `45524e4`) · Pages 배포 **`23d880c0`** (commit `45524e4`, success; 이전 `347d6098` = `3617df5`) · Worker **`3294597b-906c-4401-b169-df55af9b9a6b`** (v17 헤더 필드 + 캐시 키 `v=17`; 이전 v17 `0f2ceaff-d773-44dc-bded-6de3162f812b`).
+- 라이브 실측: `/api/check-url?llms=1` on `joongang.co.kr/article/25059152` → `responseHeaders {content-type, x-content-type-options, content-language}`, `canonical https://www.joongang.co.kr/article/25059152`, `dateSources ["jsonld:datepublished","meta:article:published_time"]`; `example.com` → `last-modified` 헤더·`header:last-modified` 근거. `/data/audit/search-index.json` 200 (166·72·42).
+- `e2e_v16` 라이브 **86/86** · `e2e_v17` 로컬/라이브 **73/73** · `test:v17` **90/90** · `test:v16` **68/68** · `test:url` **111/111** · `test:live` **31/31** · `validate_site` **10묶음 0문제** · chaos QA **457 PASS · 0 FAIL**.
+- 커밋된 v17 스크린샷: `docs/screenshots/v17-desktop-home.png` · `v17-desktop-palette.png` · `v17-desktop-swap.png` · `v17-desktop-head-inspector.png` · `v17-desktop-receipt.png` · `v17-receipt.png` · `v17-mobile-home.png` · `v17-mobile-palette.png` · `v17-mobile-receipt.png` · `v17-shots.json`.
 
 ## 11. 배포
 
@@ -238,20 +306,28 @@ npx wrangler deploy -c worker/wrangler.toml
 - 질문 166개는 카테고리별 168항목 중 부모·자식 카테고리에 동일 응답으로 중복 등장하는 2개를 한 페이지로 통합한 수치입니다. 브랜드 페이지는 상위 72개 도메인만 개별 주소를 가집니다.
 - 워치리스트·스냅샷은 브라우저 `localStorage`에만 저장되고 서버로 보내지 않습니다. 퍼머링크(`?watch=`)로 같은 목록을 다른 기기·동료에게 전달할 수 있습니다.
 - 시연 영상은 v12 화면 기준이며 v16 화면으로 재촬영하지 않았습니다.
+- **불확실성**: 날짜를 읽지 못한 페이지(`날짜 미상`)는 18개월+ 옛 글보다 낮게 랭크하지 않습니다(최신성 `판정 보류`로 결정에서 제외). “판정 보류”는 승패가 아니라 근거 부족을 나타냅니다.
+- **응답 헤더**: 화면의 헤더 인스펙터는 Worker가 받은 응답 중 허용 목록(10종·220자 상한)과 파싱한 `<head>` 신호만 보여 줍니다. 쿠키·인증·서버 배너는 수집·노출하지 않습니다.
+- **영수증**: 영수증의 경쟁 빈자리 줄은 실측 감사 스냅샷(측정 주 2026-12-20 · 실측 2026-12-23)의 해당 질문 행이며, 나머지(HTTP 상태·나이/유통기한·날짜 근거·JSON-LD·llms.txt·검사 시각)는 그 실행의 Worker 실측 응답입니다. 감사 행을 불러오지 못하면 그 줄은 생략하고 지어내지 않습니다.
+- 시연 영상은 v12 화면 기준이며 v17 화면으로 재촬영하지 않았습니다.
 
-## 13. 저장소 구조 (v16)
+## 13. 저장소 구조 (v17)
 
 ```
 index.html                      SEO 기본 head + Pretendard + IBM Plex Mono + font-loading 가드 + #root
 vite.config.js                  base '/' · Vite React
-src/main.jsx                    hydrateRoot (SSR HTML 이어받기) / createRoot (404)
+src/main.jsx                    hydrateRoot (SSR HTML 이어받기) / createRoot (404) · 최상위 ErrorBoundary 래핑
 src/App.jsx                     라우팅 + __INITIAL_DATA__ + 클라이언트 내비게이션 로더
 src/ssr-entry.jsx               React SSR 렌더 엔트리 (285 페이지)
 src/styles.css                  스위스 에디토리얼 워룸 스타일 (그라데이션·유리·둥근 카드 0)
 src/v16/lib/router.jsx          경로: / · /opportunities · /brands · /b/<domain> · /categories · /c/<key> · /questions · /q/<slug>
 src/v16/lib/api.js              정적 스냅샷 로더 (public/data/*)
 src/v16/lib/live.js             Worker 호출 (overview · question · check-url?llms=1), LiveError · SLOW_MS
-src/v16/lib/swap.js             교체 랩 순수 로직: compareSignals · swapVerdict · buildPatchKit
+src/v16/lib/swap.js             교체 랩 순수 로직: compareFreshness(불확실성) · compareSignals(근거 칩) · swapVerdict · buildPatchKit · buildHeadDiff · headRawDump
+src/v16/lib/receipt.js          인용 유통기한 영수증 순수 빌더 (buildReceipt · receiptText · barcodeBits)
+src/v16/lib/receiptCanvas.js    영수증 PNG 클라이언트 캔버스 렌더러 (1100px · 한글 폰트)
+src/v16/lib/palette.js          ⌘K 팔레트 검색 순수 로직 (질문 166 · 브랜드 72 · 카테고리 42 · 바로 가기)
+src/v16/lib/watch.js            +sanitizeWatchState · parseWatchStorage (F-2)
 src/v16/lib/watch.js            워치리스트·Diff·월요일 보고·체크리스트 순수 로직 (localStorage 스키마)
 src/v16/lib/radar.js            빈자리 레이더·탈환 브리프·탈환 판정 (§v15에서 이어짐)
 src/v16/lib/format.js           라벨·숫자·날짜(KST)·URL 표시 도우미
@@ -260,10 +336,14 @@ src/v16/components/SwapLab.jsx  교체 시뮬레이터 (질문 선택→경쟁�
 src/v16/components/WatchPanel.jsx 워치리스트·스냅샷·Diff·보고
 src/v16/components/Discoveries.jsx 데이터 발견 3건 (차트·근거·모수·재현)
 src/v16/components/QuestionLive.jsx 질문 실시간 검진 (API v2 → HTTP → 유통기한)
-src/v16/components/Chrome.jsx   헤더 탭·푸터·CopyButton·FreshBar·Skeleton·GenRank 링크
+src/v16/components/Chrome.jsx   헤더 탭·팔레트 트리거·탭 넘침 큐·푸터·CopyButton·FreshBar·Skeleton·GenRank 링크
+src/v16/components/CommandPalette.jsx ⌘K/Ctrl+K/// 명령 팔레트 (포커스·키보드·aria)
+src/v16/components/ErrorBoundary.jsx  최상위 오류 복구 화면 (워치리스트 초기화 + 새로고침)
+src/v16/components/ReceiptCard.jsx    인용 유통기한 영수증 DOM 카드 (PNG의 쌍둥이)
+src/v16/components/HeadInspector.jsx  HTTP 응답 헤더 · <head> 날것 인스펙터 (head diff)
 src/v16/pages/*.jsx             HomePage · OpportunitiesPage · BrandsPage · BrandPage · CategoriesPage · CategoryPage · QuestionsPage · QuestionPage · NotFoundPage
-shared/url-check.js             SSRF-safe 실제 HTTP 검사 + 날짜 우선순위 + JSON-LD/h1/본문 길이 + llms.txt 프로브
-shared/check-endpoint.js        /api/check-url 캐시·병합·rate limit·`llms=1` 캐시 분리
+shared/url-check.js             SSRF-safe 실제 HTTP 검사 + 날짜 우선순위 + JSON-LD/h1/본문 길이 + llms.txt 프로브 + v17 응답 헤더 허용목록 · canonical · robots · dateSources · jsonLdDates/metaDates
+shared/check-endpoint.js        /api/check-url 캐시·병합·rate limit·`llms=1` 캐시 분리 · 캐시 키 `v=17` 버전
 shared/genrank-live.js          /api/genrank/* — GenRank.com API v2 allowlist 2경로·키 보호·캐시·rate limit
 worker/index.js · rate-limiter.js · wrangler.toml   Worker 라우터 · DO 카운터 · 바인딩
 functions/data/[[path]].js      Pages Function — 삭제된 옛 /data/* 경로 404
@@ -272,15 +352,18 @@ scripts/build_v11_aggregates.mjs  citation-audit.json → audit/distribution.jso
 scripts/build_v15_radar.mjs     실측 → audit/opportunities.json + radar-domains.json
 scripts/v16_discoveries.mjs     실측 → audit/discoveries.json (데이터 발견 3건, 재현 가능)
 scripts/build_v16_brands.mjs    질문 응답 인용 + 실측 → audit/brand-index.json + brands-list.json (브랜드 72)
+scripts/build_v17_search_index.mjs  감사 파일 → audit/search-index.json (질문 166·브랜드 72·카테고리 42·빈자리, 63.8KB)
 scripts/make_og_v16.mjs         OG 카드 285장 (홈·디렉터리 3·브랜드 72·카테고리 42·질문 166)
 scripts/prerender.mjs           285 정적 HTML + 404 + sitemap + robots + __INITIAL_DATA__
 scripts/validate_site.mjs       빌드 검증 9묶음
-scripts/test_url_check.mjs (111) · test_genrank_live.mjs (31) · test_v16.mjs (68)
-scripts/e2e_v16.mjs             로컬/라이브 E2E 86검사 (Playwright)
-scripts/v16_shots.mjs           라이브에서 docs/screenshots/v16-*.png 촬영
+scripts/test_url_check.mjs (111) · test_genrank_live.mjs (31) · test_v16.mjs (68) · test_v17.mjs (90)
+scripts/e2e_v16.mjs             v16 회귀 E2E 86검사 (Playwright, 실제 Worker)
+scripts/e2e_v17.mjs             v17 E2E 73검사 (F-1/F-2/F-3/F-3b · 팔레트 · 영수증 PNG · head diff · Error Boundary · 뷰포트)
+scripts/v16_shots.mjs · v17_shots.mjs  라이브에서 docs/screenshots/v16-*.png · v17-*.png 촬영
 public/data/                    meta.json · questions/*.json · citation-audit.json · audit/* (summary·…·discoveries·brand-index)
 public/og/                      OG PNG 285장 (og-default · og-opportunities · og-brands · og-categories · og-questions · b-* · c-* · q-*)
-docs/screenshots/               v16 라이브 스크린샷 + v16-shots.json (측정값)
+docs/screenshots/               v17·v16 라이브 스크린샷 + v17-shots.json · v16-shots.json (측정값)
+raw/submission/v17-chaos-qa/    v17 파괴·회귀검사 스크립트 4종 · 결과 JSON 4종 · shots/ (원본 증거)
 ```
 
 > **AI 도구 사용 고지** — 이 저장소의 코드·실측·문서는 AI 도구의 도움으로 만들었습니다.

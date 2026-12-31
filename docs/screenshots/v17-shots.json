@@ -1,0 +1,61 @@
+{
+  "site": "https://geoscope-21z.pages.dev",
+  "capturedAt": "2026-12-31T00:58:43.129Z",
+  "shots": [
+    {
+      "file": "docs/screenshots/v17-desktop-home.png",
+      "bytes": 152037,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v17-desktop-palette.png",
+      "bytes": 138240,
+      "items": 5,
+      "query": "중고거래"
+    },
+    {
+      "file": "docs/screenshots/v17-desktop-swap.png",
+      "bytes": 118128,
+      "state": "done",
+      "verdict": "comp",
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v17-desktop-head-inspector.png",
+      "bytes": 178502,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v17-desktop-receipt.png",
+      "bytes": 154739,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v17-receipt.png",
+      "bytes": 368403,
+      "source": "geoscope-receipt-food-beer-best-wheat-beer.png"
+    },
+    {
+      "file": "docs/screenshots/v17-mobile-home.png",
+      "bytes": 146700,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v17-mobile-palette.png",
+      "bytes": 118855,
+      "overflow": 0,
+      "focused": true
+    },
+    {
+      "file": "docs/screenshots/v17-mobile-receipt.png",
+      "bytes": 340418,
+      "state": "done",
+      "overflow": 0
+    }
+  ],
+  "desktop": {
+    "overflow": 0,
+    "liveWeek": "2026-12-27",
+    "receipt": "인용 유통기한\n\nCITATION EXPIRY RECEIPT\n\ngeoscope-21z.pages.dev\n\n영수증 번호\nGS-20261231-WG0IE2\n발행 시각\n2026.12.31 09:54 KST\n측정 주\n2026-12-27 · GenRank.com API v2\n질문\n“밀맥주 맛있는 거 추천해 줘”\n원문\nhttps://www.genrank.com/ko-kr/q/food-beer-best-wheat-beer\n\n내 페이지\n\nexample.com\n\nhttps://example.com/\n\nHTTP 206 · 정상 · 최신 (6개월 이내) · 오늘 (0일)\n\n날짜 근거\nheader:last-modified · Last-Modified 헤더 근거\n구조화\nJSON-LD 없음\nllms.txt\n없음 (HTTP 404)\n측정\n2026.12.31 09:54 KST · 24h 캐시\n\n경쟁 인용\n\njoongang.co.kr\n\nhttps://www.joongang.co.kr/article/25059152\n\nHTTP 200 · 정상 · 오래됨 (18개월 초과) · 4.8년 전 (1,737일)\n\n날짜 근거\njsonld:datepublished · JSON-LD 근거\n구조화\nJSON-LD 있음 · 3블록 (WebSite, SearchAction, PropertyValueSpecification)\nllms.txt\n없음 (HTTP 404)\n측정\n2026.12.31 09:53 KST · 24h 캐시\n내 페이지와 경쟁사 인용의 5개 신호 실측 비교 요약\n신호\t내 페이지\t경쟁사\t우세\n최신성\t최신 (6개월 이내)\t오래됨 (18개월 초과)\t내 페이지\nHTTP 상태\t206 정상 응답\t200 정상 응답\t동률\nllms.txt\t없음 (HTTP 404)\t없음 (HTTP 404)\t동률\n구조화 데이터 (JSON-LD)\t없음\t3블록 · WebSite, SearchAction, PropertyValueSpecification, BreadcrumbList\t경쟁사\n본문 길이\t577 B\t128 KB 이상\t경쟁사\n\n판정\n\n내 페이지 1 : 2 경쟁사\n\n경쟁사 인용이 지금 근거에서 앞섭니다 — 결정된 3개 신호 중 경쟁사 2 · 내 페이지 1. 아래 “경쟁사가 가져간 이유”부터 고치세요.\n\n경쟁 빈자리 · GENRANK GAP\n\n이 질문 빈자리 3자리 (30.0%) · 쉬움\n\n죽은 링크 0 · HTTP 5xx 0 · 18개월+ 옛 글 3 · 경쟁 도메인 10개 · AI 3곳\n\nWorker /api/check-url?llms=1 · GenRank.com API v2 실측 응답으로만 뽑았습니다. 다시 뽑으면 그 시점의 HTTP 응답으로 갱신됩니다.\n\nGS-20261231-WG0IE2 · GenRank 질문 주소 해시"
+  }
+}
