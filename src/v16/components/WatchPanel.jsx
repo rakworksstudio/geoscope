@@ -4,6 +4,7 @@ import { SLOW_MS, SNAPSHOT_WEEK, fetchLiveQuestion, checkUrlLive, liveErrorText 
 import {
   WATCH_KEY,
   emptyWatchState,
+  parseWatchStorage,
   addQuestion,
   addBrand,
   removeItem,
@@ -26,11 +27,9 @@ const FRESH_KO = { fresh: '최신', caution: '주의', old: '오래됨', unknown
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(WATCH_KEY);
-    if (!raw) return emptyWatchState();
-    const parsed = JSON.parse(raw);
-    if (!parsed || parsed.v !== 1 || !Array.isArray(parsed.items)) return emptyWatchState();
-    return { ...emptyWatchState(), ...parsed };
+    // v17 F-2: every item and snapshot bucket is validated (sanitizeWatchState) — corrupt
+    // values ({items:[null]}, snapshots:null, …) recover to a safe empty/normalized state.
+    return parseWatchStorage(localStorage.getItem(WATCH_KEY));
   } catch {
     return emptyWatchState();
   }
@@ -84,9 +83,15 @@ export default function WatchPanel({ questions = [] }) {
 
   useEffect(() => {
     let next = loadState();
+    let dirty = false;
     try {
+      const raw = window.localStorage.getItem(WATCH_KEY);
+      if (raw) dirty = true; // write the sanitized shape back (repairs corrupted storage)
       const w = new URLSearchParams(window.location.search).get('watch');
-      if (w) next = mergeWatchParam(next, w, {});
+      if (w) {
+        next = mergeWatchParam(next, w, {});
+        dirty = true; // v17: a received ?watch= permalink is persisted, not just shown once
+      }
       // refresh labels from the current question index
       next = { ...next, items: next.items.map((it) => (it.kind === 'question' ? { ...it, label: labelOf('question', it.ref) || it.label } : it)) };
     } catch {
@@ -95,6 +100,7 @@ export default function WatchPanel({ questions = [] }) {
     stateRef.current = next;
     setState(next);
     setHydrated(true);
+    if (dirty) saveState(next);
   }, [labelOf]);
 
   const commit = useCallback((next, persist = true) => {

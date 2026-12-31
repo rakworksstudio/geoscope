@@ -269,7 +269,7 @@ function cleanText(value, max = 240) {
 
 function parseAttributes(tag) {
   const attrs = {};
-  const body = tag.replace(/^<\s*meta\b/i, '').replace(/\/?>$/, '');
+  const body = tag.replace(/^<\s*[a-zA-Z][a-zA-Z0-9-]*\b/i, '').replace(/\/?>$/, '');
   const re = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
   let m;
   while ((m = re.exec(body))) {
@@ -341,6 +341,8 @@ function parseHtmlMeta(html) {
     title: null,
     ogTitle: null,
     description: null,
+    canonical: null,
+    robots: null,
     published: null, // { value, basis }
     modified: null,
     jsonLdPublished: null,
@@ -349,6 +351,17 @@ function parseHtmlMeta(html) {
 
   const titleMatch = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html);
   if (titleMatch) meta.title = cleanText(titleMatch[1], 200) || null;
+
+  // v17 head inspector: <link rel="canonical" href="..."> (first one wins, like crawlers).
+  const linkRe = /<link\b[^>]*>/gi;
+  let lm;
+  let linkGuard = 0;
+  while ((lm = linkRe.exec(html)) && linkGuard < 400) {
+    linkGuard += 1;
+    const a = parseAttributes(lm[0]);
+    const rel = String(a.rel || '').toLowerCase().split(/\s+/);
+    if (rel.includes('canonical') && a.href && !meta.canonical) meta.canonical = cleanText(a.href, 300) || null;
+  }
 
   const metaRe = /<meta\b[^>]*>/gi;
   let m;
@@ -363,6 +376,8 @@ function parseHtmlMeta(html) {
       if (!meta.ogTitle) meta.ogTitle = cleanText(content, 200) || null;
     } else if (key === 'description' || key === 'og:description') {
       if (!meta.description) meta.description = cleanText(content, 300) || null;
+    } else if (key === 'robots') {
+      if (!meta.robots) meta.robots = cleanText(content, 120) || null;
     } else if (['article:published_time', 'datepublished', 'article:published', 'pubdate', 'publishdate'].includes(key)) {
       if (!meta.published) meta.published = { value: content.trim(), basis: `meta:${key}` };
     } else if (['article:modified_time', 'datemodified', 'og:updated_time', 'last-modified'].includes(key)) {
@@ -556,9 +571,22 @@ export function extractMetadata(html, headers, finalUrl, nowMs) {
     pageTitle: title,
     metaDescription: parsed.description,
     h1: parsed.h1 || null,
+    canonical: parsed.canonical || null,
+    robots: parsed.robots || null,
+    ogTitle: parsed.ogTitle || null,
     jsonLdBlocks: parsed.jsonLdBlocks || 0,
     jsonLdTypes: parsed.jsonLdTypes || [],
     hasJsonLd: (parsed.jsonLdBlocks || 0) > 0,
+    // v17 head inspector: every date source actually found, in precedence order (never invented).
+    dateSources: precedence.map((c) => c.basis),
+    jsonLdDates: {
+      modified: parsed.jsonLdModified?.value || null,
+      published: parsed.jsonLdPublished?.value || null,
+    },
+    metaDates: {
+      modified: parsed.modified?.value || null,
+      published: parsed.published?.value || null,
+    },
     publishedAt: published ? iso(published.ms) : null,
     modifiedAt: modified ? iso(modified.ms) : null,
     pathDate: path ? iso(path.ms) : null,
@@ -777,6 +805,40 @@ async function readLimitedBytes(res, maxBytes) {
   return out;
 }
 
+// v17 head inspector: only these response headers are ever returned to the browser.
+// Never cookies, auth, CF-internal or server banners — a fixed allowlist with short values.
+export const SAFE_RESPONSE_HEADERS = [
+  'content-type',
+  'content-length',
+  'content-range',
+  'cache-control',
+  'last-modified',
+  'etag',
+  'x-robots-tag',
+  'x-content-type-options',
+  'content-language',
+  'location',
+];
+const SAFE_HEADER_VALUE_MAX = 220;
+
+export function pickSafeResponseHeaders(headers) {
+  const out = {};
+  if (!headers) return out;
+  for (const name of SAFE_RESPONSE_HEADERS) {
+    let v = null;
+    try {
+      v = typeof headers.get === 'function' ? headers.get(name) : headers[name];
+    } catch {
+      v = null;
+    }
+    if (v === null || v === undefined) continue;
+    const s = String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+    if (!s) continue;
+    out[name] = s.slice(0, SAFE_HEADER_VALUE_MAX);
+  }
+  return out;
+}
+
 function baseResult(url, checkedAt) {
   return {
     url,
@@ -788,9 +850,16 @@ function baseResult(url, checkedAt) {
     pageTitle: null,
     metaDescription: null,
     h1: null,
+    canonical: null,
+    robots: null,
+    ogTitle: null,
     jsonLdBlocks: 0,
     jsonLdTypes: [],
     hasJsonLd: false,
+    dateSources: [],
+    jsonLdDates: null,
+    metaDates: null,
+    responseHeaders: null,
     contentLength: null,
     totalContentLength: null,
     llmsTxt: null,
@@ -972,6 +1041,8 @@ export async function checkUrl(rawUrl, options = {}) {
     const code = res.status;
     lastHttpCode = code;
     result.httpCode = code;
+    // v17: safe, allowlisted response headers only (see SAFE_RESPONSE_HEADERS).
+    result.responseHeaders = pickSafeResponseHeaders(res.headers);
 
     // Manual redirect handling with per-hop SSRF re-validation.
     if (code >= 300 && code < 400) {
@@ -1098,6 +1169,7 @@ export async function checkUrl(rawUrl, options = {}) {
             result.naverPublishedAt = hit.iso;
             result.effectiveDate = hit.iso;
             result.dateBasis = `naver:${hit.field}`;
+            result.dateSources = [`naver:${hit.field}`];
             result.datePrecision = 'day';
             result.ageDays = ageDays;
             result.ageMonths = Math.round((ageDays / 30.4375) * 10) / 10;

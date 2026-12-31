@@ -139,7 +139,7 @@ function RadarTop({ radar }) {
   );
 }
 
-export default function HomePage({ discoveries, radar, questions, preselectSlug }) {
+export default function HomePage({ discoveries, radar, questions, preselectSlug, prefillUrl = '' }) {
   return (
     <main id="main">
       <section className="hero" aria-labelledby="hero-title">
@@ -189,7 +189,7 @@ export default function HomePage({ discoveries, radar, questions, preselectSlug 
       </section>
 
       <div className="wrap">
-        <SwapLab questions={questions} defaultSlug={preselectSlug || 'ecommerce-best-general-2'} />
+        <SwapLab questions={questions} defaultSlug={preselectSlug || 'ecommerce-best-general-2'} defaultMyUrl={prefillUrl} />
       </div>
 
       <Discoveries discoveries={discoveries} />

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from '../lib/router.jsx';
 import { rescueBrief, gapLine } from '../lib/radar.js';
 import { fmtNum } from '../lib/format.js';
@@ -15,6 +15,10 @@ const DIFFS = [
 export default function OpportunitiesPage({ opportunities, initialQuery = '' }) {
   const [q, setQ] = useState(initialQuery);
   const [diff, setDiff] = useState('all');
+  // v17 F-3: App reads ?q= only after hydration (SSR first render has no query), so sync it here.
+  useEffect(() => {
+    if (initialQuery) setQ(initialQuery);
+  }, [initialQuery]);
   const opp = opportunities;
   const t = opp.totals;
   const week = opp.week_start;

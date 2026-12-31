@@ -15,6 +15,47 @@ export function emptyWatchState() {
   return { v: 1, items: [], snapshots: {} };
 }
 
+/**
+ * v17 — validate a parsed localStorage watchlist value element by element.
+ * F-2: `{v:1,items:[null]}` and `{v:1,items:[…],snapshots:null}` used to crash the home page
+ * (React unmounted #root → blank screen on every visit). Every invalid element is dropped and
+ * every snapshot bucket must be an array of plain objects; anything else falls back safely.
+ */
+export function sanitizeWatchState(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || parsed.v !== 1 || !Array.isArray(parsed.items)) {
+    return emptyWatchState();
+  }
+  const items = [];
+  const seen = new Set();
+  for (const it of parsed.items) {
+    if (!it || typeof it !== 'object' || Array.isArray(it)) continue;
+    if (typeof it.id !== 'string' || !it.id || seen.has(it.id)) continue;
+    if (it.kind !== 'question' && it.kind !== 'brand') continue;
+    if (typeof it.ref !== 'string' || !it.ref) continue;
+    seen.add(it.id);
+    items.push({ ...it, label: typeof it.label === 'string' && it.label ? it.label : it.ref });
+  }
+  const snapshots = {};
+  if (parsed.snapshots && typeof parsed.snapshots === 'object' && !Array.isArray(parsed.snapshots)) {
+    for (const [k, v] of Object.entries(parsed.snapshots)) {
+      if (!Array.isArray(v)) continue;
+      const clean = v.filter((s) => s && typeof s === 'object' && !Array.isArray(s));
+      if (clean.length) snapshots[k] = clean;
+    }
+  }
+  return { v: 1, items, snapshots };
+}
+
+/** Parse the raw localStorage string (never throws) → a safe watch state. */
+export function parseWatchStorage(raw) {
+  if (typeof raw !== 'string' || !raw) return emptyWatchState();
+  try {
+    return sanitizeWatchState(JSON.parse(raw));
+  } catch {
+    return emptyWatchState();
+  }
+}
+
 export function questionId(slug) {
   return `q:${slug}`;
 }

@@ -1,15 +1,15 @@
 {
   "name": "geoscope-genrank",
   "private": true,
-  "version": "16.0.0",
-  "description": "인용 유통기한 (GeoScope) v16 — 월요일 9시 인용 워룸 & 교체 시뮬레이터(Citation Swap Lab). GenRank.com API v2 질문·경쟁사 인용·내 페이지를 최신성·HTTP·llms.txt·JSON-LD·본문 길이 5개 신호로 실측 비교하고 llms.txt·JSON-LD·meta·수정 리드 문단 패치를 생성. 워치리스트 주간 Diff + 빈자리 레이더 + 브랜드/카테고리/질문 페이지.",
+  "version": "17.0.0",
+  "description": "인용 유통기한 (GeoScope) v17 — 월요일 9시 인용 워룸 & 교체 시뮬레이터(Citation Swap Lab) SV급 업그레이드: 불확실성 명시 비교(날짜 미상은 오래됨보다 낮게 랭크하지 않음)·근거 칩, ⌘K 명령 팔레트, 인용 유통기한 영수증 공유 카드(PNG), HTTP 응답 헤더·<head> 날것 인스펙터, Error Boundary·손상 localStorage 복구.",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "audit": "node scripts/audit-citations.mjs --concurrency=24 --host-delay=250",
     "audit:retry": "node scripts/audit-citations.mjs --retry-failed --concurrency=8 --host-delay=250 --timeout=5000 --max-rps=5",
     "og": "node scripts/make_og_v16.mjs",
-    "build": "node scripts/build_v11_aggregates.mjs && node scripts/build_v15_radar.mjs && node scripts/v16_discoveries.mjs && node scripts/build_v16_brands.mjs && vite build && node scripts/prerender.mjs",
+    "build": "node scripts/build_v11_aggregates.mjs && node scripts/build_v15_radar.mjs && node scripts/v16_discoveries.mjs && node scripts/build_v16_brands.mjs && node scripts/build_v17_search_index.mjs && vite build && node scripts/prerender.mjs",
     "preview": "vite preview --port 4173",
     "validate": "node scripts/validate_site.mjs",
     "test:url": "node scripts/test_url_check.mjs",
@@ -25,7 +25,11 @@
     "brands": "node scripts/build_v16_brands.mjs",
     "test:v16": "node scripts/test_v16.mjs",
     "e2e:v16": "node scripts/e2e_v16.mjs",
-    "shots:v16": "node scripts/v16_shots.mjs"
+    "shots:v16": "node scripts/v16_shots.mjs",
+    "index": "node scripts/build_v17_search_index.mjs",
+    "test:v17": "node scripts/test_v17.mjs",
+    "e2e:v17": "node scripts/e2e_v17.mjs",
+    "shots:v17": "node scripts/v17_shots.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

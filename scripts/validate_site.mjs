@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildSearchIndex } from './build_v17_search_index.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -87,6 +88,19 @@ group('bundle markers', () => {
     '실제 HTTP',
     '조건에 맞는 빈자리 질문 0개',
     '다시 시도',
+    // v17
+    'data-receipt',
+    'data-head-inspector',
+    'data-palette',
+    'data-error-boundary',
+    'data-error-reset',
+    '인용 유통기한 영수증',
+    '날짜 미상 · 판정 보류',
+    'JSON-LD 유일 근거',
+    'HTTP 응답 헤더',
+    '명령 팔레트',
+    'sigchip',
+    'headraw',
   ]) {
     if (!js.includes(needle)) errors.push(`bundle missing expected string: ${needle}`);
   }
@@ -98,7 +112,7 @@ group('bundle markers', () => {
     if (css.includes(banned)) errors.push(`CSS contains banned gradient: ${banned}`);
   }
   if (css.includes('backdrop-filter')) errors.push('CSS contains glassmorphism backdrop-filter');
-  for (const needle of ['.swap', '.disc-grid', '.watch-list', '.radar-row', '.cmp', '.ledger', '.patch-tabs', '.verdict', '@media (max-width: 760px)', '--red: #d9411e', 'tabular-nums']) {
+  for (const needle of ['.swap', '.disc-grid', '.watch-list', '.radar-row', '.cmp', '.ledger', '.patch-tabs', '.verdict', '@media (max-width: 760px)', '--red: #d9411e', 'tabular-nums', '.palette', '.receipt-card', '.headraw', '.sigchip', '.cell-chips', '@media (max-width: 480px)']) {
     if (!css.includes(needle)) errors.push(`CSS missing expected token: ${needle}`);
   }
 });
@@ -175,11 +189,24 @@ group('route families exist (brand / category / question)', () => {
   for (const q of qIndex.questions) if (!fs.existsSync(path.join(DIST, 'q', q.slug, 'index.html'))) errors.push(`question page missing: ${q.slug}`);
 });
 
-group('home page carries the v16 warp room + discoveries + watchlist HTML', () => {
+group('home page carries the v16/v17 warp room + discoveries + watchlist HTML', () => {
   const html = read(path.join(DIST, 'index.html'));
-  for (const s of ['교체 랩', 'CITATION SWAP LAB', '데이터 발견', '워치리스트', '빈자리 레이더', '이 서비스를 여는 사람과 순간', '주간 AI 인용 보고 30분 전']) {
+  for (const s of ['교체 랩', 'CITATION SWAP LAB', '데이터 발견', '워치리스트', '빈자리 레이더', '이 서비스를 여는 사람과 순간', '주간 AI 인용 보고 30분 전', 'data-palette-open="1"']) {
     if (!html.includes(s)) errors.push(`home HTML missing: ${s}`);
   }
+});
+
+group('v17 search index (palette + receipt gap) integrity', () => {
+  const idxPath = path.join(DATA, 'audit/search-index.json');
+  if (!fs.existsSync(idxPath)) { errors.push('search-index.json missing'); return; }
+  const idx = readJson(idxPath);
+  const rebuilt = buildSearchIndex({ questionsIndex: qIndex, categoriesIndex: cIndex, opportunities: opp, brandIndex });
+  if (JSON.stringify(idx) !== JSON.stringify(rebuilt)) errors.push('search-index.json diverges from the audit files');
+  if (idx.questions?.length !== 166 || idx.brands?.length !== 72 || idx.categories?.length !== 42) errors.push('search-index counts drifted');
+  if (!fs.existsSync(path.join(DIST, 'data/audit/search-index.json'))) errors.push('dist/data/audit/search-index.json missing');
+  const homeHtml = read(path.join(DIST, 'index.html'));
+  if (!homeHtml.includes('data-palette-open=\"1\"')) errors.push('home HTML missing the palette trigger button');
+  if (!homeHtml.includes('data-tabs-overflow=')) errors.push('home HTML missing tabs overflow cue wrapper');
 });
 
 group('snapshot + discoveries + brand index integrity', () => {

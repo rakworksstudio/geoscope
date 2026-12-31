@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { parseRoute, routeKeyOf, usePathRoute } from './v16/lib/router.jsx';
 import {
   loadBrandPage,
@@ -9,6 +9,7 @@ import {
   loadOpportunities,
   loadQuestionPage,
   loadQuestionsIndex,
+  loadSearchIndex,
   loadSummary,
 } from './v16/lib/api.js';
 import { slimRadar } from './v16/lib/radar.js';
@@ -23,6 +24,7 @@ import QuestionsPage from './v16/pages/QuestionsPage.jsx';
 import QuestionPage from './v16/pages/QuestionPage.jsx';
 import NotFoundPage from './v16/pages/NotFoundPage.jsx';
 import { SiteFooter, SiteHeader } from './v16/components/Chrome.jsx';
+import CommandPalette from './v16/components/CommandPalette.jsx';
 
 const DEFAULT_WEEK = '2026-12-20';
 
@@ -112,11 +114,88 @@ export default function App() {
     initial ? { status: 'ready', route: initial.route, data: initial.data, fromInitial: true } : { status: 'loading', route },
   );
   const [hydrated, setHydrated] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteIndex, setPaletteIndex] = useState(null);
+  const [paletteState, setPaletteState] = useState('idle'); // idle | loading | ready | error
+  const hashDoneFor = useRef('');
+  const paletteReturnFocus = useRef(null);
+  const paletteOpenRef = useRef(false);
 
   useEffect(() => {
     document.documentElement.dataset.hydrated = '1';
     setHydrated(true);
   }, []);
+
+  useEffect(() => {
+    paletteOpenRef.current = paletteOpen;
+  }, [paletteOpen]);
+
+  const openPalette = useCallback(() => {
+    if (typeof document !== 'undefined') paletteReturnFocus.current = document.activeElement;
+    setPaletteOpen(true);
+  }, []);
+
+  // v17 — ⌘K / Ctrl+K toggles the palette; “/” opens it when not typing in a field.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k') {
+        e.preventDefault();
+        if (paletteOpenRef.current) setPaletteOpen(false);
+        else openPalette();
+        return;
+      }
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const t = e.target;
+        const tag = t && t.tagName ? String(t.tagName).toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
+        if (paletteOpenRef.current) return;
+        e.preventDefault();
+        openPalette();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [openPalette]);
+
+  const ensurePaletteIndex = useCallback(() => {
+    setPaletteState((s) => {
+      if (s === 'ready' || s === 'loading') return s;
+      loadSearchIndex()
+        .then((idx) => {
+          setPaletteIndex(idx);
+          setPaletteState('ready');
+        })
+        .catch(() => setPaletteState('error'));
+      return 'loading';
+    });
+  }, []);
+
+  useEffect(() => {
+    if (paletteOpen) ensurePaletteIndex();
+  }, [paletteOpen, ensurePaletteIndex]);
+
+  // prefetch the ~30 kB palette index once after hydration so ⌘K opens instantly
+  useEffect(() => {
+    if (!hydrated) return undefined;
+    const t = setTimeout(() => ensurePaletteIndex(), 900);
+    return () => clearTimeout(t);
+  }, [hydrated, ensurePaletteIndex]);
+
+  // v17 — after route data is ready, honour #hash deep links (/?q=…#swap, /#watch from the palette)
+  useEffect(() => {
+    if (state.status !== 'ready') return undefined;
+    const hash = typeof window !== 'undefined' ? window.location.hash : '';
+    if (!hash || hash.length < 2) return undefined;
+    const key = `${routeKeyOf(route)}|${hash}`;
+    if (hashDoneFor.current === key) return undefined;
+    hashDoneFor.current = key;
+    const id = hash.slice(1);
+    const t = setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start' });
+    }, 60);
+    return () => clearTimeout(t);
+  }, [state.status, route]);
 
   useEffect(() => {
     if (initial && state.fromInitial && routeKeyOf(route) === initialKey) return undefined;
@@ -147,13 +226,19 @@ export default function App() {
     DEFAULT_WEEK;
 
   // Preselect only after hydration so the first client render matches the prerendered HTML.
+  // v17 F-1: SwapLab synchronizes defaultSlug after mount (see SwapLab useEffect).
   const preselectSlug = hydrated && route.name === 'home' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') || '' : '';
+  // v17 F-3b: `?url=` prefill for the Swap Lab "my page" input (never auto-executes).
+  const prefillUrl = hydrated && route.name === 'home' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('url') || '' : '';
+  // v17 F-3: v15 bookmark `/opportunities/?q=…` filter again reaches OpportunitiesPage.
+  const initialQuery = hydrated && route.name === 'opportunities' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') || '' : '';
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
 
   let content;
   if (state.status === 'loading') content = <LoadingState />;
   else if (state.status === 'error') content = <ErrorState error={state.error} />;
-  else if (route.name === 'home') content = <HomePage discoveries={data.discoveries} radar={data.radar} questions={data.questions || []} preselectSlug={preselectSlug} />;
-  else if (route.name === 'opportunities' && data.opportunities) content = <OpportunitiesPage opportunities={data.opportunities} />;
+  else if (route.name === 'home') content = <HomePage discoveries={data.discoveries} radar={data.radar} questions={data.questions || []} preselectSlug={preselectSlug} prefillUrl={prefillUrl} />;
+  else if (route.name === 'opportunities' && data.opportunities) content = <OpportunitiesPage opportunities={data.opportunities} initialQuery={initialQuery} />;
   else if (route.name === 'brands' && data.brandsList) content = <BrandsPage brands={data.brandsList} totalDomains={data.totalDomains} weekStart={data.weekStart || DEFAULT_WEEK} />;
   else if (route.name === 'brand' && data.brand) content = <BrandPage brand={data.brand} totalDomains={data.totalDomains} weekStart={data.weekStart || DEFAULT_WEEK} />;
   else if (route.name === 'categories' && data.categories) content = <CategoriesPage categories={data.categories} weekStart={data.weekStart || DEFAULT_WEEK} />;
@@ -167,9 +252,17 @@ export default function App() {
       <a className="skip" href="#main">
         본문으로 건너뛰기
       </a>
-      <SiteHeader route={route.name === 'notfound' ? null : state.route || route} week={week} />
+      <SiteHeader route={route.name === 'notfound' ? null : state.route || route} week={week} onOpenPalette={openPalette} />
       {content}
       <SiteFooter week={DEFAULT_WEEK} />
+      <CommandPalette
+        open={paletteOpen}
+        onClose={closePalette}
+        index={paletteIndex}
+        loading={paletteState === 'loading' || paletteState === 'idle'}
+        error={paletteState === 'error'}
+        returnFocusRef={paletteReturnFocus}
+      />
     </div>
   );
 }

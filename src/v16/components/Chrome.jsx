@@ -26,8 +26,25 @@ function activeTab(route) {
   return route.name;
 }
 
-export function SiteHeader({ route, week }) {
+export function SiteHeader({ route, week, onOpenPalette }) {
   const active = activeTab(route);
+  const navRef = useRef(null);
+  const [tabsOverflow, setTabsOverflow] = useState(false);
+
+  // v17: on very narrow widths (≤320px with large text) the 5 tabs can still overflow — show a
+  // scroll cue instead of silently clipping the last tab. At 320px the mobile CSS fits all 5.
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const over = el.scrollWidth > el.clientWidth + 1;
+      setTabsOverflow(over);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+
   return (
     <header className="masthead" data-site-header="1">
       <div className="wrap masthead-top">
@@ -36,17 +53,42 @@ export function SiteHeader({ route, week }) {
           <span className="brandmark-name">인용 유통기한</span>
           <span className="brandmark-sub">GEOSCOPE · CITATION WAR ROOM</span>
         </Link>
-        <span className="masthead-week mono" data-header-week="1">
-          측정 주 {week || '2026-12-20'}
+        <div className="masthead-tools">
+          <button
+            type="button"
+            className="palette-trigger"
+            data-palette-open="1"
+            onClick={onOpenPalette}
+            aria-haspopup="dialog"
+            aria-label="명령 팔레트 열기 — 질문·브랜드·화면 검색 (Ctrl+K)"
+            title="검색 팔레트 (⌘K / Ctrl+K / /)"
+          >
+            <span className="palette-trigger-glyph" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" focusable="false">
+                <circle cx="6.8" cy="6.8" r="4.6" stroke="currentColor" strokeWidth="1.8" />
+                <line x1="10.4" y1="10.4" x2="14.6" y2="14.6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
+              </svg>
+            </span>
+            <span className="palette-trigger-label">검색</span>
+            <kbd className="palette-trigger-kbd mono" aria-hidden="true">⌘K</kbd>
+          </button>
+          <span className="masthead-week mono" data-header-week="1">
+            측정 주 {week || '2026-12-20'}
+          </span>
+        </div>
+      </div>
+      <div className={`tabs-wrap${tabsOverflow ? ' has-overflow' : ''}`} data-tabs-overflow={tabsOverflow ? '1' : '0'}>
+        <nav ref={navRef} className="wrap tabs" aria-label="주요 화면" data-site-tabs="1">
+          {TABS.map((t) => (
+            <Link key={t.id} href={t.href} className={`tab${active === t.id ? ' is-active' : ''}`} aria-current={active === t.id ? 'page' : undefined}>
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+        <span className="tabs-cue mono" aria-hidden="true">
+          ›
         </span>
       </div>
-      <nav className="wrap tabs" aria-label="주요 화면">
-        {TABS.map((t) => (
-          <Link key={t.id} href={t.href} className={`tab${active === t.id ? ' is-active' : ''}`} aria-current={active === t.id ? 'page' : undefined}>
-            {t.label}
-          </Link>
-        ))}
-      </nav>
     </header>
   );
 }
