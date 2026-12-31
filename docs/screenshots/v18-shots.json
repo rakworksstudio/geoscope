@@ -1,0 +1,134 @@
+{
+  "site": "https://geoscope-21z.pages.dev",
+  "capturedAt": "2026-12-31T16:53:13.906Z",
+  "shots": [
+    {
+      "file": "docs/screenshots/v18-desktop-home.png",
+      "bytes": 171512,
+      "overflow": 0,
+      "firstScreen": {
+        "vh": 900,
+        "ctaBottom": 268,
+        "proofTop": 321,
+        "verdictBottom": 633,
+        "lastRowBottom": 896,
+        "compUrlBottom": 519,
+        "demoVerdict": "comp",
+        "genrankLinks": 23,
+        "evidenceGenrank": 8,
+        "radarGenrank": 6,
+        "overflow": 0,
+        "liveWeek": "2026-12-27",
+        "afterCta": {
+          "runTop": 104,
+          "runBottom": 156,
+          "hash": "#swap",
+          "scrollY": 1628
+        },
+        "swapState": "done"
+      }
+    },
+    {
+      "file": "docs/screenshots/v18-desktop-proof.png",
+      "bytes": 223757,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v18-desktop-discoveries.png",
+      "bytes": 233924,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v18-desktop-radar.png",
+      "bytes": 145592,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v18-desktop-swap.png",
+      "bytes": 116308,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v18-mobile-home.png",
+      "bytes": 203107,
+      "overflow": 0,
+      "firstScreen": {
+        "vh": 844,
+        "ctaBottom": 390,
+        "proofTop": 444,
+        "verdictBottom": 1107,
+        "lastRowBottom": 2250,
+        "compUrlBottom": 788,
+        "demoVerdict": "comp",
+        "genrankLinks": 23,
+        "evidenceGenrank": 8,
+        "radarGenrank": 6,
+        "overflow": 0,
+        "afterCta": {
+          "runTop": 302,
+          "runBottom": 354,
+          "scrollY": 3564
+        }
+      }
+    },
+    {
+      "file": "docs/screenshots/v18-mobile-proof.png",
+      "bytes": 540073,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v18-mobile-radar.png",
+      "bytes": 174540,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v18-mobile-swap.png",
+      "bytes": 121755,
+      "overflow": 0,
+      "afterCta": {
+        "runTop": 302,
+        "runBottom": 354,
+        "scrollY": 3564
+      }
+    }
+  ],
+  "desktop": {
+    "vh": 900,
+    "ctaBottom": 268,
+    "proofTop": 321,
+    "verdictBottom": 633,
+    "lastRowBottom": 896,
+    "compUrlBottom": 519,
+    "demoVerdict": "comp",
+    "genrankLinks": 23,
+    "evidenceGenrank": 8,
+    "radarGenrank": 6,
+    "overflow": 0,
+    "liveWeek": "2026-12-27",
+    "afterCta": {
+      "runTop": 104,
+      "runBottom": 156,
+      "hash": "#swap",
+      "scrollY": 1628
+    },
+    "swapState": "done"
+  },
+  "mobile": {
+    "vh": 844,
+    "ctaBottom": 390,
+    "proofTop": 444,
+    "verdictBottom": 1107,
+    "lastRowBottom": 2250,
+    "compUrlBottom": 788,
+    "demoVerdict": "comp",
+    "genrankLinks": 23,
+    "evidenceGenrank": 8,
+    "radarGenrank": 6,
+    "overflow": 0,
+    "afterCta": {
+      "runTop": 302,
+      "runBottom": 354,
+      "scrollY": 3564
+    }
+  }
+}

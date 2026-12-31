@@ -321,6 +321,15 @@ npm run e2e:v16           # v16 회귀 E2E (라이브, 실제 Worker) — 86/86
 - `e2e_v16` 라이브 **86/86** · `e2e_v17` 로컬/라이브 **73/73** · `test:v17` **90/90** · `test:v16` **68/68** · `test:url` **111/111** · `test:live` **31/31** · `validate_site` **10묶음 0문제** · chaos QA **457 PASS · 0 FAIL**.
 - 커밋된 v17 스크린샷: `docs/screenshots/v17-desktop-home.png` · `v17-desktop-palette.png` · `v17-desktop-swap.png` · `v17-desktop-head-inspector.png` · `v17-desktop-receipt.png` · `v17-receipt.png` · `v17-mobile-home.png` · `v17-mobile-palette.png` · `v17-mobile-receipt.png` · `v17-shots.json`.
 
+## 10b. v18 검증 기록 (2027-01-01 KST)
+
+- **v18 코드·데이터 커밋 `37e4458`** (+ 라이브 스크린샷·이 검증 기록 문서 커밋) — `main` 푸시 → Cloudflare Pages 자동 배포. 라이브 번들 `assets/index-DOzk_d-f.js` · `assets/index-CxsMzXoy.css`가 로컬 `dist/`와 동일함을 확인. Worker는 변경 없음(v17 버전 `3294597b-906c-4401-b169-df55af9b9a6b` 그대로).
+- **단위·정적 검증**: `test:v18` **43/43** (README 첫 2,000자 · demo-comparison 재계산 정합성(`kit.rows === compareSignals`, `verdict === swapVerdict`, `headDiff === buildHeadDiff`) · 정적 HTML 비교 카드 · 데이터 옆 GenRank 링크 · 첫 화면) · `test:v17` **90/90** · `test:v16` **68/68** · `test:live` **31/31** · `test:url` **111/111** · `validate_site` **11묶음 0문제** (v18 묶음 추가: `<noscript>` 밖 정적 HTML에 실제 비교 결과·GenRank 링크 8+6개·`출처: GenRank.com` 첫 화면).
+- **E2E**: `e2e_v18` 로컬 **33/33** · 라이브 **33/33** (`raw/e2e-v18-local-report.json` · `raw/e2e-v18-live-report.json`) — **JavaScript를 끈 브라우저**에서도 비교 카드(질문·두 인용 URL·HTTP 200·141일/204일 전·5신호·델타·이유·패치 diff·`출처: GenRank.com`·GenRank 질문 링크)가 그대로 보임을 확인. `e2e_v17` 로컬 **73/73** · 라이브 **73/73** (`raw/e2e-v18-v17-live-report.json`). `e2e_v16` 로컬 **88/88** · 라이브 **88/88** (실제 Worker, `raw/e2e-v18-v16-live-report.json`; v16의 “첫 뷰포트에 실행 버튼” 2검사를 v18 첫 화면 기준 “CTA + 미리 계산된 비교 결과가 첫 뷰포트, CTA 클릭으로 실행 버튼 진입”으로 교체).
+- **파괴·회귀검사 (`raw/submission/v18-chaos-qa/`, v17 스크립트 4종 그대로 라이브 대상 — 코드 무변경 확인)**: `chaos_api_local` **164/164** · `chaos_api_live` **116/116** · `regression_live` **70/70** (sitemap 285 URL 전수 200 · 번들 키/Bearer/env 누출 0) · `chaos_frontend` **107/107** (XSS 18/18 · localStorage 19 · Error Boundary 3 · 320×568 8라우트 넘침 0px · 390×844 · 1440×900 넘침 0px · 콘솔 오류 0) → **합계 457/457 · 0 FAIL · 0 WARN**.
+- **첫 화면 실측 (`docs/screenshots/v18-shots.json`)**: 1440×900 — CTA bottom **268px** · 비교 카드 top **321px** · 판정 bottom **633px** · 5신호 마지막 행 bottom **896px** (전부 ≤900) · overflow **0px** · `genrank.com` 링크 23개(정적 HTML 21개 + JS 렌더 2) · `data-evidence-genrank` **8** · `data-radar-genrank` **6**. 390×844 — CTA bottom **390px** · 카드 top **444px** · 경쟁 인용 URL bottom **788px** (≤844) · overflow **0px**; CTA 탭 후 교체 랩 실행 버튼 top **302px**/bottom **354px**.
+- **라이브 스크린샷**: `docs/screenshots/v18-desktop-home.png` · `v18-desktop-proof.png` · `v18-desktop-discoveries.png` · `v18-desktop-radar.png` · `v18-desktop-swap.png` · `v18-mobile-home.png` · `v18-mobile-proof.png` · `v18-mobile-radar.png` · `v18-mobile-swap.png` (전부 눈으로 열어 한글·넘침 0 확인).
+
 ## 11. 배포
 
 ### Cloudflare Worker (`geoscope-genrank-proxy`)
@@ -350,9 +359,9 @@ npx wrangler deploy -c worker/wrangler.toml
 - **불확실성**: 날짜를 읽지 못한 페이지(`날짜 미상`)는 18개월+ 옛 글보다 낮게 랭크하지 않습니다(최신성 `판정 보류`로 결정에서 제외). “판정 보류”는 승패가 아니라 근거 부족을 나타냅니다.
 - **응답 헤더**: 화면의 헤더 인스펙터는 Worker가 받은 응답 중 허용 목록(10종·220자 상한)과 파싱한 `<head>` 신호만 보여 줍니다. 쿠키·인증·서버 배너는 수집·노출하지 않습니다.
 - **영수증**: 영수증의 경쟁 빈자리 줄은 실측 감사 스냅샷(측정 주 2026-12-20 · 실측 2026-12-23)의 해당 질문 행이며, 나머지(HTTP 상태·나이/유통기한·날짜 근거·JSON-LD·llms.txt·검사 시각)는 그 실행의 Worker 실측 응답입니다. 감사 행을 불러오지 못하면 그 줄은 생략하고 지어내지 않습니다.
-- 시연 영상은 v12 화면 기준이며 v17 화면으로 재촬영하지 않았습니다.
+- 시연 영상은 v12 화면 기준이며 v18 화면으로 재촬영하지 않았습니다.
 
-## 13. 저장소 구조 (v17)
+## 13. 저장소 구조 (v18)
 
 ```
 index.html                      SEO 기본 head + Pretendard + IBM Plex Mono + font-loading 가드 + #root
@@ -373,6 +382,7 @@ src/v16/lib/watch.js            워치리스트·Diff·월요일 보고·체크�
 src/v16/lib/radar.js            빈자리 레이더·탈환 브리프·탈환 판정 (§v15에서 이어짐)
 src/v16/lib/format.js           라벨·숫자·날짜(KST)·URL 표시 도우미
 src/v16/lib/prepare.js          홈·브랜드·카테고리 초기 데이터 어댑터
+src/v16/components/StaticComparison.jsx  v18 — 첫 화면 정적 HTML 실측 비교 카드 (SSR 프리렌더, 클릭 없음)
 src/v16/components/SwapLab.jsx  교체 시뮬레이터 (질문 선택→경쟁사→내 URL→5신호→패치 4탭)
 src/v16/components/WatchPanel.jsx 워치리스트·스냅샷·Diff·보고
 src/v16/components/Discoveries.jsx 데이터 발견 3건 (차트·근거·모수·재현)
@@ -391,23 +401,26 @@ functions/data/[[path]].js      Pages Function — 삭제된 옛 /data/* 경로 
 scripts/audit-citations.mjs     실제 HTTP 실측 → citation-audit.json + audit/*
 scripts/build_v11_aggregates.mjs  citation-audit.json → audit/distribution.json (결정적)
 scripts/build_v15_radar.mjs     실측 → audit/opportunities.json + radar-domains.json
-scripts/v16_discoveries.mjs     실측 → audit/discoveries.json (데이터 발견 3건, 재현 가능)
+scripts/v16_discoveries.mjs     실측 → audit/discoveries.json (데이터 발견 3건 + 근거 행 questionSlug, 재현 가능)
+scripts/build_v18_demo.mjs      첫 화면 비교 예시: Worker 실측(초기 --fetch) → audit/demo-comparison.json (결정적 재계산)
 scripts/build_v16_brands.mjs    질문 응답 인용 + 실측 → audit/brand-index.json + brands-list.json (브랜드 72)
 scripts/build_v17_search_index.mjs  감사 파일 → audit/search-index.json (질문 166·브랜드 72·카테고리 42·빈자리, 63.8KB)
 scripts/make_og_v16.mjs         OG 카드 285장 (홈·디렉터리 3·브랜드 72·카테고리 42·질문 166)
 scripts/prerender.mjs           285 정적 HTML + 404 + sitemap + robots + __INITIAL_DATA__
-scripts/validate_site.mjs       빌드 검증 9묶음
-scripts/test_url_check.mjs (111) · test_genrank_live.mjs (31) · test_v16.mjs (68) · test_v17.mjs (90)
-scripts/e2e_v16.mjs             v16 회귀 E2E 86검사 (Playwright, 실제 Worker)
+scripts/validate_site.mjs       빌드 검증 11묶음 (v18 정적 HTML 비교 카드 포함)
+scripts/test_url_check.mjs (111) · test_genrank_live.mjs (31) · test_v16.mjs (68) · test_v17.mjs (90) · test_v18.mjs (43)
+scripts/e2e_v18.mjs             v18 E2E 33검사 (no-JS 브라우저 · 정적 HTML · 첫 뷰포트 · CTA → 교체 랩 · 390/320)
+scripts/e2e_v16.mjs             v16 회귀 E2E 88검사 (Playwright, 실제 Worker)
 scripts/e2e_v17.mjs             v17 E2E 73검사 (F-1/F-2/F-3/F-3b · 팔레트 · 영수증 PNG · head diff · Error Boundary · 뷰포트)
-scripts/v16_shots.mjs · v17_shots.mjs  라이브에서 docs/screenshots/v16-*.png · v17-*.png 촬영
+scripts/v16_shots.mjs · v17_shots.mjs · v18_shots.mjs  라이브에서 docs/screenshots/v16-*.png · v17-*.png · v18-*.png 촬영
 public/data/                    meta.json · questions/*.json · citation-audit.json · audit/* (summary·…·discoveries·brand-index)
 public/og/                      OG PNG 285장 (og-default · og-opportunities · og-brands · og-categories · og-questions · b-* · c-* · q-*)
-docs/screenshots/               v17·v16 라이브 스크린샷 + v17-shots.json · v16-shots.json (측정값)
+docs/screenshots/               v18·v17·v16 라이브 스크린샷 + v18-shots.json · v17-shots.json · v16-shots.json (측정값)
+raw/submission/v18-chaos-qa/    v18 파괴·회귀검사 결과 JSON 4종 (v17 스크립트 라이브 재검사)
 raw/submission/v17-chaos-qa/    v17 파괴·회귀검사 스크립트 4종 · 결과 JSON 4종 · shots/ (원본 증거)
 ```
 
 > **AI 도구 사용 고지** — 이 저장소의 코드·실측·문서는 AI 도구의 도움으로 만들었습니다.
 > - **Claude (Anthropic)** — v11 코드 검토와 수정 목록(1~14번) 작성. 코드 수정은 하지 않았습니다.
-> - **Pickle (개인 AI 비서)** — v10~v16 설계·구현, URL 실측 스크립트, SSG, 테스트, 배포·검증 전반.
+> - **Pickle (개인 AI 비서)** — v10~v18 설계·구현, URL 실측 스크립트, SSG, 테스트, 배포·검증 전반.
 > - **사람(락)** — 요구사항·심사 기준 확인, 예산(0원) 결정, 저장소 공개·제출 여부 결정. AI가 임의로 공개·제출하지 않습니다.
