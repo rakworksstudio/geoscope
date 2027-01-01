@@ -1,0 +1,574 @@
+{
+  "site": "https://geoscope-21z.pages.dev",
+  "capturedAt": "2027-01-01T23:47:26.398Z",
+  "shots": [
+    {
+      "file": "docs/screenshots/v20-desktop-home.png",
+      "bytes": 190150,
+      "overflow": 0,
+      "firstScreen": {
+        "vh": 900,
+        "h1": {
+          "top": 153,
+          "bottom": 242,
+          "h": 90
+        },
+        "cta": {
+          "top": 205,
+          "bottom": 253,
+          "h": 48
+        },
+        "ctaNote": {
+          "top": 261,
+          "bottom": 294,
+          "h": 34
+        },
+        "chart": {
+          "top": 312,
+          "bottom": 629,
+          "h": 316
+        },
+        "simulator": {
+          "top": 312,
+          "bottom": 676,
+          "h": 363
+        },
+        "expiryCalc": {
+          "top": 519,
+          "bottom": 676,
+          "h": 156
+        },
+        "expiryResult": {
+          "top": 589,
+          "bottom": 648,
+          "h": 60
+        },
+        "weekly": {
+          "top": 684,
+          "bottom": 816,
+          "h": 132
+        },
+        "weeklyRows": [
+          25,
+          26,
+          26
+        ],
+        "foot": {
+          "top": 822,
+          "bottom": 859,
+          "h": 37
+        },
+        "proof": {
+          "top": 869,
+          "bottom": 2087,
+          "h": 1218
+        },
+        "engineChips": 6,
+        "chipMinH": 30,
+        "chipFirstTop": 336,
+        "svgDesktop": "block",
+        "svgMobile": "none",
+        "overflow": 0,
+        "genrankLinks": 31,
+        "heroGenrank": 1,
+        "weeklyGenrank": 3,
+        "badge": "최신",
+        "resultMain": "평균 739일보다 709일 젊음",
+        "resultSub": "548일 문턱까지 518일 남음 · 이 엔진 18개월+ 옛 글 40.6%",
+        "detailsOpenByDefault": false,
+        "h1Lines": 2,
+        "ctaNoteLines": 2,
+        "personaLines": 1,
+        "liveWeek": "2026-12-27",
+        "interaction": {
+          "selected": "Naver AI Tab",
+          "pct": "1.3%",
+          "facts": "평균 인용 나이 73일 · 가장 오래된 인용 3,540일 ↗",
+          "badge": "오래됨",
+          "main": "평균 73일보다 657일 늙음",
+          "sub": "548일 문턱을 182일 넘김 · 이 엔진 18개월+ 옛 글 1.3%",
+          "out": "내 글 730일 — 오래됨 (18개월 초과) · Naver AI Tab 인용 평균 73일보다 657일 늙음 · 18개월+ 문턱(548일)을 182일 넘김 · 이 엔진은 그 구간 글을 1.3%(5/375) 인용합니다.",
+          "outClass": "old",
+          "genrank": "https://www.genrank.com/ko-kr/q/tv-comedy-best-general"
+        }
+      }
+    },
+    {
+      "file": "docs/screenshots/v20-desktop-weekly.png",
+      "bytes": 43666
+    },
+    {
+      "file": "docs/screenshots/v20-desktop-proof.png",
+      "bytes": 239003
+    },
+    {
+      "file": "docs/screenshots/v20-desktop-simulator.png",
+      "bytes": 220191,
+      "interaction": {
+        "selected": "Naver AI Tab",
+        "pct": "1.3%",
+        "facts": "평균 인용 나이 73일 · 가장 오래된 인용 3,540일 ↗",
+        "badge": "오래됨",
+        "main": "평균 73일보다 657일 늙음",
+        "sub": "548일 문턱을 182일 넘김 · 이 엔진 18개월+ 옛 글 1.3%",
+        "out": "내 글 730일 — 오래됨 (18개월 초과) · Naver AI Tab 인용 평균 73일보다 657일 늙음 · 18개월+ 문턱(548일)을 182일 넘김 · 이 엔진은 그 구간 글을 1.3%(5/375) 인용합니다.",
+        "outClass": "old",
+        "genrank": "https://www.genrank.com/ko-kr/q/tv-comedy-best-general"
+      },
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v20-desktop-calc-open.png",
+      "bytes": 217615,
+      "detailsOpen": true,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v20-desktop-discoveries.png",
+      "bytes": 234680,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v20-desktop-radar.png",
+      "bytes": 145755,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v20-mobile-home.png",
+      "bytes": 159130,
+      "overflow": 0,
+      "firstScreen": {
+        "vh": 844,
+        "h1": {
+          "top": 143,
+          "bottom": 198,
+          "h": 56
+        },
+        "cta": {
+          "top": 275,
+          "bottom": 323,
+          "h": 48
+        },
+        "ctaNote": {
+          "top": 329,
+          "bottom": 363,
+          "h": 34
+        },
+        "chart": {
+          "top": 383,
+          "bottom": 752,
+          "h": 370
+        },
+        "simulator": {
+          "top": 776,
+          "bottom": 1309,
+          "h": 533
+        },
+        "expiryCalc": {
+          "top": 1062,
+          "bottom": 1309,
+          "h": 247
+        },
+        "expiryResult": {
+          "top": 1196,
+          "bottom": 1260,
+          "h": 64
+        },
+        "weekly": {
+          "top": 1317,
+          "bottom": 1641,
+          "h": 324
+        },
+        "weeklyRows": [
+          72,
+          73,
+          73
+        ],
+        "foot": {
+          "top": 1647,
+          "bottom": 1733,
+          "h": 86
+        },
+        "proof": {
+          "top": 1743,
+          "bottom": 4704,
+          "h": 2961
+        },
+        "engineChips": 6,
+        "chipMinH": 44,
+        "chipFirstTop": 800,
+        "svgDesktop": "none",
+        "svgMobile": "block",
+        "overflow": 0,
+        "genrankLinks": 31,
+        "heroGenrank": 1,
+        "weeklyGenrank": 3,
+        "badge": "최신",
+        "resultMain": "평균 739일보다 709일 젊음",
+        "resultSub": "548일 문턱까지 518일 남음 · 이 엔진 18개월+ 옛 글 40.6%",
+        "detailsOpenByDefault": false,
+        "h1Lines": 2,
+        "figCapLines": 2,
+        "interaction": {
+          "selected": "Naver AI Tab",
+          "pct": "1.3%",
+          "facts": "평균 인용 나이 73일 · 가장 오래된 인용 3,540일 ↗",
+          "badge": "오래됨",
+          "main": "평균 73일보다 657일 늙음",
+          "sub": "548일 문턱을 182일 넘김 · 이 엔진 18개월+ 옛 글 1.3%",
+          "out": "내 글 730일 — 오래됨 (18개월 초과) · Naver AI Tab 인용 평균 73일보다 657일 늙음 · 18개월+ 문턱(548일)을 182일 넘김 · 이 엔진은 그 구간 글을 1.3%(5/375) 인용합니다.",
+          "outClass": "old",
+          "genrank": "https://www.genrank.com/ko-kr/q/tv-comedy-best-general"
+        }
+      }
+    },
+    {
+      "file": "docs/screenshots/v20-mobile-weekly.png",
+      "bytes": 91060
+    },
+    {
+      "file": "docs/screenshots/v20-mobile-proof.png",
+      "bytes": 587078
+    },
+    {
+      "file": "docs/screenshots/v20-mobile-simulator.png",
+      "bytes": 159967,
+      "interaction": {
+        "selected": "Naver AI Tab",
+        "pct": "1.3%",
+        "facts": "평균 인용 나이 73일 · 가장 오래된 인용 3,540일 ↗",
+        "badge": "오래됨",
+        "main": "평균 73일보다 657일 늙음",
+        "sub": "548일 문턱을 182일 넘김 · 이 엔진 18개월+ 옛 글 1.3%",
+        "out": "내 글 730일 — 오래됨 (18개월 초과) · Naver AI Tab 인용 평균 73일보다 657일 늙음 · 18개월+ 문턱(548일)을 182일 넘김 · 이 엔진은 그 구간 글을 1.3%(5/375) 인용합니다.",
+        "outClass": "old",
+        "genrank": "https://www.genrank.com/ko-kr/q/tv-comedy-best-general"
+      },
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v20-mobile-swap.png",
+      "bytes": 121755,
+      "overflow": 0
+    },
+    {
+      "file": "docs/screenshots/v20-mobile320-home.png",
+      "bytes": 106422,
+      "overflow": 0,
+      "firstScreen": {
+        "vh": 568,
+        "h1": {
+          "top": 161,
+          "bottom": 245,
+          "h": 83
+        },
+        "cta": {
+          "top": 342,
+          "bottom": 390,
+          "h": 48
+        },
+        "ctaNote": {
+          "top": 396,
+          "bottom": 429,
+          "h": 34
+        },
+        "chart": {
+          "top": 449,
+          "bottom": 781,
+          "h": 332
+        },
+        "simulator": {
+          "top": 805,
+          "bottom": 1444,
+          "h": 639
+        },
+        "expiryCalc": {
+          "top": 1179,
+          "bottom": 1444,
+          "h": 265
+        },
+        "expiryResult": {
+          "top": 1313,
+          "bottom": 1395,
+          "h": 82
+        },
+        "weekly": {
+          "top": 1452,
+          "bottom": 1832,
+          "h": 379
+        },
+        "weeklyRows": [
+          91,
+          73,
+          92
+        ],
+        "foot": {
+          "top": 1838,
+          "bottom": 1942,
+          "h": 104
+        },
+        "proof": {
+          "top": 1952,
+          "bottom": 5248,
+          "h": 3296
+        },
+        "engineChips": 6,
+        "chipMinH": 44,
+        "chipFirstTop": 829,
+        "svgDesktop": "none",
+        "svgMobile": "block",
+        "overflow": 0,
+        "genrankLinks": 31,
+        "heroGenrank": 1,
+        "weeklyGenrank": 3,
+        "badge": "최신",
+        "resultMain": "평균 739일보다 709일 젊음",
+        "resultSub": "548일 문턱까지 518일 남음 · 이 엔진 18개월+ 옛 글 40.6%",
+        "detailsOpenByDefault": false,
+        "h1Lines": 3
+      }
+    }
+  ],
+  "desktop": {
+    "vh": 900,
+    "h1": {
+      "top": 153,
+      "bottom": 242,
+      "h": 90
+    },
+    "cta": {
+      "top": 205,
+      "bottom": 253,
+      "h": 48
+    },
+    "ctaNote": {
+      "top": 261,
+      "bottom": 294,
+      "h": 34
+    },
+    "chart": {
+      "top": 312,
+      "bottom": 629,
+      "h": 316
+    },
+    "simulator": {
+      "top": 312,
+      "bottom": 676,
+      "h": 363
+    },
+    "expiryCalc": {
+      "top": 519,
+      "bottom": 676,
+      "h": 156
+    },
+    "expiryResult": {
+      "top": 589,
+      "bottom": 648,
+      "h": 60
+    },
+    "weekly": {
+      "top": 684,
+      "bottom": 816,
+      "h": 132
+    },
+    "weeklyRows": [
+      25,
+      26,
+      26
+    ],
+    "foot": {
+      "top": 822,
+      "bottom": 859,
+      "h": 37
+    },
+    "proof": {
+      "top": 869,
+      "bottom": 2087,
+      "h": 1218
+    },
+    "engineChips": 6,
+    "chipMinH": 30,
+    "chipFirstTop": 336,
+    "svgDesktop": "block",
+    "svgMobile": "none",
+    "overflow": 0,
+    "genrankLinks": 31,
+    "heroGenrank": 1,
+    "weeklyGenrank": 3,
+    "badge": "최신",
+    "resultMain": "평균 739일보다 709일 젊음",
+    "resultSub": "548일 문턱까지 518일 남음 · 이 엔진 18개월+ 옛 글 40.6%",
+    "detailsOpenByDefault": false,
+    "h1Lines": 2,
+    "ctaNoteLines": 2,
+    "personaLines": 1,
+    "liveWeek": "2026-12-27",
+    "interaction": {
+      "selected": "Naver AI Tab",
+      "pct": "1.3%",
+      "facts": "평균 인용 나이 73일 · 가장 오래된 인용 3,540일 ↗",
+      "badge": "오래됨",
+      "main": "평균 73일보다 657일 늙음",
+      "sub": "548일 문턱을 182일 넘김 · 이 엔진 18개월+ 옛 글 1.3%",
+      "out": "내 글 730일 — 오래됨 (18개월 초과) · Naver AI Tab 인용 평균 73일보다 657일 늙음 · 18개월+ 문턱(548일)을 182일 넘김 · 이 엔진은 그 구간 글을 1.3%(5/375) 인용합니다.",
+      "outClass": "old",
+      "genrank": "https://www.genrank.com/ko-kr/q/tv-comedy-best-general"
+    }
+  },
+  "mobile": {
+    "vh": 844,
+    "h1": {
+      "top": 143,
+      "bottom": 198,
+      "h": 56
+    },
+    "cta": {
+      "top": 275,
+      "bottom": 323,
+      "h": 48
+    },
+    "ctaNote": {
+      "top": 329,
+      "bottom": 363,
+      "h": 34
+    },
+    "chart": {
+      "top": 383,
+      "bottom": 752,
+      "h": 370
+    },
+    "simulator": {
+      "top": 776,
+      "bottom": 1309,
+      "h": 533
+    },
+    "expiryCalc": {
+      "top": 1062,
+      "bottom": 1309,
+      "h": 247
+    },
+    "expiryResult": {
+      "top": 1196,
+      "bottom": 1260,
+      "h": 64
+    },
+    "weekly": {
+      "top": 1317,
+      "bottom": 1641,
+      "h": 324
+    },
+    "weeklyRows": [
+      72,
+      73,
+      73
+    ],
+    "foot": {
+      "top": 1647,
+      "bottom": 1733,
+      "h": 86
+    },
+    "proof": {
+      "top": 1743,
+      "bottom": 4704,
+      "h": 2961
+    },
+    "engineChips": 6,
+    "chipMinH": 44,
+    "chipFirstTop": 800,
+    "svgDesktop": "none",
+    "svgMobile": "block",
+    "overflow": 0,
+    "genrankLinks": 31,
+    "heroGenrank": 1,
+    "weeklyGenrank": 3,
+    "badge": "최신",
+    "resultMain": "평균 739일보다 709일 젊음",
+    "resultSub": "548일 문턱까지 518일 남음 · 이 엔진 18개월+ 옛 글 40.6%",
+    "detailsOpenByDefault": false,
+    "h1Lines": 2,
+    "figCapLines": 2,
+    "interaction": {
+      "selected": "Naver AI Tab",
+      "pct": "1.3%",
+      "facts": "평균 인용 나이 73일 · 가장 오래된 인용 3,540일 ↗",
+      "badge": "오래됨",
+      "main": "평균 73일보다 657일 늙음",
+      "sub": "548일 문턱을 182일 넘김 · 이 엔진 18개월+ 옛 글 1.3%",
+      "out": "내 글 730일 — 오래됨 (18개월 초과) · Naver AI Tab 인용 평균 73일보다 657일 늙음 · 18개월+ 문턱(548일)을 182일 넘김 · 이 엔진은 그 구간 글을 1.3%(5/375) 인용합니다.",
+      "outClass": "old",
+      "genrank": "https://www.genrank.com/ko-kr/q/tv-comedy-best-general"
+    }
+  },
+  "mobile320": {
+    "vh": 568,
+    "h1": {
+      "top": 161,
+      "bottom": 245,
+      "h": 83
+    },
+    "cta": {
+      "top": 342,
+      "bottom": 390,
+      "h": 48
+    },
+    "ctaNote": {
+      "top": 396,
+      "bottom": 429,
+      "h": 34
+    },
+    "chart": {
+      "top": 449,
+      "bottom": 781,
+      "h": 332
+    },
+    "simulator": {
+      "top": 805,
+      "bottom": 1444,
+      "h": 639
+    },
+    "expiryCalc": {
+      "top": 1179,
+      "bottom": 1444,
+      "h": 265
+    },
+    "expiryResult": {
+      "top": 1313,
+      "bottom": 1395,
+      "h": 82
+    },
+    "weekly": {
+      "top": 1452,
+      "bottom": 1832,
+      "h": 379
+    },
+    "weeklyRows": [
+      91,
+      73,
+      92
+    ],
+    "foot": {
+      "top": 1838,
+      "bottom": 1942,
+      "h": 104
+    },
+    "proof": {
+      "top": 1952,
+      "bottom": 5248,
+      "h": 3296
+    },
+    "engineChips": 6,
+    "chipMinH": 44,
+    "chipFirstTop": 829,
+    "svgDesktop": "none",
+    "svgMobile": "block",
+    "overflow": 0,
+    "genrankLinks": 31,
+    "heroGenrank": 1,
+    "weeklyGenrank": 3,
+    "badge": "최신",
+    "resultMain": "평균 739일보다 709일 젊음",
+    "resultSub": "548일 문턱까지 518일 남음 · 이 엔진 18개월+ 옛 글 40.6%",
+    "detailsOpenByDefault": false,
+    "h1Lines": 3
+  }
+}

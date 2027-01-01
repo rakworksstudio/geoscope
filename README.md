@@ -320,7 +320,7 @@ v16 파괴·회귀검사(`raw/submission/v16-chaos-qa/REPORT.md`, 385 PASS · 4 
 ```bash
 npm run test:v20          # v20: README 첫 2,000자·파일:줄 실재 검증 · weekly-diff 재계산 · expiryLine+expirySummary · 히어로 SVG HTML · v20 압축 결과/<details> · /q/·/b/·/c/ meta/og 샘플 · v20 줄바꿈 CSS · 외톨이 감사 리포트 0건 — 143/143
 npm run audit:orphans     # v20 외톨이 줄바꿈 감사: 홈·주요 7쪽 × 1440/390/320, Range.getClientRects() 글자별 줄 판정 → docs/screenshots/v20-orphans.json (0건)
-npm run e2e:v20           # v20 E2E 81검사 (Playwright · JS OFF · H1 균형 2줄 · CTA/소개줄/차트 제목 · 압축 결과 배지+수치 · <details> 펼침 · 1클릭 엔진 교체 · 390/320 첫 화면 외톨이 0 · API 500/느린 응답/빈 결과) — 로컬 81/81 · 라이브 81/81
+npm run e2e:v20           # v20 E2E 82검사 (Playwright · JS OFF · H1 균형 2줄 · CTA/소개줄/차트 제목 · 압축 결과 배지+수치 · <details> 펼침 · 1클릭 엔진 교체 · 390/320 첫 화면 외톨이 0 · API 500/느린 응답/빈 결과) — 로컬 82/82 · 라이브 82/82
 npm run weekly            # 이번 주 인용 교체 재계산 (지난주 스냅샷 × 라이브 GenRank.com API v2) → public/data/audit/weekly-diff.json
 npm run shots:v20         # 라이브에서 docs/screenshots/v20-*.png + v20-shots.json 촬영
 npm run test:url          # URL 검진·SSRF·Worker 라우팅·DO rate limit·날짜 우선순위·네이버 파싱 — 111/111
@@ -392,6 +392,16 @@ npm run e2e:v16           # v16 회귀 E2E (라이브, 실제 Worker) — 86/86
 - **첫 화면 실측 (`docs/screenshots/v19-shots.json`)**: 데스크톱 1440×900 — H1 bottom **242px** · 히어로 차트 **314–631px** · 시뮬레이터 **314–667px** (엔진 버튼 6 · 첫 버튼 top 336) · 유통기한 계산 **511–667px** · 주간 diff **677–818px** · v18 정적 비교 카드 top **890px** (전부 ≤900) · overflow **0px** · GenRank.com 링크 **31개**(히어로 주간 링크 3 + 질문 링크 1 포함). 모바일 390×844 — H1 143–198 · CTA 275–323 · SVG 차트 382–753 · 첫 엔진 버튼 top **784px**(≤844) · 버튼 최소 높이 **44px** · overflow **0px**. 1클릭 후 패널: `Naver AI Tab` `1.3%` · 날짜 확인 375건 중 5건 · 평균 인용 나이 73일 · 유통기한 계산 `내 글 730일 — 오래됨 (18개월 초과)`.
 - **v19 라이브 스크린샷**: `docs/screenshots/v19-desktop-home.png` · `v19-desktop-simulator.png` · `v19-desktop-weekly.png` · `v19-desktop-proof.png` · `v19-desktop-discoveries.png` · `v19-desktop-radar.png` · `v19-mobile-home.png` · `v19-mobile-simulator.png` · `v19-mobile-weekly.png` · `v19-mobile-proof.png` · `v19-mobile-swap.png` (+ `v19-shots.json`).
 
+## 10d. v20 검증 기록 (2027-01-02 KST)
+
+- **v20 코드·문서 커밋 `54f9b760ccc82d8c65d889d233296dca01384fbf`** — `main` 푸시 → Cloudflare Pages 자동 배포(2027-01-02 08:33 KST 라이브 반영 확인). 라이브 번들 `assets/index-CSqldXQ1.js` · `assets/index-B5lRluSC.css`가 로컬 `dist/`와 동일, 홈 HTML에 `data-hero-v20="1"`·`data-expiry-badge`·`data-expiry-main` 존재 확인. Worker 변경 없음(`3294597b-906c-4401-b169-df55af9b9a6b`).
+- **단위·정적 검증**: `test:v20` **143/143** · `test:v18` 43/43 · `test:v17` 90/90 · `test:v16` 68/68 · `test:live` 31/31 · `test:url` 111/111 · `validate_site` **11묶음 0문제**(시크릿 스캔 0). `npm run build` **경고 0건**(미사용 React 기본 import 정리).
+- **외톨이 줄바꿈 감사 (`npm run audit:orphans`)**: 로컬 **0건** · 라이브 **0건** — 홈·`/opportunities/`·`/questions/`·`/brands/`·`/q/food-beer-best-wheat-beer/`·`/b/blog.naver.com/`·`/c/products-food-beer/` 7쪽 × 데스크톱 1440×900·모바일 390×844·소형 320×568, 8,190블록, `Range.getClientRects()` 글자별 줄 판정(어절 쪼개짐·1~2자 외톨이·짧은 단어 외톨이). 리포트 `docs/screenshots/v20-orphans.json`.
+- **E2E (Playwright)**: `e2e_v20` 로컬 **82/82** · 라이브 **82/82** (`raw/e2e-v20-local-report.json` · `raw/e2e-v20-live-report.json`) — JS 끈 브라우저 첫 화면, H1 균형 2줄, CTA 2줄, 소개줄 1줄, 모바일 차트 제목 2줄, 압축 결과 배지+헤드라인+보조줄, `<details>` 접힘→펼침, 원클릭 엔진 교체, 프리셋 548/730·직접 입력 100, 주간 교체 5청크 nowrap, 390/320 첫 화면 외톨이 0, API 500→재시도·2.8초 지연 스켈레톤·빈 상태. `e2e_v18` 로컬·라이브 33/33 · `e2e_v17` 로컬 73/73·라이브 73/73(라이브 첫 실행 F-1 해시 스크롤 1회 타이밍 실패 → 재실행 73/73) · `e2e_v16` 로컬·라이브 88/88.
+- **파괴·회귀검사 (`raw/submission/v20-chaos-qa/`, v19 스크립트 4종 그대로 라이브 재검사)**: `chaos_api_local` **164/164** · `chaos_api_live` **116/116** · `regression_live` **70/70** · `chaos_frontend` **107/107**(첫 실행 레이스 1건 타이밍 실패 → 재실행 107/107) → **457 PASS · 0 FAIL · 0 WARN**.
+- **첫 화면 실측 (`docs/screenshots/v20-shots.json`, 라이브)**: 데스크톱 1440×900 — H1 153–242px(2줄) · CTA bottom 253px(안내 2줄) · 히어로 차트 312–629px · 시뮬레이터 312–676px(엔진 버튼 6 · 첫 버튼 top 336) · 계산 결과 상자 589–648px · 주간 교체 684–816px(행 25·26·26px) · 소개줄 822–859px(1줄) · v18 비교 카드 top **869px**, overflow 0px. 모바일 390×844 — H1 143–198px(2줄) · CTA bottom 323px · 차트 383–752px(제목 2줄) · 첫 엔진 버튼 top **800px**·높이 **44px** · 결과 상자 1196–1260px · 주간 교체 1317–1641px(행 72~73px, 숫자 1줄) · 비교 카드 top 1743px, overflow 0px. 320×568 — H1 3줄 · overflow 0px · 주간 행 91/73/92px.
+- **v20 라이브 스크린샷**: `docs/screenshots/v20-desktop-home.png` · `v20-desktop-simulator.png` · `v20-desktop-calc-open.png` · `v20-desktop-weekly.png` · `v20-desktop-proof.png` · `v20-desktop-discoveries.png` · `v20-desktop-radar.png` · `v20-mobile-home.png` · `v20-mobile-simulator.png` · `v20-mobile-weekly.png` · `v20-mobile-proof.png` · `v20-mobile-swap.png` · `v20-mobile320-home.png` · `v20-shots.json` · `v20-orphans.json`.
+
 ## 11. 배포
 
 ### Cloudflare Worker (`geoscope-genrank-proxy`)
@@ -426,7 +436,7 @@ npx wrangler deploy -c worker/wrangler.toml
 - **인용 유통기한 계산**: 내 글 나이(일)를 모든 페이지와 같은 기준(최신 ≤183일 · 주의 ≤548일 · 오래됨 >548일)으로 분류하고, 선택한 엔진의 **실측 평균 인용 나이**와 비교한 값입니다. 엔진이 내 글을 실제로 인용할지 예측하는 값이 아니며, 화면 문구도 “인용 기대 나이”로 표현합니다.
 - 시연 영상은 v12 화면 기준이며 v19 화면으로 재촬영하지 않았습니다.
 
-## 13. 저장소 구조 (v19)
+## 13. 저장소 구조 (v20)
 
 ```
 index.html                      SEO 기본 head + Pretendard + IBM Plex Mono + font-loading 가드 + #root
@@ -447,8 +457,8 @@ src/v16/lib/watch.js            워치리스트·Diff·월요일 보고·체크�
 src/v16/lib/radar.js            빈자리 레이더·탈환 브리프·탈환 판정 (§v15에서 이어짐)
 src/v16/lib/format.js           라벨·숫자·날짜(KST)·URL 표시 도우미
 src/v16/lib/prepare.js          홈·브랜드·카테고리 초기 데이터 어댑터
-src/v16/components/HeroGap.jsx   v19 — 첫 화면 히어로 SVG(엔진 6곳 인용 연식) · 원클릭 엔진 교체 시뮬레이터 · 인용 유통기한 계산 · 이번 주 인용 교체(weekly diff)
-src/v16/lib/expiry.js            v19 — 인용 유통기한 계산 순수 로직 (ageClass · expiryLine · parseAge · AGE_PRESETS)
+src/v16/components/HeroGap.jsx   v20 — 첫 화면 히어로 SVG(엔진 6곳 인용 연식) · 원클릭 엔진 교체 시뮬레이터 · 인용 유통기한 계산(배지+수치 결과, 전체 문장은 <details>) · 이번 주 인용 교체(nowrap 청크 3행 diff)
+src/v16/lib/expiry.js            v19/v20 — 인용 유통기한 계산 순수 로직 (ageClass · expiryLine · expirySummary · parseAge · AGE_PRESETS)
 src/v16/components/StaticComparison.jsx  v18 — 첫 화면 정적 HTML 실측 비교 카드 (SSR 프리렌더, 클릭 없음 · v19에서 URL 카드·표 원천 GenRank.com 링크 추가)
 src/v16/components/SwapLab.jsx  교체 시뮬레이터 (질문 선택→경쟁사→내 URL→5신호→패치 4탭)
 src/v16/components/WatchPanel.jsx 워치리스트·스냅샷·Diff·보고
@@ -476,21 +486,23 @@ scripts/build_v17_search_index.mjs  감사 파일 → audit/search-index.json (�
 scripts/make_og_v16.mjs         OG 카드 285장 (홈·디렉터리 3·브랜드 72·카테고리 42·질문 166)
 scripts/prerender.mjs           285 정적 HTML + 404 + sitemap + robots + __INITIAL_DATA__
 scripts/validate_site.mjs       빌드 검증 11묶음 (v18 정적 HTML 비교 카드 포함)
-scripts/test_url_check.mjs (111) · test_genrank_live.mjs (31) · test_v16.mjs (68) · test_v17.mjs (90) · test_v18.mjs (43) · test_v19.mjs (111)
-scripts/e2e_v19.mjs             v19 E2E 62검사 (JS OFF · 1클릭 엔진 교체 · 유통기한 계산 · 390/320 · API 오류/느린 응답/빈 결과 시뮬레이션)
-scripts/v19_shots.mjs           라이브에서 docs/screenshots/v19-*.png + v19-shots.json 촬영
+scripts/audit_orphans.mjs       v20 외톨이 줄바꿈 감사 (Range.getClientRects · 7쪽×3뷰포트 · word-split/orphan-short/orphan-word → docs/screenshots/v20-orphans.json)
+scripts/test_url_check.mjs (111) · test_genrank_live.mjs (31) · test_v16.mjs (68) · test_v17.mjs (90) · test_v18.mjs (43) · test_v20.mjs (143)
+scripts/e2e_v20.mjs             v20 E2E 82검사 (JS OFF · H1 균형 2줄 · 압축 결과/<details> · 1클릭 엔진 교체 · 첫 화면 외톨이 0 · 390/320 · API 오류/느린 응답/빈 결과 시뮬레이션)
+scripts/v20_shots.mjs           라이브에서 docs/screenshots/v20-*.png + v20-shots.json 촬영
 scripts/e2e_v18.mjs             v18 E2E 33검사 (no-JS 브라우저 · 정적 HTML · 첫 뷰포트 · CTA → 교체 랩 · 390/320)
 scripts/e2e_v16.mjs             v16 회귀 E2E 88검사 (Playwright, 실제 Worker)
 scripts/e2e_v17.mjs             v17 E2E 73검사 (F-1/F-2/F-3/F-3b · 팔레트 · 영수증 PNG · head diff · Error Boundary · 뷰포트)
 scripts/v16_shots.mjs · v17_shots.mjs · v18_shots.mjs  라이브에서 docs/screenshots/v16-*.png · v17-*.png · v18-*.png 촬영
 public/data/                    meta.json · questions/*.json · citation-audit.json · audit/* (summary·…·discoveries·brand-index·weekly-diff)
 public/og/                      OG PNG 285장 (og-default · og-opportunities · og-brands · og-categories · og-questions · b-* · c-* · q-*)
-docs/screenshots/               v19·v18·v17·v16 라이브 스크린샷 + v19-shots.json · v18-shots.json · v17-shots.json · v16-shots.json (측정값)
+docs/screenshots/               v20·v19·v18·v17·v16 라이브 스크린샷 + v20-shots.json/v20-orphans.json · v19-shots.json · v18-shots.json · v17-shots.json · v16-shots.json (측정값)
+raw/submission/v20-chaos-qa/    v20 파괴·회귀검사 스크립트 4종 · 결과 JSON 4종 · shots/ (v19 스크립트 라이브 재검사 — 457 PASS)
 raw/submission/v18-chaos-qa/    v18 파괴·회귀검사 결과 JSON 4종 (v17 스크립트 라이브 재검사)
 raw/submission/v17-chaos-qa/    v17 파괴·회귀검사 스크립트 4종 · 결과 JSON 4종 · shots/ (원본 증거)
 ```
 
 > **AI 도구 사용 고지** — 이 저장소의 코드·실측·문서는 AI 도구의 도움으로 만들었습니다.
 > - **Claude (Anthropic)** — v11 코드 검토와 수정 목록(1~14번) 작성. 코드 수정은 하지 않았습니다.
-> - **Pickle (개인 AI 비서)** — v10~v19 설계·구현, URL 실측 스크립트, SSG, 테스트, 배포·검증 전반.
+> - **Pickle (개인 AI 비서)** — v10~v20 설계·구현, URL 실측 스크립트, SSG, 테스트, 배포·검증 전반.
 > - **사람(락)** — 요구사항·심사 기준 확인, 예산(0원) 결정, 저장소 공개·제출 여부 결정. AI가 임의로 공개·제출하지 않습니다.
