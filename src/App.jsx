@@ -12,6 +12,7 @@ import {
   loadQuestionsIndex,
   loadSearchIndex,
   loadSummary,
+  loadWeeklyDiff,
 } from './v16/lib/api.js';
 import { slimRadar } from './v16/lib/radar.js';
 import { homeQuestions, slimBrandList, slimCategories } from './v16/lib/prepare.js';
@@ -73,12 +74,13 @@ function readInitialData() {
 
 async function loadRouteData(route) {
   if (route.name === 'home') {
-    const [summary, discoveries, opp, qIndex, demo] = await Promise.all([loadSummary(), loadDiscoveries(), loadOpportunities(), loadQuestionsIndex(), loadDemoComparison().catch(() => null)]);
+    const [summary, discoveries, opp, qIndex, demo, weekly] = await Promise.all([loadSummary(), loadDiscoveries(), loadOpportunities(), loadQuestionsIndex(), loadDemoComparison().catch(() => null), loadWeeklyDiff().catch(() => null)]);
     return {
       discoveries,
       radar: slimRadar(opp, 6, 8),
       questions: homeQuestions(qIndex),
       demo,
+      weekly,
     };
   }
   if (route.name === 'opportunities') {
@@ -244,7 +246,7 @@ export default function App() {
   let content;
   if (state.status === 'loading') content = <LoadingState />;
   else if (state.status === 'error') content = <ErrorState error={state.error} />;
-  else if (route.name === 'home') content = <HomePage discoveries={data.discoveries} radar={data.radar} questions={data.questions || []} preselectSlug={preselectSlug} prefillUrl={prefillUrl} demo={data.demo || null} />;
+  else if (route.name === 'home') content = <HomePage discoveries={data.discoveries} radar={data.radar} questions={data.questions || []} preselectSlug={preselectSlug} prefillUrl={prefillUrl} demo={data.demo || null} weekly={data.weekly || null} />;
   else if (route.name === 'opportunities' && data.opportunities) content = <OpportunitiesPage opportunities={data.opportunities} initialQuery={initialQuery} />;
   else if (route.name === 'brands' && data.brandsList) content = <BrandsPage brands={data.brandsList} totalDomains={data.totalDomains} weekStart={data.weekStart || DEFAULT_WEEK} />;
   else if (route.name === 'brand' && data.brand) content = <BrandPage brand={data.brand} totalDomains={data.totalDomains} weekStart={data.weekStart || DEFAULT_WEEK} />;

@@ -131,7 +131,24 @@ export function computeDiscoveries({ audit, questionsDocs, questionIndex, auditD
       oldestTitle: m.oldest[0]?.pageTitle || '',
       questionSlug: urlToQuestion.get(m.oldest[0]?.url) || null,
     })),
-    chart: models.map((m) => ({ name: m.name, oldPct: m.oldPctOfDated, dated: m.dated, old: m.old, unknownPct: pct1(m.unknown, m.alive), avgAgeDays: m.avgAgeDays })),
+    // v19 — every chart row carries the real model age + its oldest citation (URL, age, GenRank.com question)
+    // so the hero SVG and the one-click engine simulator can show + link measured values per engine.
+    chart: models.map((m) => ({
+      name: m.name,
+      modelId: m.model_id,
+      citedUrls: m.citedUrls,
+      oldPct: m.oldPctOfDated,
+      dated: m.dated,
+      old: m.old,
+      fresh: m.fresh,
+      caution: m.caution,
+      unknownPct: pct1(m.unknown, m.alive),
+      avgAgeDays: m.avgAgeDays,
+      oldestUrl: m.oldest[0]?.url || null,
+      oldestAgeDays: m.oldest[0]?.ageDays ?? null,
+      oldestTitle: m.oldest[0]?.pageTitle || '',
+      oldestQuestionSlug: urlToQuestion.get(m.oldest[0]?.url) || null,
+    })),
   };
 
   // ── 발견 2: 같은 답변 안에서 최신 인용과 18개월+ 옛 글이 함께 쓰인다 ──

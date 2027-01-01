@@ -1,8 +1,8 @@
 {
   "name": "geoscope-genrank",
   "private": true,
-  "version": "18.0.0",
-  "description": "인용 유통기한 (GeoScope) v18 — v17 회귀 4건 수리: 첫 화면 정적 HTML에 실제 GenRank.com 비교 결과(미리 계산됨)·데이터 옆 GenRank.com 링크·깔끔한 첫 화면·README 상단 실행 방법. 교체 랩(5신호 실측 비교·패치 4종·영수증·헤더 인스펙터)과 불확실성 비교·Error Boundary 유지.",
+  "version": "19.0.0",
+  "description": "인용 유통기한 (GeoScope) v19 — 첫 화면에 AI 6곳 인용 연식 31배 격차 히어로 SVG·원클릭 엔진 교체 시뮬레이터·인용 유통기한 계산·이번 주 인용 교체(주간 diff)를 배치하고, v18의 정적 비교 카드·교체 랩·패치 4종·285 정적 HTML을 유지.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,7 @@
     "og": "node scripts/make_og_v16.mjs",
     "build": "node scripts/build_v11_aggregates.mjs && node scripts/build_v15_radar.mjs && node scripts/v16_discoveries.mjs && node scripts/build_v18_demo.mjs && node scripts/build_v16_brands.mjs && node scripts/build_v17_search_index.mjs && vite build && node scripts/prerender.mjs",
     "preview": "vite preview --port 4173",
-    "test": "node scripts/test_v18.mjs && node scripts/test_v17.mjs && node scripts/test_v16.mjs && node scripts/test_genrank_live.mjs && node scripts/test_url_check.mjs && node scripts/validate_site.mjs",
+    "test": "node scripts/test_v19.mjs && node scripts/test_v18.mjs && node scripts/test_v17.mjs && node scripts/test_v16.mjs && node scripts/test_genrank_live.mjs && node scripts/test_url_check.mjs && node scripts/validate_site.mjs",
     "validate": "node scripts/validate_site.mjs",
     "test:url": "node scripts/test_url_check.mjs",
     "e2e": "node scripts/e2e_v11.mjs",
@@ -35,7 +35,11 @@
     "demo:refresh": "node scripts/build_v18_demo.mjs --fetch",
     "test:v18": "node scripts/test_v18.mjs",
     "e2e:v18": "node scripts/e2e_v18.mjs",
-    "shots:v18": "node scripts/v18_shots.mjs"
+    "shots:v18": "node scripts/v18_shots.mjs",
+    "weekly": "node scripts/build_v19_weekly.mjs",
+    "test:v19": "node scripts/test_v19.mjs",
+    "e2e:v19": "node scripts/e2e_v19.mjs",
+    "shots:v19": "node scripts/v19_shots.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

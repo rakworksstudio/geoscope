@@ -34,7 +34,7 @@ function check(name, ok, detail = '') {
 {
   const md = read(path.join(ROOT, 'README.md'));
   const top = md.slice(0, 2000);
-  check('README: v18 title', /^# .*v18/.test(md), md.split('\n')[0]);
+  check('README: v19 title', /^# .*v19/.test(md), md.split('\n')[0]);
   for (const needle of ['npm install', 'npm run build', 'npm run preview', 'npm test']) {
     check(`README first 2,000 chars include \`${needle}\``, top.includes(needle));
   }
@@ -114,10 +114,10 @@ const beforeNoscript = noscriptAt > 0 ? html.slice(0, noscriptAt) : html;
 {
   check('first screen: single primary CTA “내 URL 비교하기” → #swap', beforeNoscript.includes('data-hero-cta="1"') && /<a[^>]+href="#swap"[^>]*data-hero-cta="1"[^>]*>[^<]*내 URL 비교하기/.test(beforeNoscript));
   check('first screen: hero text wall removed (no hero-points list)', !beforeNoscript.includes('hero-points'));
-  const hero = (beforeNoscript.match(/<section class="hero hero-v18"[\s\S]*?<\/section>/) || [''])[0];
+  const hero = (beforeNoscript.match(/<section id="gap" class="hero hero-v19"[\s\S]*?<\/section>/) || [''])[0];
   check('first screen: hero keeps a one-line value prop + persona line + CTA', hero.includes('hero-line') && hero.includes('이 서비스를 여는 사람과 순간') && hero.includes('내 URL 비교하기'));
-  check('first screen: hero section is compact (< 4,500 chars of HTML)', hero.length > 200 && hero.length < 4500, String(hero.length));
-  check('first screen: static comparison starts right after the hero (before the live strip)', beforeNoscript.indexOf('data-static-comparison') > beforeNoscript.indexOf('hero-v18') && beforeNoscript.indexOf('data-static-comparison') < beforeNoscript.indexOf('data-live-strip'));
+  check('first screen: v19 hero (SVG chart + simulator + weekly diff) stays compact (< 13,000 chars of HTML)', hero.length > 200 && hero.length < 13000, String(hero.length));
+  check('first screen: static comparison starts right after the hero (before the live strip)', beforeNoscript.indexOf('data-static-comparison') > beforeNoscript.indexOf('data-hero-gap') && beforeNoscript.indexOf('data-static-comparison') < beforeNoscript.indexOf('data-live-strip'));
   check('v17 surfaces kept: swap lab · discoveries · watchlist · radar · error boundary string', ['data-swap="1"', 'data-discoveries="1"', 'data-watch="1"', 'data-radar-section="1"', 'data-palette-open="1"'].every((s) => beforeNoscript.includes(s)));
 }
 

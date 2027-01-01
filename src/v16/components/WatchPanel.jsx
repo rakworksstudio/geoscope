@@ -357,6 +357,11 @@ export default function WatchPanel({ questions = [] }) {
                     ) : (
                       <span>아직 스냅샷 없음 — 첫 스냅샷을 찍어 기준점을 만드세요</span>
                     )}
+                    {it.kind === 'question' ? (
+                      <GenRankLink href={GENRANK.question(it.ref)} className="src-link" data-watch-genrank={it.ref}>
+                        GenRank.com 질문 원문 ↗
+                      </GenRankLink>
+                    ) : null}
                     {r && !r.error && diff && !diff.first ? (
                       <span className={`watch-diff-badge${c ? ' has-change' : ''}`} data-diff-count={c}>
                         {c ? `변화 ${c}건` : '변화 없음'}

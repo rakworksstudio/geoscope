@@ -49,6 +49,8 @@ export const loadOpportunities = () => loadCached('opportunities', get('/data/au
 export const loadDiscoveries = () => loadCached('discoveries', get('/data/audit/discoveries.json'));
 // v18 — the pre-computed real comparison rendered into the static home page HTML.
 export const loadDemoComparison = () => loadCached('demo-comparison', get('/data/audit/demo-comparison.json'));
+// v19 — real weekly citation diff (2026-12-20 snapshot vs live 2026-12-27 week), built by scripts/build_v19_weekly.mjs.
+export const loadWeeklyDiff = () => loadCached('weekly-diff', get('/data/audit/weekly-diff.json'));
 // v17 — compact palette / receipt-gap index (questions · brands · categories · gap), built from the audit.
 export const loadSearchIndex = () => loadCached('search-index', get('/data/audit/search-index.json'));
 export const loadBrandIndex = () => loadCached('brand-index', get('/data/audit/brand-index.json'));

@@ -7,6 +7,7 @@ import SwapLab from '../components/SwapLab.jsx';
 import Discoveries from '../components/Discoveries.jsx';
 import WatchPanel from '../components/WatchPanel.jsx';
 import StaticComparison from '../components/StaticComparison.jsx';
+import HeroGap from '../components/HeroGap.jsx';
 import { CopyButton, GenRankLink, GENRANK, Skeleton } from '../components/Chrome.jsx';
 
 function LiveOverview() {
@@ -143,38 +144,10 @@ function RadarTop({ radar }) {
   );
 }
 
-export default function HomePage({ discoveries, radar, questions, preselectSlug, prefillUrl = '', demo = null }) {
+export default function HomePage({ discoveries, radar, questions, preselectSlug, prefillUrl = '', demo = null, weekly = null }) {
   return (
     <main id="main">
-      <section className="hero hero-v18" aria-labelledby="hero-title">
-        <div className="wrap">
-          <p className="kicker mono">
-            월요일 09:00 <span className="kicker-sep">/</span> 주간 AI 인용 보고 30분 전
-          </p>
-          <div className="hero-v18-grid">
-            <div className="hero-copy">
-              <h1 id="hero-title" className="hero-title">
-                경쟁사가 가져간 <em>인용 1칸</em>을 이번 주에 되찾는다
-              </h1>
-              <p className="hero-line">
-                질문·경쟁 인용·내 페이지 세 개를 넣으면 5개 신호를 실제 HTTP로 비교해 <b>왜 경쟁사가 인용됐는지</b>와 <b>붙여넣을 패치 4종</b>을 바로
-                만듭니다.
-              </p>
-              <p className="persona persona-v18">
-                <strong>이 서비스를 여는 사람과 순간 —</strong> 주간 AI 인용 보고 30분 전, 경쟁사에 뺏긴 답변 한 칸을 되찾아야 하는 인하우스 SEO·콘텐츠 리드.
-              </p>
-            </div>
-            <div className="hero-cta">
-              <a href="#swap" className="btn btn-red btn-lg" data-hero-cta="1">
-                내 URL 비교하기 ↓
-              </a>
-              <p className="hero-cta-note mono">
-                실제 HTTP GET · AI 키 없음 · 결과는 브라우저에만 · <GenRankLink href={GENRANK.site} />
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeroGap discoveries={discoveries} weekly={weekly} />
 
       <StaticComparison demo={demo} />
 

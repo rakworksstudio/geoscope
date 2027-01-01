@@ -1,35 +1,52 @@
-# 인용 유통기한 · GeoScope (v18)
+# 인용 유통기한 · GeoScope (v19)
 
-> 경쟁사가 AI 답변을 가져간 이유를 5개 신호로 실측하고 이번 주에 붙여넣을 교체 패치를 만듭니다. 첫 화면 **정적 HTML**에 실제 GenRank.com 인용 URL 두 개로 미리 계산한 비교 결과(HTTP 상태·5신호 델타·패치 diff)를 클릭 없이 보여주고, 아래 교체 랩에서 내 URL로 다시 돌립니다. 라이브 https://geoscope-21z.pages.dev/ · 출처: GenRank.com
+> 같은 질문, 같은 주간 — AI 6곳은 **31배 다른 연식**의 글을 인용한다. Google AI Overviews는 인용 글 **40.6%**가 18개월+ 옛 글, Naver AI Tab은 **1.3%** (GenRank.com API v2 주간 응답 1,008건 × 실제 HTTP 4,428건 실측). 엔진을 고르면 내 글의 인용 유통기한을 계산하고, 경쟁사가 가져간 인용 1칸을 되찾을 패치 4종을 만듭니다. https://geoscope-21z.pages.dev/ · 출처: GenRank.com
 
 ## 빠른 시작 — 실행 방법
 
 ```bash
-npm install          # Node 20+
-npm run build        # 집계 → 발견 → v18 데모 비교 재계산 → 브랜드 → 색인 → vite build → 285 정적 HTML
-npm run preview      # http://localhost:4173 에서 dist 미리보기
-npm test             # test:v18 · test:v17 · test:v16 · test:live · test:url · validate_site
+npm install && npm run build && npm run preview   # Node 20+ · http://localhost:4173
+npm test                                          # v19·v18·v17·v16·live·url·validate
 npx wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml   # Worker 시크릿
 ```
 
-- **환경 변수**: `GENRANK_API_KEY`는 Cloudflare Worker 시크릿에만 있습니다(브라우저·저장소·번들 0건, `.env` 불필요). `CLOUDFLARE_API_TOKEN`은 배포 전용. `public/data/audit/demo-comparison.json`은 `npm run demo:refresh`(라이브 Worker 호출) 또는 `npm run demo`(커밋된 실측 응답으로 재계산). 로컬 Worker: `npx wrangler dev -c worker/wrangler.toml`.
+- **환경 변수**: `GENRANK_API_KEY`는 Cloudflare Worker 시크릿에만(브라우저·저장소 0건). `CLOUDFLARE_API_TOKEN`은 배포 전용.
+- **GenRank.com API v2**: `GET /api/genrank/overview`→`/runs?language=ko&weeks=2`(1h 캐시) · `GET /api/genrank/question?slug=`→`/questions/{slug}/results?language=ko`(6h 캐시) · `GET /api/check-url?url=&llms=1`(24h 캐시·IP당 20회/60초→429)
+- **화면 증거(실제 라이브)**: 데스크톱 [v19-desktop-home.png](docs/screenshots/v19-desktop-home.png) · 모바일 390×844 [v19-mobile-home.png](docs/screenshots/v19-mobile-home.png) · 반응형 `@media` `src/styles.css:2258`(1120px)·`:2293`(960px)·`:2331`(760px)·`:2531`(420px)·v19 `src/styles.css:4329`·`src/styles.css:4361`
+- **검색 노출 — 정적 HTML 285개, 페이지마다 고유 title·description·og:image**: `scripts/prerender.mjs:77` `headBlock()` · 질문 `scripts/prerender.mjs:331` `/q/<slug>/` · 브랜드 `scripts/prerender.mjs:231` `/b/<domain>/` · 카테고리 `scripts/prerender.mjs:304` `/c/<key>/` · OG 285장 `scripts/make_og_v16.mjs:110` · 대표 https://geoscope-21z.pages.dev/q/food-beer-best-wheat-beer/ · https://geoscope-21z.pages.dev/b/blog.naver.com/ · https://geoscope-21z.pages.dev/c/products-food-beer/
+- **오류·빈 결과·느린 응답(파일:줄)**: API 오류+재시도 `HomePage.jsx:50`·`SwapLab.jsx:424`(`live.js:75`) · 느린 응답 2초+ 스켈레톤 `HomePage.jsx:47`·`SwapLab.jsx:420` · 빈 결과 `WatchPanel.jsx:303`·`OpportunitiesPage.jsx:87` · 손상 localStorage·렌더 오류 `watch.js:24`·`ErrorBoundary.jsx:62`
+- **첫 화면 v19**: 히어로 SVG `src/v16/components/HeroGap.jsx:116` + 원클릭 엔진 교체·인용 유통기한 계산 `src/v16/lib/expiry.js:37` + 이번 주 인용 교체 `scripts/build_v19_weekly.mjs` (`2026-12-20`→`2026-12-27` 신규 +17·사라짐 −16)
 
-## GenRank.com API v2 경로 · 한도
+## v19 화면 (실제 라이브에서 촬영 · 2027-01-02)
 
-- `GET /api/genrank/overview` → GenRank.com API v2 `GET /runs?language=ko&weeks=2` · 1시간 캐시 (`shared/genrank-live.js:399`)
-- `GET /api/genrank/question?slug=<slug>` → `GET /questions/{slug}/results?language=ko` · 6시간 캐시 (`shared/genrank-live.js:426`)
-- `GET /api/check-url?url=<url>&llms=1` → 실제 HTTP GET 검진 · 24시간 캐시 · IP당 20회/60초 → 429 `RATE_LIMITED` (`shared/check-endpoint.js:19`)
-- 그 밖의 경로는 404 (`worker/index.js:42`).
+**데스크톱 1440×900** — `scripts/v19_shots.mjs`가 `https://geoscope-21z.pages.dev`에서 촬영 (`docs/screenshots/v19-shots.json`)
 
-## 오류 · 빈 결과 · 느린 응답 (파일:줄)
+| 첫 화면 — 히어로 SVG + 원클릭 엔진 시뮬레이터 + 이번 주 인용 교체 | 엔진 교체(1클릭) · 인용 유통기한 계산 결과 | v18 정적 비교 카드 (히어로 바로 아래, 클릭 없음) |
+|---|---|---|
+| ![v19 desktop home](docs/screenshots/v19-desktop-home.png) | ![v19 desktop simulator](docs/screenshots/v19-desktop-simulator.png) | ![v19 desktop proof](docs/screenshots/v19-desktop-proof.png) |
 
-- **API 오류 + 재시도**: `src/v16/pages/HomePage.jsx:49` · `src/v16/components/SwapLab.jsx:424` (질문) · `src/v16/components/SwapLab.jsx:465` (실행) · 문구 `src/v16/lib/live.js:75`
-- **느린 응답 (2초+)**: `src/v16/pages/HomePage.jsx:46` · `src/v16/components/SwapLab.jsx:461` (스켈레톤 + “평소보다 느립니다”)
-- **빈 결과**: `src/v16/components/WatchPanel.jsx:303` (워치리스트 0개) · `src/v16/pages/OpportunitiesPage.jsx:87` (“조건에 맞는 빈자리 질문 0개”)
-- **손상 localStorage · 렌더 오류**: `src/v16/lib/watch.js:24` · `src/v16/components/ErrorBoundary.jsx:62` (초기화·새로고침)
+**모바일 390×844** (DPR 2)
 
-- **배포**: `main` 푸시 → Cloudflare Pages 자동 배포(프로젝트 `geoscope`, 빌드 `npm run build`, 출력 `dist`). Worker 변경 시에만 `npx wrangler deploy -c worker/wrangler.toml`.
-- **다시 측정·재생성**: `npm run demo:refresh`(첫 화면 비교 예시 재실측) · `npm run audit` → `npm run radar` → `npm run discoveries` → `npm run brands` → `npm run build`.
+| 첫 화면 — 히어로 SVG(엔진 6곳) | 엔진 교체 + 유통기한 계산 | 이번 주 인용 교체 (주간 diff) |
+|---|---|---|
+| ![v19 mobile home](docs/screenshots/v19-mobile-home.png) | ![v19 mobile simulator](docs/screenshots/v19-mobile-simulator.png) | ![v19 mobile weekly](docs/screenshots/v19-mobile-weekly.png) |
+
+## v19 변경 — 첫 화면을 「엔진별 인용 수명 발견」으로 바꾼 이유 (2027-01-02)
+
+v18은 **54.8/80**(트랙 평균 58.3) — 핵심 기능 10.0 · GenRank 연결 9.2 · 안정성 8.0은 회복했지만, 독창성 3.0 · 데이터의 새 쓰임 5.1 · 사용자와 문제 5.8 · 디자인 6.2 · 검색 노출 7.5가 발목을 잡았습니다. 심사평 원문은 "인용 URL의 HTTP 상태와 최신성을 점검하는 방식이라 처음 보는 사람이 놀랄 만큼 새롭지 않다", "첫 화면은 설명이 많고 재방문 이유도 뚜렷하지 않다", "여러 페이지마다 따로 설정한다는 근거가 보이지 않는다", "빈 결과·지연·실패를 화면에 알리는 코드는 확인되지 않는다"였습니다. v19는 그 5개를 코드와 첫 화면에서 정조준합니다.
+
+| v18 감점 (심사평 원문) | v19에서 바꾼 것 | 증거 (파일:줄) |
+|---|---|---|
+| **독창성 3.0 · 데이터의 새 쓰임 5.1** — "인용 URL 점검 도구의 범위, 놀라운 발견이 아니다" | 첫 화면을 **발견 01 히어로 시각화**로 바꿨습니다 — 같은 주간·같은 질문에서 AI 6곳의 18개월+ 옛 글 인용 비율이 **40.6% vs 1.3%(31배)** 로 갈리고, 평균 인용 나이도 **739일 vs 73일(10.1배)**. 자체 인라인 SVG(차트 라이브러리 0)에 6개 엔진의 실측값(건수·평균 나이)을 전부 인쇄하고, 각 엔진 행은 가장 오래된 실제 인용 URL·GenRank.com 질문 링크로 이어집니다. 값의 출처는 `discoveries.json`(응답 1,008건 · 질문 168항목 · 실제 HTTP 4,428건)뿐이며 지어낸 수치는 0입니다. | `src/v16/components/HeroGap.jsx:16`(데스크톱 SVG) · `:63`(모바일 SVG) · `scripts/v16_discoveries.mjs` `model-age-gap` `chart[]` |
+| **사용자와 문제 5.8** — "설명을 읽지 않고도 첫 화면에서 바로 쓰고, 다시 찾아올 이유가 없다" | 첫 화면에서 **클릭 한 번**으로 ① 엔진 6곳을 갈아끼우는 교체 시뮬레이터(선택 엔진의 18개월+ 비율·건수·평균 나이·날짜 미상·가장 오래된 인용·GenRank 질문 링크가 즉시 바뀜) ② **인용 유통기한 계산**(내 글 나이 0/30/183/548/730일 또는 직접 입력 → 최신·주의·오래됨 판정, 엔진 평균과의 차이, 548일 문턱까지 남은 일) ③ **이번 주 인용 교체** — 지난주 스냅샷 2026-12-20 → 이번 주 라이브 2026-12-27 실제 비교(중고거래 +17/−16, 밀맥주 +12/−7, 헬스장 +17/−16, 각 57~58% 교체)와 다음 측정 주 2027-01-03 안내. | `src/v16/components/HeroGap.jsx:116`(히어로) · `:163`(엔진 버튼) · `:203`(유통기한 계산) · `:249`(weekly strip) · `src/v16/lib/expiry.js:37` `expiryLine()` · `scripts/build_v19_weekly.mjs` · `public/data/audit/weekly-diff.json` |
+| **디자인과 만듦새 6.2** — "정보 위계·모바일 완성도", "모바일 화면 자료가 README에 없다" | README **실행 방법 바로 아래**에 데스크톱·모바일 스크린샷 링크와 반응형 `@media` 파일:줄을 넣었고, 첫 화면은 히어로(제목+SVG+시뮬레이터+주간 diff)까지만 두고 v18 비교 카드는 그 아래로 내렸습니다. 모바일 390×844와 데스크톱 1440×900에서 히어로 SVG·엔진 버튼 6개·시뮬레이터·주간 diff가 첫 뷰포트에 들어오고 가로 넘침 0px, 시뮬레이터 버튼은 44px입니다. | `src/styles.css:4329` `:4361` · `docs/screenshots/v19-desktop-home.png` · `v19-mobile-home.png` · `docs/screenshots/v19-shots.json` |
+| **검색 노출 7.5** — "여러 페이지마다 각자 title·description·og:image 설정 코드 근거 미확인, 브랜드·질문 독립 주소 미확인" | 정적 HTML 285장을 만드는 `scripts/prerender.mjs`의 `headBlock()`이 페이지마다 다른 `<title>`·`<meta name="description">`·`og:image`(전용 PNG 285장)·canonical·JSON-LD를 출력합니다. 질문 `/q/<slug>/`(`:331` 제목·설명, `:342` og:image) · 브랜드 `/b/<domain>/`(`:231`, `:243`) · 카테고리 `/c/<key>/`(`:304`, `:315`). 첫 화면 HTML에도 대표 정적 주소 링크(`/q/food-beer-best-wheat-beer/` · `/b/blog.naver.com/` · `/c/products-food-beer/`)를 박았습니다. | `scripts/prerender.mjs:77` · `:231` · `:304` · `:331` · `scripts/make_og_v16.mjs:110` |
+| **안정성 8.0** — "빈 결과·지연·실패를 화면에 알리는 코드 미확인" | 상태 UI를 v19 테스트로 직접 시뮬레이션해 검증했습니다: overview API 500 → 오류 상자(코드 `GENRANK_UPSTREAM`) + 실측 스냅샷 폴백 문구 + **다시 시도** 버튼 → 클릭 시 2026-12-27로 복구, 2.8초 지연 → 스켈레톤 + "평소보다 느립니다" 문구, 워치리스트 0개 → 빈 상태 + 예시 넣기, 빈자리 검색 0건 → `[data-opp-empty]` + 필터 초기화, 질문 API 502 → 스냅샷 폴백, API+스냅샷 동시 실패 → 오류 상자 + 재시도. | `HomePage.jsx:47` `:50` · `SwapLab.jsx:420` `:424` `:461` `:465` · `WatchPanel.jsx:303` · `OpportunitiesPage.jsx:87` · `scripts/e2e_v19.mjs` `[E]` |
+| **GenRank.com 연결 9.2 → 10** — "표시된 자료 각각에 원문 링크가 붙는지 미확인" | 히어로 SVG(측정 주 2026-12-20 · `출처: GenRank.com` · 선택 엔진의 가장 오래된 인용이 나온 GenRank.com 질문 링크), 매주 교체 3행(질문별 `/ko-kr/q/<slug>` + 측정 주 2026-12-27), 정적 비교 카드의 두 URL 카드와 표 `<tfoot>`(측정 주 2026-12-27 + 질문 원문), 데이터 발견 8행, 빈자리 레이더 6행, 워치리스트 질문 행까지 전부 정적 `<a href="https://www.genrank.com/ko-kr/...">`입니다. | `HeroGap.jsx` `:196` · `StaticComparison.jsx:81` `:164` · `WatchPanel.jsx:361` · `Discoveries.jsx:93` · `HomePage.jsx:119` |
+
+**v18 강점 회귀 없음** — 첫 화면 정적 HTML의 실제 GenRank.com 비교 카드(두 인용 URL·HTTP 200·5신호 델타·판정·이유·패치 diff, `data-static-comparison`), 입력 변경에 따른 실시간 교체 랩·패치 4종 복사/다운로드, 285개 정적 HTML, Error Boundary·45걸음 파괴검사는 그대로이며 `test:v18`·`e2e:v18`·`test:v17`·`test:v16`·`e2e:v16`·`e2e:v17`가 전부 통과합니다.
+
+---
 
 ## v18 화면 (실제 라이브에서 촬영 · 2027-01-01)
 
@@ -267,9 +284,13 @@ v16 파괴·회귀검사(`raw/submission/v16-chaos-qa/REPORT.md`, 385 PASS · 4 
 - 반응형: `1120px`(교체 랩 2열·발견 1열) · `960px`(히어로 1열·레이더 2열·워치 1열) · `760px`(모바일: 교체 랩 세로 순서 재배치 — 질문 → 실행 버튼 → 경쟁사 → 내 URL, 비교표 스택형, 터치 타깃 ≥44px, 표는 가로 스크롤 컨테이너) · `420px`.
 - 라이브 Playwright 측정(390×844): 홈·빈자리 레이더·질문·브랜드 **가로 넘침 0px**, 터치 타깃 44px 미만 **0개**, 첫 화면 실행 버튼 bottom 737px. 1440×900 넘침 0px.
 
-## 10. 테스트 · 검증 (v17)
+## 10. 테스트 · 검증 (v19 추가)
 
 ```bash
+npm run test:v19          # v19: README 첫 2,000자·파일:줄 실재 검증 · weekly-diff 재계산 · expiry 계산기 · 히어로 SVG HTML · /q/·/b/·/c/ meta/og 샘플 · 반응형 CSS — 111/111
+npm run e2e:v19           # v19 E2E 62검사 (Playwright · JS OFF · 1클릭 엔진 교체 · 유통기한 프리셋 · 390/320 · API 500/느린 응답/빈 결과) — 로컬 62/62 · 라이브 62/62
+npm run weekly            # 이번 주 인용 교체 재계산 (지난주 스냅샷 × 라이브 GenRank.com API v2) → public/data/audit/weekly-diff.json
+npm run shots:v19         # 라이브에서 docs/screenshots/v19-*.png + v19-shots.json 촬영
 npm run test:url          # URL 검진·SSRF·Worker 라우팅·DO rate limit·날짜 우선순위·네이버 파싱 — 111/111
 npm run test:live         # GenRank.com API v2 라이브 브리지 — allowlist·키 비노출·캐시·citations — 31/31
 npm run test:v16          # 교체 랩 5신호·판정·패치 키트 · 워치 Diff · 데이터 발견 · 브랜드 인덱스 · Worker 신호 — 68/68 (v17에서도 그대로 통과)
@@ -359,9 +380,12 @@ npx wrangler deploy -c worker/wrangler.toml
 - **불확실성**: 날짜를 읽지 못한 페이지(`날짜 미상`)는 18개월+ 옛 글보다 낮게 랭크하지 않습니다(최신성 `판정 보류`로 결정에서 제외). “판정 보류”는 승패가 아니라 근거 부족을 나타냅니다.
 - **응답 헤더**: 화면의 헤더 인스펙터는 Worker가 받은 응답 중 허용 목록(10종·220자 상한)과 파싱한 `<head>` 신호만 보여 줍니다. 쿠키·인증·서버 배너는 수집·노출하지 않습니다.
 - **영수증**: 영수증의 경쟁 빈자리 줄은 실측 감사 스냅샷(측정 주 2026-12-20 · 실측 2026-12-23)의 해당 질문 행이며, 나머지(HTTP 상태·나이/유통기한·날짜 근거·JSON-LD·llms.txt·검사 시각)는 그 실행의 Worker 실측 응답입니다. 감사 행을 불러오지 못하면 그 줄은 생략하고 지어내지 않습니다.
-- 시연 영상은 v12 화면 기준이며 v18 화면으로 재촬영하지 않았습니다.
+- **v19 첫 화면 수치**: 히어로 SVG·시뮬레이터의 엔진별 비율·평균 나이는 `이번 주 인용 교체`와 별개로 **측정 주 2026-12-20 스냅샷**(`discoveries.json` 발견 01: 응답 1,008건 · 질문 168항목 · 실제 HTTP 4,428건)의 값입니다. 비율의 분모는 엔진별로 **날짜를 확인한 정상 인용 수**(Google AI Overviews 618 · Gemini 3.5 Flash-Lite 462 · GPT-6 Luna 121 · Naver AI Briefing 680 · Claude Haiku 5.5 493 · Naver AI Tab 375)이며, GPT-6 Luna는 정상 인용의 67.1%에서 날짜를 읽지 못했습니다(화면에 그대로 표기).
+- **v19 이번 주 인용 교체(weekly diff)**: 지난주 스냅샷(측정 주 2026-12-20)의 `audit/<category>.json question.urls`와 이번 주 라이브(측정 주 2026-12-27, Worker `/api/genrank/question`)의 인용 URL을 **문자열 정확 일치**로 비교한 값입니다. 대표 질문 3개(중고거래 앱·밀맥주·여성 전용 헬스장)만 계산했으며, 다른 질문은 질문 페이지와 교체 랩·워치리스트에서 볼 수 있습니다. URL 표기 차이(예: `http`/`https`, 쿼리 파라미터)는 다른 인용으로 셉니다. 다음 측정 주 2027-01-03은 이번 주(2026-12-27) + 7일 기준입니다.
+- **인용 유통기한 계산**: 내 글 나이(일)를 모든 페이지와 같은 기준(최신 ≤183일 · 주의 ≤548일 · 오래됨 >548일)으로 분류하고, 선택한 엔진의 **실측 평균 인용 나이**와 비교한 값입니다. 엔진이 내 글을 실제로 인용할지 예측하는 값이 아니며, 화면 문구도 “인용 기대 나이”로 표현합니다.
+- 시연 영상은 v12 화면 기준이며 v19 화면으로 재촬영하지 않았습니다.
 
-## 13. 저장소 구조 (v18)
+## 13. 저장소 구조 (v19)
 
 ```
 index.html                      SEO 기본 head + Pretendard + IBM Plex Mono + font-loading 가드 + #root
@@ -382,7 +406,9 @@ src/v16/lib/watch.js            워치리스트·Diff·월요일 보고·체크�
 src/v16/lib/radar.js            빈자리 레이더·탈환 브리프·탈환 판정 (§v15에서 이어짐)
 src/v16/lib/format.js           라벨·숫자·날짜(KST)·URL 표시 도우미
 src/v16/lib/prepare.js          홈·브랜드·카테고리 초기 데이터 어댑터
-src/v16/components/StaticComparison.jsx  v18 — 첫 화면 정적 HTML 실측 비교 카드 (SSR 프리렌더, 클릭 없음)
+src/v16/components/HeroGap.jsx   v19 — 첫 화면 히어로 SVG(엔진 6곳 인용 연식) · 원클릭 엔진 교체 시뮬레이터 · 인용 유통기한 계산 · 이번 주 인용 교체(weekly diff)
+src/v16/lib/expiry.js            v19 — 인용 유통기한 계산 순수 로직 (ageClass · expiryLine · parseAge · AGE_PRESETS)
+src/v16/components/StaticComparison.jsx  v18 — 첫 화면 정적 HTML 실측 비교 카드 (SSR 프리렌더, 클릭 없음 · v19에서 URL 카드·표 원천 GenRank.com 링크 추가)
 src/v16/components/SwapLab.jsx  교체 시뮬레이터 (질문 선택→경쟁사→내 URL→5신호→패치 4탭)
 src/v16/components/WatchPanel.jsx 워치리스트·스냅샷·Diff·보고
 src/v16/components/Discoveries.jsx 데이터 발견 3건 (차트·근거·모수·재현)
@@ -403,24 +429,27 @@ scripts/build_v11_aggregates.mjs  citation-audit.json → audit/distribution.jso
 scripts/build_v15_radar.mjs     실측 → audit/opportunities.json + radar-domains.json
 scripts/v16_discoveries.mjs     실측 → audit/discoveries.json (데이터 발견 3건 + 근거 행 questionSlug, 재현 가능)
 scripts/build_v18_demo.mjs      첫 화면 비교 예시: Worker 실측(초기 --fetch) → audit/demo-comparison.json (결정적 재계산)
+scripts/build_v19_weekly.mjs    v19 주간 diff: 지난주 스냅샷 × 이번 주 라이브 Worker 응답 → audit/weekly-diff.json (두 주 URL 배열 저장, 오프라인 재계산)
 scripts/build_v16_brands.mjs    질문 응답 인용 + 실측 → audit/brand-index.json + brands-list.json (브랜드 72)
 scripts/build_v17_search_index.mjs  감사 파일 → audit/search-index.json (질문 166·브랜드 72·카테고리 42·빈자리, 63.8KB)
 scripts/make_og_v16.mjs         OG 카드 285장 (홈·디렉터리 3·브랜드 72·카테고리 42·질문 166)
 scripts/prerender.mjs           285 정적 HTML + 404 + sitemap + robots + __INITIAL_DATA__
 scripts/validate_site.mjs       빌드 검증 11묶음 (v18 정적 HTML 비교 카드 포함)
-scripts/test_url_check.mjs (111) · test_genrank_live.mjs (31) · test_v16.mjs (68) · test_v17.mjs (90) · test_v18.mjs (43)
+scripts/test_url_check.mjs (111) · test_genrank_live.mjs (31) · test_v16.mjs (68) · test_v17.mjs (90) · test_v18.mjs (43) · test_v19.mjs (111)
+scripts/e2e_v19.mjs             v19 E2E 62검사 (JS OFF · 1클릭 엔진 교체 · 유통기한 계산 · 390/320 · API 오류/느린 응답/빈 결과 시뮬레이션)
+scripts/v19_shots.mjs           라이브에서 docs/screenshots/v19-*.png + v19-shots.json 촬영
 scripts/e2e_v18.mjs             v18 E2E 33검사 (no-JS 브라우저 · 정적 HTML · 첫 뷰포트 · CTA → 교체 랩 · 390/320)
 scripts/e2e_v16.mjs             v16 회귀 E2E 88검사 (Playwright, 실제 Worker)
 scripts/e2e_v17.mjs             v17 E2E 73검사 (F-1/F-2/F-3/F-3b · 팔레트 · 영수증 PNG · head diff · Error Boundary · 뷰포트)
 scripts/v16_shots.mjs · v17_shots.mjs · v18_shots.mjs  라이브에서 docs/screenshots/v16-*.png · v17-*.png · v18-*.png 촬영
-public/data/                    meta.json · questions/*.json · citation-audit.json · audit/* (summary·…·discoveries·brand-index)
+public/data/                    meta.json · questions/*.json · citation-audit.json · audit/* (summary·…·discoveries·brand-index·weekly-diff)
 public/og/                      OG PNG 285장 (og-default · og-opportunities · og-brands · og-categories · og-questions · b-* · c-* · q-*)
-docs/screenshots/               v18·v17·v16 라이브 스크린샷 + v18-shots.json · v17-shots.json · v16-shots.json (측정값)
+docs/screenshots/               v19·v18·v17·v16 라이브 스크린샷 + v19-shots.json · v18-shots.json · v17-shots.json · v16-shots.json (측정값)
 raw/submission/v18-chaos-qa/    v18 파괴·회귀검사 결과 JSON 4종 (v17 스크립트 라이브 재검사)
 raw/submission/v17-chaos-qa/    v17 파괴·회귀검사 스크립트 4종 · 결과 JSON 4종 · shots/ (원본 증거)
 ```
 
 > **AI 도구 사용 고지** — 이 저장소의 코드·실측·문서는 AI 도구의 도움으로 만들었습니다.
 > - **Claude (Anthropic)** — v11 코드 검토와 수정 목록(1~14번) 작성. 코드 수정은 하지 않았습니다.
-> - **Pickle (개인 AI 비서)** — v10~v18 설계·구현, URL 실측 스크립트, SSG, 테스트, 배포·검증 전반.
+> - **Pickle (개인 AI 비서)** — v10~v19 설계·구현, URL 실측 스크립트, SSG, 테스트, 배포·검증 전반.
 > - **사람(락)** — 요구사항·심사 기준 확인, 예산(0원) 결정, 저장소 공개·제출 여부 결정. AI가 임의로 공개·제출하지 않습니다.

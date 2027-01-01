@@ -1,0 +1,370 @@
+{
+  "generatedAt": "2027-01-01T21:43:42.400Z",
+  "script": "scripts/build_v19_weekly.mjs",
+  "command": "npm run weekly",
+  "source": "GenRank.com API v2 주간 응답 (지난주 스냅샷 파일 + 이번 주 라이브 Worker 응답)",
+  "method": "같은 질문의 인용 URL 문자열을 주간끼리 정확 일치로 비교: 지난주 스냅샷 = public/data/audit/<category>.json question.urls (측정 주 2026-12-20), 이번 주 = Worker /api/genrank/question → GenRank.com API v2 GET /questions/{slug}/results?language=ko (측정 주 2026-12-27). 두 주의 원본 URL 배열을 함께 저장해 오프라인 재계산이 가능하다.",
+  "snapshotWeek": "2026-12-20",
+  "liveWeek": "2026-12-27",
+  "nextWeekStart": "2027-01-03",
+  "worker": "https://geoscope-genrank-proxy.henemi-remote.workers.dev",
+  "overview": {
+    "week_start": "2026-12-27",
+    "questions_completed": 2939,
+    "questions_total": 2939,
+    "methodology_version": "7.3",
+    "fetchedAt": "2027-01-01T21:34:05.640Z"
+  },
+  "questions": [
+    {
+      "slug": "ecommerce-best-general-2",
+      "text": "중고거래 앱 뭐가 좋아?",
+      "categoryKey": "software-ecommerce-secondhand",
+      "snapshotWeek": "2026-12-20",
+      "liveWeek": "2026-12-27",
+      "snapshotUrls": [
+        "https://m.easylaw.go.kr/MOB/CsmInfoRetrieve.laf?ccfNo=1&cciNo=1&cnpClsNo=1&csmSeq=2850",
+        "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=2850&itrfldNo=2&itritmNo=1&itrrlNo=1#page=3",
+        "https://www.a-ha.io/questions/476a9bb6e914daf2a0d28cec89c2b370",
+        "https://steadimo.com/joonggonara-vs-beongaejangteo/",
+        "https://brunch.co.kr/@koopost/294",
+        "https://joyjane.com/%EC%B5%9C%EC%8B%A0-%EC%A4%91%EA%B3%A0%EA%B1%B0%EB%9E%98-%EC%96%B4%ED%94%8C-%EC%88%9C%EC%9C%84-top5-%EB%8B%B9%EA%B7%BC%EB%A7%88%EC%BC%93-vs-%EB%B2%88%EA%B0%9C%EC%9E%A5%ED%84%B0-%EB%B9%84/",
+        "https://news.jkn.co.kr/post/1005571",
+        "https://apps.apple.com/app/id1466193804",
+        "https://apps.apple.com/app/id469381475",
+        "https://news.jkn.co.kr/post/911359",
+        "https://www.wiseapp.co.kr/insight/detail/695",
+        "http://topclass.chosun.com/news/articleView.html?idxno=5602",
+        "https://www.donga.com/news/Economy/article/all/20201108/103852677/1",
+        "https://ideas4902.tistory.com/entry/%EC%A4%91%EA%B3%A0%EA%B1%B0%EB%9E%98-%EC%95%B1-3%EC%A2%85-%EB%B9%84%EA%B5%90%EB%8B%B9%EA%B7%BCVS%EB%B2%88%EA%B0%9CVS%ED%97%AC%EB%A1%9C-%EB%A7%88%EC%BC%93",
+        "https://www.a-ha.io/questions/415e198dfb6d2ea8803d5cf4ba7884ca",
+        "https://www.tech42.co.kr/3%EC%82%AC-3%EC%83%89-%EC%A4%91%EA%B3%A0%EA%B1%B0%EB%9E%98%EC%95%B1-%EC%96%B4%EB%96%BB%EA%B2%8C-%EB%8F%88%EB%B2%8C%EA%B9%8C/",
+        "https://worldhearts.tistory.com/453",
+        "https://www.wiseapp.co.kr/insight/detail/990",
+        "https://blog.naver.com/kkimkong/223008135581",
+        "https://www.mk.co.kr/news/business/11041612",
+        "https://www.ahnlab.com/ko/contents/content-center/30150",
+        "https://www.youtube.com/watch?t=32&v=-0tbtWvIUXg",
+        "https://www.clien.net/service/board/cm_iphonien/15429962",
+        "https://www.youtube.com/watch?v=wnOTjWTOP_k",
+        "https://blog.naver.com/danjung0729/224513942557",
+        "https://blog.naver.com/hagotech/224506583875",
+        "https://blog.naver.com/ideans87/224506538767",
+        "https://blog.naver.com/daily_info_hub/224381624663"
+      ],
+      "liveUrls": [
+        "https://dasaja.co.kr/saja_guide/67",
+        "https://news.jkn.co.kr/post/911359",
+        "https://www.mk.co.kr/news/business/11041612",
+        "http://www.madclub.co.kr/news/articleView.html?idxno=9887",
+        "https://note.com/live_love/n/n1c51359c1317?hl=ko",
+        "https://play.google.com/store/apps/details?gl=kr&id=com.towneers.www",
+        "https://help.bunjang.co.kr/faq/3/337",
+        "https://web.joongna.com/appdown",
+        "https://www.wiseapp.co.kr/insight/detail/990",
+        "https://www.youtube.com/watch?t=329&v=-0tbtWvIUXg",
+        "https://d-startup.kr/board.es?act=view&bid=0001&list_no=4417&mid=a10710000000",
+        "https://www.wiseapp.co.kr/insight/detail/969",
+        "https://blog.naver.com/kkimkong/223008135581",
+        "https://milkunote.tistory.com/entry/2025%EB%85%84-%EA%BC%AD-%EC%8D%A8%EB%B4%90%EC%95%BC-%ED%95%A0-%EC%A4%91%EA%B3%A0-%EA%B1%B0%EB%9E%98-%EC%95%B1-TOP3-%EB%8B%B9%EA%B7%BC%EB%A7%88%EC%BC%93-%C2%B7-%EB%B2%88%EA%B0%9C%EC%9E%A5%ED%84%B0-%C2%B7-%ED%97%AC%EB%A1%9C%EB%A7%88%EC%BC%93%EF%BD%9C%EC%88%98%EC%88%98%EB%A3%8C%C2%B7%EC%95%88%EC%A0%84%EA%B2%B0%EC%A0%9C%C2%B7%ED%8E%B8%EC%9D%98%EC%84%B1-%EB%B9%84%EA%B5%90",
+        "https://tomorrow-hoon.tistory.com/entry/%EB%8B%B9%EA%B7%BC%EB%A7%88%EC%BC%93%EB%A7%8C-%EC%93%B0%EC%8B%9C%EB%82%98%EC%9A%94-%EC%A4%91%EA%B3%A0%EB%AC%BC%ED%92%88-%EC%9E%98-%ED%8C%94%EB%A6%AC%EB%8A%94-%EC%95%B1-TOP-4-%EB%B9%84%EA%B5%90",
+        "https://www.clien.net/service/board/cm_iphonien/15429962",
+        "https://brunch.co.kr/@uibowl/45",
+        "https://smartime.tistory.com/784",
+        "https://www.youtube.com/watch?t=329&v=wnOTjWTOP_k",
+        "https://blog.naver.com/hagotech/224506583875",
+        "https://blog.naver.com/ideans87/224506538767",
+        "https://blog.naver.com/information-note7/224509625040",
+        "https://blog.naver.com/daily_info_hub/224381624663",
+        "http://www.dailypop.kr/news/articleView.html?idxno=105866",
+        "https://www.a-ha.io/questions/476a9bb6e914daf2a0d28cec89c2b370",
+        "https://steadimo.com/joonggonara-vs-beongaejangteo/",
+        "https://brunch.co.kr/@koopost/294",
+        "https://joyjane.com/%EC%B5%9C%EC%8B%A0-%EC%A4%91%EA%B3%A0%EA%B1%B0%EB%9E%98-%EC%96%B4%ED%94%8C-%EC%88%9C%EC%9C%84-top5-%EB%8B%B9%EA%B7%BC%EB%A7%88%EC%BC%93-vs-%EB%B2%88%EA%B0%9C%EC%9E%A5%ED%84%B0-%EB%B9%84/",
+        "https://seirock.com/post-used-market-compare"
+      ],
+      "added": 17,
+      "removed": 16,
+      "kept": 12,
+      "removedPctOfSnapshot": 57.1,
+      "addedPctOfLive": 58.6,
+      "addedTop": [
+        {
+          "url": "https://dasaja.co.kr/saja_guide/67",
+          "domain": "dasaja.co.kr",
+          "models": [
+            "Claude Haiku 5.5"
+          ],
+          "count": 1
+        },
+        {
+          "url": "http://www.madclub.co.kr/news/articleView.html?idxno=9887",
+          "domain": "madclub.co.kr",
+          "models": [
+            "Gemini 3.5 Flash-Lite"
+          ],
+          "count": 1
+        },
+        {
+          "url": "https://note.com/live_love/n/n1c51359c1317?hl=ko",
+          "domain": "note.com",
+          "models": [
+            "Gemini 3.5 Flash-Lite"
+          ],
+          "count": 1
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?gl=kr&id=com.towneers.www",
+          "domain": "play.google.com",
+          "models": [
+            "GPT-6 Luna"
+          ],
+          "count": 1
+        }
+      ],
+      "removedTop": [
+        {
+          "url": "https://m.easylaw.go.kr/MOB/CsmInfoRetrieve.laf?ccfNo=1&cciNo=1&cnpClsNo=1&csmSeq=2850",
+          "domain": "m.easylaw.go.kr"
+        },
+        {
+          "url": "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=2850&itrfldNo=2&itritmNo=1&itrrlNo=1#page=3",
+          "domain": "easylaw.go.kr"
+        },
+        {
+          "url": "https://news.jkn.co.kr/post/1005571",
+          "domain": "news.jkn.co.kr"
+        },
+        {
+          "url": "https://apps.apple.com/app/id1466193804",
+          "domain": "apps.apple.com"
+        }
+      ],
+      "genrankUrl": "https://www.genrank.com/ko-kr/q/ecommerce-best-general-2"
+    },
+    {
+      "slug": "food-beer-best-wheat-beer",
+      "text": "밀맥주 맛있는 거 추천해 줘",
+      "categoryKey": "products-food-beer",
+      "snapshotWeek": "2026-12-20",
+      "liveWeek": "2026-12-27",
+      "snapshotUrls": [
+        "https://ohou.se/advices/7931",
+        "https://www.muhak.co.kr/wp-content/uploads/2025/11/%EC%A2%8B%EC%9D%80%EB%8D%B0%EC%9D%B4-%EC%9B%B9%EC%A7%84_25%EB%85%84_11%EC%9B%94%ED%98%B8.pdf#page=3",
+        "https://dailyshot.co/m/item/39968?item=630986",
+        "https://www.a-ha.io/questions/4a03fc7cb19928569a2c5fa466c73050",
+        "https://www.genrank.com/ko-kr/q/food-beer-best-wheat-beer",
+        "https://www.genrank.com/ko-kr/e/%ED%81%AC%EB%A1%9C%EB%84%A8%EB%B2%84%EA%B7%B8-1664-%EB%B8%94%EB%9E%91",
+        "https://www.joongang.co.kr/article/25059152",
+        "https://www.reddit.com/r/beer/comments/1oaqdyk/wheat_beer_recommendations/?tl=ko",
+        "https://masism.kr/6391",
+        "https://m.ruliweb.com/community/board/300143/read/70396505",
+        "https://publy.co/content/7188",
+        "https://www.tiptionary.co.kr/DRINKS/?bmode=view&idx=19022767"
+      ],
+      "liveUrls": [
+        "https://setz.inblog.io/convenience-store-beer-recommendations",
+        "https://www.joongang.co.kr/article/25059152",
+        "https://www.reddit.com/r/beer/comments/1oaqdyk/wheat_beer_recommendations/?tl=ko",
+        "https://the-edit.co.kr/74640",
+        "https://publy.co/content/7188",
+        "https://www.oktoberfestseoul.kr/en/paulaner3",
+        "https://dailyshot.co/m/item/10533",
+        "https://ob.co.kr/about/faq.php?locale=en",
+        "https://dailyshot.co/m/item/27873?item=327148&seller=8745",
+        "https://mashija.com/%EB%B0%80%EB%A7%A5%EC%A3%BC%EC%97%90-%EB%8C%80%ED%95%98%EC%97%AC/",
+        "https://gall.dcinside.com/board/view/?id=alcohol&no=1257073",
+        "https://www.youtube.com/watch?v=-f_kZ-XkrpA",
+        "https://m.blog.naver.com/the_edit_magazine/223791539396",
+        "https://www.youtube.com/watch?t=110&v=_4evTn3uzu0&vl=ko",
+        "https://www.a-ha.io/questions/4a03fc7cb19928569a2c5fa466c73050",
+        "https://www.genrank.com/ko-kr/q/food-beer-best-wheat-beer",
+        "https://blog.naver.com/ppsh0921/224405907932"
+      ],
+      "added": 12,
+      "removed": 7,
+      "kept": 5,
+      "removedPctOfSnapshot": 58.3,
+      "addedPctOfLive": 70.6,
+      "addedTop": [
+        {
+          "url": "https://setz.inblog.io/convenience-store-beer-recommendations",
+          "domain": "setz.inblog.io",
+          "models": [
+            "Gemini 3.5 Flash-Lite"
+          ],
+          "count": 1
+        },
+        {
+          "url": "https://the-edit.co.kr/74640",
+          "domain": "the-edit.co.kr",
+          "models": [
+            "Gemini 3.5 Flash-Lite"
+          ],
+          "count": 1
+        },
+        {
+          "url": "https://www.oktoberfestseoul.kr/en/paulaner3",
+          "domain": "oktoberfestseoul.kr",
+          "models": [
+            "GPT-6 Luna"
+          ],
+          "count": 1
+        },
+        {
+          "url": "https://dailyshot.co/m/item/10533",
+          "domain": "dailyshot.co",
+          "models": [
+            "GPT-6 Luna"
+          ],
+          "count": 1
+        }
+      ],
+      "removedTop": [
+        {
+          "url": "https://ohou.se/advices/7931",
+          "domain": "ohou.se"
+        },
+        {
+          "url": "https://www.muhak.co.kr/wp-content/uploads/2025/11/%EC%A2%8B%EC%9D%80%EB%8D%B0%EC%9D%B4-%EC%9B%B9%EC%A7%84_25%EB%85%84_11%EC%9B%94%ED%98%B8.pdf#page=3",
+          "domain": "muhak.co.kr"
+        },
+        {
+          "url": "https://dailyshot.co/m/item/39968?item=630986",
+          "domain": "dailyshot.co"
+        },
+        {
+          "url": "https://www.genrank.com/ko-kr/e/%ED%81%AC%EB%A1%9C%EB%84%A8%EB%B2%84%EA%B7%B8-1664-%EB%B8%94%EB%9E%91",
+          "domain": "genrank.com"
+        }
+      ],
+      "genrankUrl": "https://www.genrank.com/ko-kr/q/food-beer-best-wheat-beer"
+    },
+    {
+      "slug": "fitness-gyms-best-female-only",
+      "text": "여성 전용으로 다니기 좋은 헬스장 브랜드 추천해 줘",
+      "categoryKey": "services-fitness-gyms",
+      "snapshotWeek": "2026-12-20",
+      "liveWeek": "2026-12-27",
+      "snapshotUrls": [
+        "https://www.fitnesspeople.co.kr/location",
+        "https://www.bodys.co.kr/40",
+        "https://chaeumofficial.com/30",
+        "https://www.curveskorea.co.kr/feature/staff-members.html",
+        "https://www.genrank.com/ko-kr/e/%EC%BB%A4%EB%B8%8C%EC%8A%A4",
+        "https://www.genrank.com/ko-kr/e/%ED%9C%98%ED%8A%B8%EB%8B%88%EC%8A%A4%ED%94%BC%ED%94%8C-%EC%9A%B0%EB%A8%BC",
+        "https://blog.naver.com/lje228/224451773849",
+        "https://blog.naver.com/grace0407k/224426199353",
+        "https://blog.naver.com/sarang_j_you/224435366174",
+        "https://www.da-gym.co.kr/search-result/%EC%97%AC%EC%84%B1%EC%A0%84%EC%9A%A9",
+        "https://keyzard.cc/views/nb/PT4tPjswOG1vbWtlZW1ta29paWlqa2ZpaA",
+        "https://www.fitness-tina.com/",
+        "https://www.teamblind.com/kr/post/%EC%97%AC%EC%84%B1-%EC%A0%84%EC%9A%A9-%ED%97%AC%EC%8A%A4%EC%9E%A5-%EC%96%B4%EB%95%8C-s265aVvv",
+        "https://www.fitnesspeople.co.kr/",
+        "https://chaeumofficial.com/",
+        "https://www.newswire.co.kr/newsRead.php?no=246361",
+        "https://www.curveskorea.co.kr/",
+        "https://www.hankyung.com/article/2010042747611",
+        "https://www.youtube.com/watch?v=JApaY2WJD9w",
+        "https://search.jamesqi.com/posts/b84a7df1",
+        "https://value-company.com/blog/%EB%A7%88%EB%B6%81%EB%8F%99-%EC%97%AC%EC%84%B1%EC%A0%84%EC%9A%A9-%ED%97%AC%EC%8A%A4%EC%9E%A5-%EA%B3%A0%EB%A5%B4%EB%8A%94-%EB%B2%95-%ED%95%84%EB%9D%BC%ED%85%8C%EC%8A%A4%ED%97%AC%EC%8A%A4-%ED%95%9C-%EA%B3%B3%EC%97%90%EC%84%9C-118",
+        "https://news.nate.com/view/20240704n10835",
+        "https://pf.kakao.com/_xmxhxgLxb",
+        "https://blog.naver.com/cosmosn/224321770431",
+        "https://blog.naver.com/fpeoplew1",
+        "https://longlifelab.co.kr/article/curves-japan-01",
+        "https://blog.naver.com/bbangshuu/224510299866",
+        "https://blog.naver.com/like_a_recipe/224488671516"
+      ],
+      "liveUrls": [
+        "https://chaeumofficial.com/",
+        "https://www.da-gym.co.kr/search-result/%EC%97%AC%EC%84%B1%EC%A0%84%EC%9A%A9",
+        "https://value-company.com/blog/%EA%B5%AC%EC%84%B1%EC%97%AD-%EC%97%AC%EC%84%B1%EC%A0%84%EC%9A%A9-%ED%97%AC%EC%8A%A4%EC%9E%A5-%EA%B0%80%EC%9D%B4%EB%93%9C-%EA%B3%A0%EB%A5%B4%EB%8A%94-%EA%B8%B0%EC%A4%80%EA%B3%BC-%EC%97%AC%EC%84%B1-%EA%B7%BC%EB%A0%A5%EC%9A%B4%EB%8F%99-%EC%8B%9C%EC%9E%91%EB%B2%95-116",
+        "https://value-company.com/blog/%EB%A7%88%EB%B6%81%EB%8F%99-%EC%97%AC%EC%84%B1%EC%A0%84%EC%9A%A9-%ED%97%AC%EC%8A%A4%EC%9E%A5-%EA%B3%A0%EB%A5%B4%EB%8A%94-%EB%B2%95-%ED%95%84%EB%9D%BC%ED%85%8C%EC%8A%A4%ED%97%AC%EC%8A%A4-%ED%95%9C-%EA%B3%B3%EC%97%90%EC%84%9C-118",
+        "https://chaeumofficial.com/26",
+        "https://www.fitnesspeople.co.kr/",
+        "https://www.curveskorea.co.kr/",
+        "https://www.fitnesspeople.co.kr/notice/?bmode=view&idx=175373104&q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9&t=board",
+        "https://curveskorea.co.kr/feature/index.html",
+        "https://www.bodys.co.kr/32",
+        "https://map.naver.com/p/entry/place/36529412?placePath=%2Freview%2Fvisitor%3FselectedReview%3D6b28f2b191524fc387528918%26scrollTo%3Dreview",
+        "https://blog.naver.com/fpeoplew1",
+        "https://blog.naver.com/like_a_recipe/224488671516",
+        "https://map.naver.com/p/entry/place/31357405?placePath=%2Freview%2Fvisitor%3FselectedReview%3D6b27b21732ff802ed0ba6227%26scrollTo%3Dreview",
+        "https://map.naver.com/p/entry/place/36529412?entry=pai&placePath=%2Fhome%3Fentry%3Dpai",
+        "https://blog.naver.com/bbangshuu/224510299866",
+        "https://map.naver.com/p/entry/place/31357405?entry=pai&placePath=%2Fhome%3Fentry%3Dpai",
+        "https://www.genrank.com/ko-kr/c/services-fitness-gyms",
+        "https://map.naver.com/p/entry/place/820075280?entry=pai&placePath=%2Fhome%3Fentry%3Dpai",
+        "https://map.naver.com/p/entry/place/31568321?entry=pai&placePath=%2Fhome%3Fentry%3Dpai",
+        "https://map.naver.com/p/entry/place/13327944?entry=pai&placePath=%2Fhome%3Fentry%3Dpai",
+        "https://map.naver.com/p/entry/place/647458385?entry=pai&placePath=%2Fhome%3Fentry%3Dpai",
+        "https://m.place.naver.com/place/36529412/home?entry=pai",
+        "https://m.place.naver.com/place/31357405/home?entry=pai",
+        "https://www.genrank.com/ko-kr/e/%ED%9C%98%ED%8A%B8%EB%8B%88%EC%8A%A4%ED%94%BC%ED%94%8C-%EC%9A%B0%EB%A8%BC",
+        "https://www.genrank.com/ko-kr/e/%EC%BB%A4%EB%B8%8C%EC%8A%A4",
+        "https://blog.naver.com/lje228/224451773849",
+        "https://blog.naver.com/grace0407k/224426199353",
+        "https://blog.naver.com/jyj940315/224403802060"
+      ],
+      "added": 17,
+      "removed": 16,
+      "kept": 12,
+      "removedPctOfSnapshot": 57.1,
+      "addedPctOfLive": 58.6,
+      "addedTop": [
+        {
+          "url": "https://value-company.com/blog/%EA%B5%AC%EC%84%B1%EC%97%AD-%EC%97%AC%EC%84%B1%EC%A0%84%EC%9A%A9-%ED%97%AC%EC%8A%A4%EC%9E%A5-%EA%B0%80%EC%9D%B4%EB%93%9C-%EA%B3%A0%EB%A5%B4%EB%8A%94-%EA%B8%B0%EC%A4%80%EA%B3%BC-%EC%97%AC%EC%84%B1-%EA%B7%BC%EB%A0%A5%EC%9A%B4%EB%8F%99-%EC%8B%9C%EC%9E%91%EB%B2%95-116",
+          "domain": "value-company.com",
+          "models": [
+            "Claude Haiku 5.5"
+          ],
+          "count": 1
+        },
+        {
+          "url": "https://chaeumofficial.com/26",
+          "domain": "chaeumofficial.com",
+          "models": [
+            "Gemini 3.5 Flash-Lite"
+          ],
+          "count": 1
+        },
+        {
+          "url": "https://www.fitnesspeople.co.kr/notice/?bmode=view&idx=175373104&q=YToxOntzOjEyOiJrZXl3b3JkX3R5cGUiO3M6MzoiYWxsIjt9&t=board",
+          "domain": "fitnesspeople.co.kr",
+          "models": [
+            "GPT-6 Luna"
+          ],
+          "count": 1
+        },
+        {
+          "url": "https://curveskorea.co.kr/feature/index.html",
+          "domain": "curveskorea.co.kr",
+          "models": [
+            "GPT-6 Luna"
+          ],
+          "count": 1
+        }
+      ],
+      "removedTop": [
+        {
+          "url": "https://www.fitnesspeople.co.kr/location",
+          "domain": "fitnesspeople.co.kr"
+        },
+        {
+          "url": "https://www.bodys.co.kr/40",
+          "domain": "bodys.co.kr"
+        },
+        {
+          "url": "https://chaeumofficial.com/30",
+          "domain": "chaeumofficial.com"
+        },
+        {
+          "url": "https://www.curveskorea.co.kr/feature/staff-members.html",
+          "domain": "curveskorea.co.kr"
+        }
+      ],
+      "genrankUrl": "https://www.genrank.com/ko-kr/q/fitness-gyms-best-female-only"
+    }
+  ]
+}

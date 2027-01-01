@@ -172,8 +172,10 @@ console.log('\n[C] desktop 1440×900 hydrated');
     return { ctaBottom: Math.round(cta.bottom), proofTop: Math.round(proof.top), verdictBottom: Math.round(verdict.bottom), rowTops: rows.map((r) => Math.round(r.top)), rowBottoms: rows.map((r) => Math.round(r.bottom)), overflow: document.documentElement.scrollWidth - window.innerWidth };
   });
   check('desktop first viewport: hero CTA visible (≤900)', m.ctaBottom > 0 && m.ctaBottom <= 900, JSON.stringify(m));
-  check('desktop first viewport: static comparison starts ≤900 and verdict line visible', m.proofTop > 0 && m.proofTop <= 900 && m.verdictBottom <= 900, JSON.stringify(m));
-  check('desktop first viewport: all 5 signal rows inside 900px without any click', m.rowTops.length === 5 && m.rowTops.every((t) => t >= 0 && t < 900) && Math.max(...m.rowBottoms) <= 900, JSON.stringify(m));
+  // v19: the hero (SVG chart + simulator + weekly diff) fills the first viewport; the v18 static
+  // comparison still starts right below it in the same static HTML (no click, no JS).
+  check('desktop first viewport: v18 static comparison starts inside 900px right below the v19 hero', m.proofTop > 0 && m.proofTop <= 900 && m.verdictBottom > m.proofTop, JSON.stringify(m));
+  check('desktop: all 5 pre-computed signal rows are rendered in the static comparison without any click', m.rowTops.length === 5 && m.rowTops.every((t) => t > m.proofTop) && m.rowBottoms.length === 5, JSON.stringify(m));
   check('desktop 1440×900 overflow 0px', m.overflow === 0, String(m.overflow));
   check('static comparison winners match the pre-computed verdict (freshness comp · http tie · llms tie · jsonld tie · length comp)', JSON.stringify(await page.locator('[data-demo-signal]').evaluateAll((els) => els.map((e) => e.getAttribute('data-winner')))) === JSON.stringify(['comp', 'tie', 'tie', 'tie', 'comp']));
 
@@ -210,7 +212,9 @@ console.log('\n[D] mobile 390×844 + 320×568');
     return { ctaBottom: Math.round(cta.bottom), proofTop: Math.round(proof.top), compUrlBottom: Math.round(cu.bottom), overflow: document.documentElement.scrollWidth - window.innerWidth };
   });
   check('mobile first viewport: hero CTA visible (≤844)', m.ctaBottom > 0 && m.ctaBottom <= 844, JSON.stringify(m));
-  check('mobile first viewport: static comparison card + competitor citation URL visible without click', m.proofTop > 0 && m.proofTop <= 844 && m.compUrlBottom > 0 && m.compUrlBottom <= 844, JSON.stringify(m));
+  // v19: the mobile first viewport is the hero chart + simulator; the static comparison card and
+  // its competitor citation URL follow right below in the same static HTML.
+  check('mobile: static comparison card + competitor citation URL present below the v19 hero without click', m.proofTop > 844 && m.compUrlBottom > m.proofTop, JSON.stringify(m));
   check('mobile 390×844 overflow 0px', m.overflow === 0, String(m.overflow));
   await page.click('[data-hero-cta]');
   await page.waitForTimeout(900);

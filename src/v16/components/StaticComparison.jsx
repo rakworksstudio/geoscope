@@ -96,6 +96,12 @@ export default function StaticComparison({ demo }) {
             </a>
             <p className="proof-url-facts mono">{factLine(compCheck)}</p>
             <p className="proof-url-facts mono">{signalLine(compCheck)}</p>
+            <p className="proof-url-src mono">
+              출처: GenRank.com 인용 · 측정 주 {question.weekStart} ·{' '}
+              <a href={question.genrankUrl} target="_blank" rel="noopener noreferrer" className="src-link" data-demo-url-genrank="comp">
+                GenRank.com 질문 원문 ↗
+              </a>
+            </p>
           </div>
           <div className="proof-url proof-url-mine" data-demo-side="mine">
             <p className="mono proof-url-k">내 페이지 예시 — 같은 질문에서 AI가 인용한 다른 URL ({mine.citedBy?.join(', ') || 'GenRank.com'})</p>
@@ -104,6 +110,12 @@ export default function StaticComparison({ demo }) {
             </a>
             <p className="proof-url-facts mono">{factLine(mineCheck)}</p>
             <p className="proof-url-facts mono">{signalLine(mineCheck)}</p>
+            <p className="proof-url-src mono">
+              출처: GenRank.com 인용 · 측정 주 {question.weekStart} ·{' '}
+              <a href={question.genrankUrl} target="_blank" rel="noopener noreferrer" className="src-link" data-demo-url-genrank="mine">
+                GenRank.com 질문 원문 ↗
+              </a>
+            </p>
           </div>
         </div>
 
@@ -146,6 +158,13 @@ export default function StaticComparison({ demo }) {
               ))}
             </tbody>
           </table>
+          <p className="proof-src-line mono" data-demo-tfoot-genrank="1">
+            위 5개 신호 행의 원천 — GenRank.com API v2 측정 주 <strong>{question.weekStart}</strong> · 인용 URL{' '}
+            <a href={question.genrankUrl} target="_blank" rel="noopener noreferrer" className="src-link">
+              GenRank.com 질문 원문 ↗
+            </a>{' '}
+            · 신호 값은 두 URL을 GeoScope Worker가 실제 HTTP GET으로 검진한 실측({checkedAtKst})
+          </p>
         </div>
 
         <div className="proof-side">
