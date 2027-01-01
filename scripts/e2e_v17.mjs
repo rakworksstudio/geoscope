@@ -202,6 +202,9 @@ console.log('\n[1] F-1 ?q=<slug>#swap preselect');
   await page.click('a[href="/?q=food-beer-best-wheat-beer#swap"]');
   await waitSwapReady(page);
   await sleep(400);
+  await page
+    .waitForFunction(() => { const el = document.getElementById('swap'); if (!el) return false; const r = el.getBoundingClientRect(); return r.top < window.innerHeight && r.bottom > 0; }, null, { timeout: 3000 })
+    .catch(() => {});
   check('F-1 clicking “교체 랩에서 이 질문으로 시작 →” on the question page lands on that question', (await page.inputValue('#swap-q')) === 'food-beer-best-wheat-beer' && (await page.evaluate(() => location.pathname + location.search)).endsWith('/?q=food-beer-best-wheat-beer'), `${await page.inputValue('#swap-q')} @ ${await page.evaluate(() => location.pathname + location.search)}`);
   check('F-1 hash #swap scrolled into view after client navigation', await page.evaluate(() => { const el = document.getElementById('swap'); if (!el) return false; const r = el.getBoundingClientRect(); return r.top < window.innerHeight && r.bottom > 0; }));
   await context.close();
