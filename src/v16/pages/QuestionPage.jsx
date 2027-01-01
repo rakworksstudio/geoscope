@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { Link } from '../lib/router.jsx';
 import { fmtNum, fmtDate, fmtDateTime, pct, ageLong, statusLabel, freshnessLabel, hostOf } from '../lib/format.js';
 import { questionRadar, rescueBrief, gapLine } from '../lib/radar.js';
@@ -158,7 +158,7 @@ export default function QuestionPage({ question, detail, categoryMeta }) {
                       <span className="mono cell-sub">{r.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 76)}</span>
                     </td>
                     <td className="mono">{r.httpCode ?? '—'}</td>
-                    <td>{statusLabel(r.status)}</td>
+                    <td className="cell-status">{statusLabel(r.status)}</td>
                     <td>
                       <span className={`fresh fresh-${r.status === 'alive' ? r.freshness : 'down'}`}>{r.status === 'alive' ? freshnessLabel(r.freshness) : '—'}</span>
                     </td>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { navigate } from '../lib/router.jsx';
 import { QUICK_ACTIONS, buildPaletteGroups } from '../lib/palette.js';
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from '../lib/router.jsx';
 import { SLOW_MS, SNAPSHOT_WEEK, fetchOverview, liveErrorText } from '../lib/live.js';
 import { fmtDateTime, fmtNum } from '../lib/format.js';

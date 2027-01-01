@@ -4424,3 +4424,577 @@ html.palette-open {
     overflow-wrap: anywhere;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════
+   v20 — Korean line-breaking hygiene (no mid-어절 splits · balanced headings · no widow lines)
+   + first-screen density & hierarchy rebuild (roomier simulator, compact expiry result,
+   scannable weekly diff rows)
+   ═══════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* 1) typography hygiene — Korean words break only at spaces (keep-all), never mid-word */
+body {
+  word-break: keep-all;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.hero-title,
+.sec-title,
+.proof-title,
+.page-title,
+.disc-title,
+.disc-stattitle,
+.weekly-q,
+.radar-q,
+.swap-qline {
+  text-wrap: balance;
+}
+
+p,
+li,
+dt,
+dd,
+figcaption,
+summary,
+caption,
+th,
+td,
+blockquote {
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+code,
+pre {
+  word-break: normal;
+}
+
+/* 2) hero top — balanced 2-line H1 · clean CTA note */
+.hero-v19 .hero-title {
+  text-wrap: balance;
+}
+
+.hero-v19 .hero-cta {
+  min-width: 268px;
+}
+
+.hero-v19 .hero-cta-note {
+  max-width: 268px;
+  text-wrap: balance;
+  line-height: 1.55;
+  text-align: right;
+  margin: 0 0 0 auto;
+}
+
+/* 3) stage — more air between the chart and the simulator */
+.gap-stage {
+  gap: 24px 34px;
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+.gap-fig-cap {
+  margin-bottom: 5px;
+}
+
+.gap-fig-k {
+  text-wrap: balance;
+  line-height: 1.45;
+}
+
+.gap-fig-meta {
+  line-height: 1.5;
+}
+
+/* 4) simulator — roomier type, grouped score row, compact result */
+.gap-sim {
+  display: flex;
+  flex-direction: column;
+}
+
+.gap-k {
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+  color: var(--ink-3);
+  margin-bottom: 8px;
+}
+
+.gap-chips {
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.gap-chip {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.gap-panel {
+  border-top: 2px solid var(--ink);
+  padding-top: 11px;
+}
+
+.gap-score {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.gap-score-num {
+  font-family: var(--mono);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--red-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.gap-score-copy {
+  min-width: 0;
+}
+
+.gap-score-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  text-wrap: nowrap;
+}
+
+.gap-score-sub {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  line-height: 1.45;
+  margin-top: 1px;
+}
+
+.gap-facts {
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  margin-top: 8px;
+  overflow-wrap: break-word;
+}
+
+.gap-facts b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.gap-facts-src {
+  margin-top: 2px;
+  color: var(--ink-3);
+}
+
+.gap-facts-src a {
+  color: var(--ink-2);
+}
+
+.gap-calc {
+  margin-top: 9px;
+  padding-top: 8px;
+}
+
+.gap-calc .gap-k {
+  margin-bottom: 7px;
+}
+
+.gap-age-row {
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.gap-age-chip {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.gap-age-chip:hover {
+  border-color: var(--ink);
+}
+
+.gap-age-input-wrap {
+  font-size: 12px;
+  gap: 5px;
+}
+
+.gap-age-input {
+  width: 64px;
+  min-height: 30px;
+  padding: 3px 7px;
+  font-size: 13px;
+}
+
+.gap-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 8px 12px 9px;
+  background: var(--paper-2);
+  border-left: 3px solid var(--ink-3);
+}
+
+.gap-result-fresh {
+  border-left-color: var(--ok);
+}
+
+.gap-result-caution {
+  border-left-color: var(--warn);
+}
+
+.gap-result-old {
+  border-left-color: var(--red-bg);
+}
+
+.gap-badge {
+  display: inline-block;
+  padding: 3px 9px 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: var(--ink-3);
+  white-space: nowrap;
+}
+
+.gap-badge-fresh {
+  background: var(--ok);
+}
+
+.gap-badge-caution {
+  background: var(--warn);
+}
+
+.gap-badge-old {
+  background: var(--red-bg);
+}
+
+.gap-result-main {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.gap-result-sub {
+  flex: 1 1 100%;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  margin-top: 1px;
+}
+
+.gap-more {
+  margin-top: 5px;
+}
+
+.gap-more summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: var(--ink-3);
+  padding: 3px 0;
+}
+
+.gap-more summary:hover {
+  color: var(--ink);
+}
+
+.gap-calc-out {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.gap-calc-swap {
+  margin-top: 4px;
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+/* 5) weekly diff — 1-second scan rows (chunked numbers that never break mid-chunk) */
+.weekly {
+  margin-top: 8px;
+  padding: 5px 0 6px;
+}
+
+.weekly-k {
+  line-height: 1.5;
+  margin-bottom: 3px;
+}
+
+.weekly-row {
+  grid-template-columns: minmax(0, 1.2fr) auto auto;
+  gap: 2px 18px;
+  padding: 3px 0;
+  align-items: center;
+}
+
+.weekly-q {
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.weekly-nums {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.wk-chunk {
+  white-space: nowrap;
+}
+
+.wk-add,
+.wk-gone {
+  font-weight: 700;
+}
+
+.wk-kept {
+  color: var(--ink-3);
+}
+
+.wk-pct {
+  color: var(--ink-2);
+}
+
+.weekly-src {
+  white-space: nowrap;
+  text-wrap: pretty;
+}
+
+.weekly-why {
+  margin-top: 5px;
+  line-height: 1.5;
+}
+
+/* 6) hero foot — persona on its own full-width line (1 line on desktop), routes below */
+.hero-v19-foot {
+  gap: 2px 24px;
+  margin-top: 6px;
+}
+
+.hero-v19-foot .persona {
+  flex: 1 1 100%;
+  max-width: none;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.static-routes {
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 960px) {
+  .weekly-row {
+    grid-template-columns: 1fr;
+    gap: 3px;
+    padding: 7px 0;
+  }
+  .weekly-nums {
+    justify-content: flex-start;
+    gap: 3px 10px;
+  }
+  .weekly-src {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero-v19 .hero-title {
+    text-wrap: balance;
+  }
+  .hero-v19 .hero-cta-note {
+    text-align: center;
+    margin: 0 auto;
+    max-width: 320px;
+  }
+  .gap-stage {
+    padding-top: 10px;
+  }
+  .gap-k {
+    font-size: 11.5px;
+    margin-bottom: 8px;
+  }
+  .gap-chip {
+    min-height: 44px;
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+  .gap-age-chip {
+    min-height: 44px;
+    padding: 4px 11px;
+    font-size: 12px;
+  }
+  .gap-age-input {
+    min-height: 44px;
+    width: 70px;
+    font-size: 14px;
+  }
+  .gap-score-num {
+    font-size: 38px;
+  }
+  .gap-score-title {
+    font-size: 14px;
+  }
+  .gap-facts {
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .gap-result {
+    padding: 10px 12px 11px;
+  }
+  .gap-result-main {
+    font-size: 15px;
+  }
+  .gap-result-sub {
+    font-size: 12.5px;
+  }
+  .gap-more summary {
+    font-size: 11.5px;
+    padding: 6px 0;
+  }
+  .gap-calc-out {
+    font-size: 12px;
+  }
+  .weekly-q {
+    font-size: 13.5px;
+  }
+  .weekly-nums {
+    font-size: 12px;
+  }
+  .weekly-why {
+    font-size: 12px;
+  }
+  .hero-v19-foot .persona {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .gap-score-num {
+    font-size: 36px;
+  }
+  .gap-result-main {
+    font-size: 14.5px;
+  }
+  .weekly-nums {
+    font-size: 11.5px;
+    gap: 3px 8px;
+  }
+}
+
+/* v20.1 — targeted widow / squeeze fixes found by the orphan audit */
+.gap-facts a,
+.gap-facts-src a,
+.radar-meta a,
+.page-meta a,
+.lc-note a,
+.proof-meta a,
+.livebox-meta a {
+  white-space: nowrap;
+}
+
+.disc-statlabel {
+  text-wrap: balance;
+}
+
+.gap-kind {
+  display: block;
+  margin-right: 0;
+  line-height: 1.45;
+}
+
+.gap-title {
+  display: block;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.gap-items li {
+  padding: 3px 0;
+}
+
+.cell-models {
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .table-scroll > .ledger {
+    min-width: 680px;
+  }
+}
+
+.cell-status {
+  white-space: nowrap;
+}
+
+/* v20.2 — no mid-date / mid-phrase wraps in the kicker + weekly header; tighter number chips at 320 */
+.kicker-chunk,
+.wk-k-chunk {
+  white-space: nowrap;
+}
+
+.kicker-sep {
+  margin: 0 3px;
+}
+
+@media (max-width: 420px) {
+  .weekly-nums {
+    font-size: 11px;
+    gap: 3px 6px;
+  }
+}
+
+/* v20.3 — structural nowrap chunks (no helper class names in the markup).
+   The chunk containers are flex-wrap rows so the browser may break BETWEEN chunks
+   (there is no literal space text node between JSX spans), never inside them. */
+.kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
+}
+
+.weekly-k {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
+}
+
+.kicker > span,
+.weekly-k > span,
+.weekly-nums > * {
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .gap-more summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 10px 0;
+  }
+}

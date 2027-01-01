@@ -1,4 +1,3 @@
-import React from 'react';
 import { GENRANK, GenRankLink } from './Chrome.jsx';
 import { humanBytes, freshnessClass } from '../lib/swap.js';
 

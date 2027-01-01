@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from '../lib/router.jsx';
 import { fmtNum } from '../lib/format.js';
 import { WeekTag } from '../components/Chrome.jsx';

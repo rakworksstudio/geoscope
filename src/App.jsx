@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { parseRoute, routeKeyOf, usePathRoute } from './v16/lib/router.jsx';
 import {
   loadBrandPage,

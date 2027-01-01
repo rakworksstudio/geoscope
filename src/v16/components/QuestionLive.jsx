@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { SLOW_MS, SNAPSHOT_WEEK, fetchLiveQuestion, checkUrlLive, liveErrorText } from '../lib/live.js';
 import { fmtDateTime, freshnessLabel, statusLabel } from '../lib/format.js';
 import { GenRankLink, GENRANK, Skeleton, WeekTag } from './Chrome.jsx';

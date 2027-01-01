@@ -1,4 +1,3 @@
-import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { parseRoute } from './v16/lib/router.jsx';
 import HomePage from './v16/pages/HomePage.jsx';

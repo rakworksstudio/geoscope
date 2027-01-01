@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadQuestionPage, loadSearchIndex } from '../lib/api.js';
 import { SLOW_MS, SNAPSHOT_WEEK, fetchLiveQuestion, checkUrlLive, liveErrorText } from '../lib/live.js';
 import { buildPatchKit, brandFromUrl, normalizeMyUrl, humanBytes } from '../lib/swap.js';

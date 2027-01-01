@@ -51,3 +51,27 @@ export function expiryLine(engine, ageDays) {
 }
 
 export { AGE_KO };
+
+/**
+ * v20 compact result for the first-screen calculator (badge + one headline + one supporting line).
+ * `full` keeps the exact v19 sentence so the folded "계산 문장" details and the tests stay intact.
+ */
+export function expirySummary(engine, ageDays) {
+  const cls = ageClass(ageDays);
+  const avg = engine.avgAgeDays;
+  const diff = avg - ageDays;
+  const remain = CAUTION_MAX_DAYS - ageDays;
+  const label = cls === 'fresh' ? '최신' : cls === 'caution' ? '주의' : '오래됨';
+  const range = cls === 'fresh' ? '6개월 이내' : cls === 'caution' ? '6~18개월' : '18개월 초과';
+  const head = diff >= 0 ? `평균 ${fmt(avg)}일보다 ${fmt(diff)}일 젊음` : `평균 ${fmt(avg)}일보다 ${fmt(-diff)}일 늙음`;
+  const bound = remain > 0 ? `548일 문턱까지 ${fmt(remain)}일 남음` : remain === 0 ? '오늘 548일 문턱에 닿음' : `548일 문턱을 ${fmt(-remain)}일 넘김`;
+  return {
+    cls,
+    label,
+    range,
+    age: `내 글 ${fmt(ageDays)}일`,
+    head,
+    sub: `${bound} · 이 엔진 18개월+ 옛 글 ${engine.oldPct}%`,
+    full: expiryLine(engine, ageDays),
+  };
+}

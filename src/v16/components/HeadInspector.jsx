@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { buildHeadDiff, headRawDump, HEAD_DIFF_STATUS_KO, brandFromUrl } from '../lib/swap.js';
 import { CopyButton } from './Chrome.jsx';
 

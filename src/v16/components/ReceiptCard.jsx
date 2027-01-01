@@ -1,4 +1,3 @@
-import React from 'react';
 import { WINNER_KO } from '../lib/receipt.js';
 
 /** Sawtooth edge of a thermal receipt (inline SVG path — no CSS gradients). */

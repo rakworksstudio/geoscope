@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// GeoScope v19 — end-to-end QA for the v19 first screen (local dist or live URL).
-//   node scripts/e2e_v19.mjs                                        # local dist
-//   V19_URL=https://geoscope-21z.pages.dev node scripts/e2e_v19.mjs # live
+// GeoScope v20 — end-to-end QA for the v20 first screen (local dist or live URL).
+//   node scripts/e2e_v20.mjs                                        # local dist
+//   V20_URL=https://geoscope-21z.pages.dev node scripts/e2e_v20.mjs # live
 //
 // Covers:
 //   A) static HTML (no JS, no click): hero SVG engine citation-age gap (real 40.6% … 1.3%),
@@ -30,8 +30,8 @@ const { chromium } = require(process.env.PW_MODULE || '/workspace/.cache/tools/p
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
-const LIVE = (process.env.V19_URL || '').replace(/\/+$/, '');
-const REPORT = process.env.V19_REPORT || path.join(ROOT, LIVE ? 'raw/e2e-v19-live-report.json' : 'raw/e2e-v19-local-report.json');
+const LIVE = (process.env.V20_URL || '').replace(/\/+$/, '');
+const REPORT = process.env.V20_REPORT || path.join(ROOT, LIVE ? 'raw/e2e-v20-live-report.json' : 'raw/e2e-v20-local-report.json');
 const WORKER_ORIGIN = 'https://geoscope-genrank-proxy.henemi-remote.workers.dev';
 const disc = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/audit/discoveries.json'), 'utf8'));
 const weekly = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/audit/weekly-diff.json'), 'utf8'));
@@ -69,7 +69,7 @@ function startServer() {
 }
 const local = LIVE ? null : await startServer();
 const BASE = LIVE || local.base;
-console.log(`E2E v19 target: ${BASE}${LIVE ? ' (live)' : ' (local dist)'}`);
+console.log(`E2E v20 target: ${BASE}${LIVE ? ' (live)' : ' (local dist)'}`);
 
 function checkStub(url, comp) {
   let origin = url;
@@ -114,6 +114,144 @@ async function get(url) {
 const txt = async (page, sel) => (await page.locator(sel).first().textContent().catch(() => '')) || '';
 const attr = async (page, sel, name) => (await page.locator(sel).first().getAttribute(name).catch(() => null)) || '';
 
+// v20 — line measurement (per-char Range.getClientRects) for a single element
+const measureLines = (page, sel) =>
+  page.evaluate((s) => {
+    const el = document.querySelector(s);
+    if (!el) return null;
+    const LETTER = /[가-힣A-Za-z0-9]/g;
+    const recs = [];
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    let n;
+    while ((n = w.nextNode())) {
+      const t = n.nodeValue || '';
+      for (let i = 0; i < t.length; i += 1) {
+        const ch = t[i];
+        if (/\s/.test(ch)) { recs.push({ ch, sp: true }); continue; }
+        const rg = document.createRange();
+        rg.setStart(n, i);
+        rg.setEnd(n, i + 1);
+        const rs = [...rg.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+        if (!rs.length) { recs.push({ ch, sp: true, nid: 0 }); continue; }
+        recs.push({ ch, top: rs[0].top, bottom: rs[0].bottom, left: rs[0].left, right: rs[0].right });
+      }
+    }
+    const lines = [];
+    let cur = null;
+    for (const r of recs) {
+      if (r.sp) continue;
+      if (!cur) { cur = { top: r.top, bottom: r.bottom, chars: [] }; lines.push(cur); }
+      else {
+        const ov = Math.min(r.bottom, cur.bottom) - Math.max(r.top, cur.top);
+        const mh = Math.min(r.bottom - r.top, cur.bottom - cur.top);
+        if (ov > mh * 0.35) { cur.top = Math.min(cur.top, r.top); cur.bottom = Math.max(cur.bottom, r.bottom); }
+        else { cur = { top: r.top, bottom: r.bottom, chars: [] }; lines.push(cur); }
+      }
+      cur.chars.push(r);
+    }
+    const txt = (l) => l.chars.map((c) => c.ch).join('');
+    const widths = lines.map((l) => Math.round(Math.max(...l.chars.map((c) => c.right)) - Math.min(...l.chars.map((c) => c.left))));
+    const last = lines[lines.length - 1];
+    return {
+      lines: lines.length,
+      widths,
+      texts: lines.map(txt),
+      lastLetters: (txt(last).match(LETTER) || []).length,
+      ratio: widths.length ? Math.round((Math.max(...widths) / Math.max(1, Math.min(...widths))) * 100) / 100 : 1,
+    };
+  }, sel);
+
+// v20 — orphan / mid-word audit for every heading · button · paragraph inside one root
+const orphansIn = (page, rootSel) =>
+  page.evaluate((root) => {
+    const WORD = /[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9]/;
+    const LETTER = /[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9]/g;
+    const scope = document.querySelector(root);
+    if (!scope) return [{ tag: 'root', text: 'missing', issues: ['missing-root'] }];
+    const SKIP = 'svg, script, style, noscript, [aria-hidden="true"], [hidden], .sr-only, .skip, [data-orphan-skip]';
+    const SEL = 'h1,h2,h3,h4,h5,h6,p,button,figcaption,summary,label,li,th,td,a.weekly-q,a.btn,.gap-title,.gap-kind';
+    const out = [];
+    const seen = new Set();
+    for (const el of scope.querySelectorAll(SEL)) {
+      if (seen.has(el)) continue;
+      seen.add(el);
+      if (el.closest(SKIP)) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const box = el.getBoundingClientRect();
+      if (box.width <= 0 || box.height <= 0) continue;
+      if (cs.whiteSpace === 'nowrap' || cs.whiteSpace === 'pre') continue;
+      let hasBlock = false;
+      for (const ch of el.querySelectorAll('*')) {
+        if (ch.closest('svg')) continue;
+        const d = getComputedStyle(ch).display;
+        if (!/^(inline|contents|ruby|none)/.test(d) && ch.tagName !== 'BR') { hasBlock = true; break; }
+      }
+      if (hasBlock) continue;
+      const textNodes = [];
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+      let node;
+      let nid = 0;
+      while ((node = w.nextNode())) { textNodes.push({ node, nid, empty: !(node.nodeValue || '').trim() }); nid += 1; }
+      const raw = textNodes.map((t) => t.node.nodeValue || '').join('').replace(/\s+/g, ' ').trim();
+      if (raw.length < 2) continue;
+      const recs = [];
+      for (const { node: tn, nid: id } of textNodes) {
+        const t = tn.nodeValue || '';
+        for (let i = 0; i < t.length; i += 1) {
+          const ch = t[i];
+          if (/\s/.test(ch)) { recs.push({ ch, sp: true, nid: id }); continue; }
+          const rg = document.createRange();
+          rg.setStart(tn, i);
+          rg.setEnd(tn, i + 1);
+          const rs = [...rg.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+          if (!rs.length) { recs.push({ ch, sp: true, nid: id }); continue; }
+          recs.push({ ch, top: rs[0].top, bottom: rs[0].bottom, left: rs[0].left, right: rs[0].right, nid: id });
+        }
+      }
+      const lines = [];
+      let cur = null;
+      recs.forEach((r, ri) => {
+        if (r.sp) return;
+        if (!cur) { cur = { top: r.top, bottom: r.bottom, chars: [] }; lines.push(cur); }
+        else {
+          const ov = Math.min(r.bottom, cur.bottom) - Math.max(r.top, cur.top);
+          const mh = Math.min(r.bottom - r.top, cur.bottom - cur.top);
+          if (ov > mh * 0.35) { cur.top = Math.min(cur.top, r.top); cur.bottom = Math.max(cur.bottom, r.bottom); }
+          else { cur = { top: r.top, bottom: r.bottom, chars: [] }; lines.push(cur); }
+        }
+        cur.chars.push({ ...r, ri });
+      });
+      if (!lines.length) continue;
+      const lineText = (l) => { let s = ''; for (let k = l.chars[0].ri; k <= l.chars[l.chars.length - 1].ri; k += 1) s += recs[k].ch; return s; };
+      const splits = [];
+      for (let i = 0; i < lines.length - 1; i += 1) {
+        const a = lines[i].chars;
+        const b = lines[i + 1].chars;
+        const lastC = a[a.length - 1];
+        const firstC = b[0];
+        if (lastC.nid !== firstC.nid) continue;
+        let hasSpace = false;
+        for (let k = lastC.ri + 1; k < firstC.ri; k += 1) if (recs[k] && recs[k].sp) { hasSpace = true; break; }
+        if (!hasSpace && WORD.test(lastC.ch) && WORD.test(firstC.ch)) splits.push(`${lastC.ch}|${firstC.ch}`);
+      }
+      const lastLine = lines[lines.length - 1];
+      const lastTrim = lineText(lastLine).replace(/\s+/g, ' ').trim();
+      const letters = (lastTrim.match(LETTER) || []).length;
+      const lw = Math.max(...lastLine.chars.map((c) => c.right)) - Math.min(...lastLine.chars.map((c) => c.left));
+      const ww = Math.max(el.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0), 1);
+      const words = lastTrim.split(' ').filter((x) => WORD.test(x));
+      const issues = [];
+      if (lines.length >= 2) {
+        if (letters > 0 && letters <= 2) issues.push('orphan-short');
+        else if (words.length === 1 && letters <= 4 && lw / ww < 0.3) issues.push('orphan-word');
+      }
+      if (splits.length) issues.push('word-split');
+      if (issues.length) out.push({ tag: el.tagName.toLowerCase() + (el.className ? '.' + String(el.className).split(/\s+/).slice(0, 2).join('.') : ''), text: raw.slice(0, 80), issues, splits, lines: lines.map((l) => lineText(l).trim()).slice(0, 5) });
+    }
+    return out;
+  }, rootSel);
+
 // ───────────── A) static HTML (no JS, no click) ─────────────
 console.log('\n[A] static HTML (no JS, no click)');
 {
@@ -135,9 +273,12 @@ console.log('\n[A] static HTML (no JS, no click)');
     chart.every((c) => svgD.includes(`${c.oldPct}%`) && svgD.includes(`${c.old}/${c.dated}`) && svgD.includes(`평균 ${c.avgAgeDays}일`)),
     chart.map((c) => `${c.name} ${c.oldPct}%`).join(' / '),
   );
-  check('hero: default selected engine = Google AI Overviews (40.6% · 618건 중 251건 · 평균 739일)', hero.includes('data-selected-engine="Google AI Overviews"') && hero.includes('data-engine-oldpct="1">40.6%<') && hero.includes(`날짜 확인 ${most.dated}건 중 ${most.old}건`) && hero.includes(`평균 인용 나이 ${most.avgAgeDays}일`));
+  check('hero: default selected engine = Google AI Overviews (40.6% · 618건 중 251건 · 평균 739일)', hero.includes('data-selected-engine="Google AI Overviews"') && hero.includes('data-engine-oldpct="1">40.6%<') && hero.includes(`날짜 확인 ${most.dated}건 중 ${most.old}건`) && hero.includes(`평균 인용 나이 <b>${most.avgAgeDays}일</b>`));
   check('hero: 6 one-click engine buttons + 5 age presets + age input', (hero.match(/data-engine-btn="/g) || []).length === 6 && (hero.match(/data-age-preset="/g) || []).length === 5 && hero.includes('data-age-input="1"'));
   check('hero: citation-expiry calculator has a computed default (내 글 30일 · 최신 · fresh)', hero.includes('data-expiry-out="1"') && hero.includes('data-age-class="fresh"') && /내 글 30일 — 최신 \(6개월 이내\)/.test(hero));
+  check('hero v20: compact expiry result — 최신 badge · “평균 739일보다 709일 젊음” · “548일 문턱까지 518일 남음 · 이 엔진 18개월+ 옛 글 40.6%”', hero.includes('data-expiry-result="fresh"') && hero.includes('data-expiry-badge="1">최신<') && hero.includes('data-expiry-main="1">평균 739일보다 709일 젊음<') && hero.includes('data-expiry-sub="1">548일 문턱까지 518일 남음 · 이 엔진 18개월+ 옛 글 40.6%<'));
+  check('hero v20: full sentence folded in a closed <details> (계산 문장 · 엔진별 기대 나이)', /<details[^>]*data-expiry-more="1">/.test(hero) && !/<details[^>]*data-expiry-more="1"[^>]*\bopen\b/.test(hero) && hero.includes('<summary>계산 문장 · 엔진별 기대 나이</summary>') && hero.includes('내 글 30일 — 최신 (6개월 이내)') && hero.includes('날짜 미상 34.1% · 인용 고유 URL 1,019개'));
+  check('hero v20: weekly numbers are nowrap chunks (5 pieces × 3 rows) + 여성 전용 question row', (hero.match(/class="wk-count"/g) || []).length === 3 && (hero.match(/class="wk-add"/g) || []).length === 3 && (hero.match(/class="wk-gone"/g) || []).length === 3 && (hero.match(/class="wk-kept"/g) || []).length === 3 && (hero.match(/class="wk-pct"/g) || []).length === 3);
   check('hero: measurement week + “출처: GenRank.com” + GenRank.com question link next to the data', hero.includes('측정 주 2026-12-20') && hero.includes('출처: GenRank.com') && hero.includes('href="https://www.genrank.com/ko-kr/q/video-streaming-apps-ko"'));
   check('weekly diff strip: 3 questions · 2026-12-20 → 2026-12-27 · next week 2027-01-03', hero.includes('data-weekly-diff="1"') && (hero.match(/data-weekly-slug="/g) || []).length === 3 && hero.includes('지난주 스냅샷 2026-12-20 → 이번 주 2026-12-27') && hero.includes('2027-01-03'));
   const w0 = weekly.questions[0];
@@ -163,7 +304,8 @@ console.log('\n[B] JavaScript disabled browser');
   const svgText = (await page.locator('[data-gap-svg="desktop"]').textContent().catch(() => '')) || '';
   check('no-JS: headline + real engine numbers render as text', text.includes('AI 6곳은') && text.includes('31배') && text.includes('Google AI Overviews가 인용한 글은 40.6%') && text.includes('Naver AI Tab은 1.3%'));
   check('no-JS: SVG chart text carries all 6 engines with measured values', chart.every((c) => svgText.includes(c.name) && svgText.includes(`${c.oldPct}%`)) && svgText.includes('평균 739일'));
-  check('no-JS: simulator defaults visible (6 buttons · 40.6% panel · expiry sentence)', (await page.locator('[data-engine-btn]').count()) === 6 && text.includes('40.6%') && text.includes('18개월+ 옛 글 · 날짜 확인 618건 중 251건') && text.includes('내 글 30일 — 최신 (6개월 이내)'));
+  check('no-JS: simulator defaults visible (6 buttons · 40.6% panel · compact expiry result)', (await page.locator('[data-engine-btn]').count()) === 6 && text.includes('40.6%') && text.includes('18개월+ 옛 글') && text.includes('날짜 확인 618건 중 251건') && text.includes('평균 739일보다 709일 젊음') && text.includes('548일 문턱까지 518일 남음 · 이 엔진 18개월+ 옛 글 40.6%'));
+  check('no-JS: folded calculation sentence is in the DOM (closed details) + summary visible', ((await page.locator('[data-expiry-out]').textContent().catch(() => '')) || '').includes('내 글 30일 — 최신 (6개월 이내)') && text.includes('계산 문장 · 엔진별 기대 나이') && (await page.evaluate(() => document.querySelector('[data-expiry-more]')?.open)) === false);
   check('no-JS: weekly diff numbers visible (신규 +17 · 사라짐 −16 · 2027-01-03)', text.includes('신규 +17') && text.includes('사라짐 −16') && text.includes('신규 +12') && text.includes('2027-01-03'));
   check('no-JS: hero SVG is actually laid out (height > 100px)', (await page.locator('[data-gap-svg="desktop"]').boundingBox())?.height > 100);
   check('no-JS: GenRank.com links + 출처 visible', text.includes('출처: GenRank.com') && (await page.locator('a[href^="https://www.genrank.com/ko-kr/q/"]').count()) >= 4);
@@ -223,6 +365,15 @@ console.log('\n[C] desktop 1440×900 hydrated');
   check('desktop: static comparison follows right below the hero (no overlap)', m.proof && m.proof.top >= m.weekly.bottom - 2, JSON.stringify({ proof: m.proof, weekly: m.weekly }));
   check('desktop 1440×900 overflow 0px', m.overflow === 0, String(m.overflow));
 
+  const h1D = await measureLines(page, '#hero-title');
+  check('desktop v20: H1 balanced into 2 lines (last line >2 letters · widths within 2×)', h1D.lines === 2 && h1D.lastLetters > 2 && h1D.ratio <= 2, JSON.stringify(h1D));
+  const noteD = await measureLines(page, '.hero-cta-note');
+  check('desktop v20: CTA note wraps cleanly (≤2 lines · last line >2 letters · “브라우저에만” stays whole)', noteD.lines <= 2 && noteD.lastLetters > 2 && noteD.texts.join(' ').includes('브라우저에만'), JSON.stringify(noteD));
+  const personD = await measureLines(page, '.hero-v19-foot .persona');
+  check('desktop v20: persona line fits on ONE line (no orphan “드.”)', personD.lines === 1 && personD.lastLetters > 2, JSON.stringify(personD));
+  const heroOrphD = await orphansIn(page, '[data-hero-gap]');
+  check('desktop v20: hero first-screen orphan audit 0 (no mid-word split · no 1–2 char widow · no short-word widow)', heroOrphD.length === 0, JSON.stringify(heroOrphD.slice(0, 5)));
+
   // default state
   check('default: Google AI Overviews selected · 40.6% · GenRank.com question video-streaming-apps-ko', (await attr(page, '[data-gap-simulator]', 'data-selected-engine')) === 'Google AI Overviews' && (await txt(page, '[data-engine-oldpct]')) === '40.6%' && (await attr(page, '[data-hero-genrank]', 'href')) === 'https://www.genrank.com/ko-kr/q/video-streaming-apps-ko');
   check('default: desktop SVG row Google AI Overviews is highlighted (data-gap-on=1) and Naver AI Tab is not', (await attr(page, '[data-gap-svg="desktop"] [data-gap-row="Google AI Overviews"]', 'data-gap-on')) === '1' && (await attr(page, '[data-gap-svg="desktop"] [data-gap-row="Naver AI Tab"]', 'data-gap-on')) === '0');
@@ -237,6 +388,10 @@ console.log('\n[C] desktop 1440×900 hydrated');
     panel: document.querySelector('[data-engine-panel]')?.textContent || '',
     out: document.querySelector('[data-expiry-out]')?.textContent || '',
     outClass: document.querySelector('[data-expiry-out]')?.getAttribute('data-age-class'),
+    badge: document.querySelector('[data-expiry-badge]')?.textContent || '',
+    main: document.querySelector('[data-expiry-main]')?.textContent || '',
+    sub: document.querySelector('[data-expiry-sub]')?.textContent || '',
+    result: document.querySelector('[data-expiry-result]')?.getAttribute('data-expiry-result'),
     genrank: document.querySelector('[data-hero-genrank]')?.getAttribute('href'),
     onRow: document.querySelector('[data-gap-svg="desktop"] [data-gap-row="Naver AI Tab"]')?.getAttribute('data-gap-on'),
     offRow: document.querySelector('[data-gap-svg="desktop"] [data-gap-row="Google AI Overviews"]')?.getAttribute('data-gap-on'),
@@ -245,25 +400,48 @@ console.log('\n[C] desktop 1440×900 hydrated');
   check('engine swap moves the SVG highlight (Naver AI Tab on · Google AI Overviews off)', swapped.onRow === '1' && swapped.offRow === '0', JSON.stringify(swapped));
   check('engine swap moves the GenRank.com question link to that engine’s oldest citation (/q/tv-comedy-best-general)', swapped.genrank === 'https://www.genrank.com/ko-kr/q/tv-comedy-best-general', swapped.genrank);
   check('engine swap rewrites the expiry sentence with the selected engine’s average (73일)', swapped.out.includes('Naver AI Tab 인용 평균 73일보다') && swapped.outClass === 'fresh', swapped.out);
+  check('engine swap → compact result: 최신 badge · “평균 73일보다 43일 젊음” · “548일 문턱까지 518일 남음 · 이 엔진 18개월+ 옛 글 1.3%”', swapped.result === 'fresh' && swapped.badge === '최신' && swapped.main === '평균 73일보다 43일 젊음' && swapped.sub === '548일 문턱까지 518일 남음 · 이 엔진 18개월+ 옛 글 1.3%', JSON.stringify(swapped));
 
   // ONE CLICK: citation expiry presets + typed age
   await page.click('[data-age-preset="548"]');
   await page.waitForTimeout(80);
-  const c548 = await page.evaluate(() => ({ c: document.querySelector('[data-expiry-out]')?.getAttribute('data-age-class'), t: document.querySelector('[data-expiry-out]')?.textContent || '' }));
-  check('preset 18개월 (548일) → caution class + “주의 (6~18개월)” + “오늘 18개월+ 문턱(548일)에 닿음”', c548.c === 'caution' && c548.t.includes('주의 (6~18개월)') && c548.t.includes('오늘 18개월+ 문턱(548일)에 닿음'), JSON.stringify(c548));
+  const c548 = await page.evaluate(() => ({ c: document.querySelector('[data-expiry-out]')?.getAttribute('data-age-class'), t: document.querySelector('[data-expiry-out]')?.textContent || '', badge: document.querySelector('[data-expiry-badge]')?.textContent || '', main: document.querySelector('[data-expiry-main]')?.textContent || '', sub: document.querySelector('[data-expiry-sub]')?.textContent || '', result: document.querySelector('[data-expiry-result]')?.getAttribute('data-expiry-result') }));
+  check('preset 18개월 (548일) → 주의 badge · “평균 73일보다 475일 늙음” · “오늘 548일 문턱에 닿음 …” + full sentence “주의 (6~18개월)”', c548.c === 'caution' && c548.result === 'caution' && c548.badge === '주의' && c548.main === '평균 73일보다 475일 늙음' && c548.sub === '오늘 548일 문턱에 닿음 · 이 엔진 18개월+ 옛 글 1.3%' && c548.t.includes('주의 (6~18개월)') && c548.t.includes('오늘 18개월+ 문턱(548일)에 닿음'), JSON.stringify(c548));
   await page.click('[data-age-preset="730"]');
   await page.waitForTimeout(80);
-  const c730 = await page.evaluate(() => ({ c: document.querySelector('[data-expiry-out]')?.getAttribute('data-age-class'), t: document.querySelector('[data-expiry-out]')?.textContent || '' }));
-  check('preset 2년 (730일) → old class + “오래됨 (18개월 초과)” + this engine’s real old share (1.3% · 5/375)', c730.c === 'old' && c730.t.includes('오래됨 (18개월 초과)') && c730.t.includes('18개월+ 문턱(548일)을 182일 넘김') && c730.t.includes('1.3%(5/375)'), JSON.stringify(c730));
+  const c730 = await page.evaluate(() => ({ c: document.querySelector('[data-expiry-out]')?.getAttribute('data-age-class'), t: document.querySelector('[data-expiry-out]')?.textContent || '', badge: document.querySelector('[data-expiry-badge]')?.textContent || '', main: document.querySelector('[data-expiry-main]')?.textContent || '', sub: document.querySelector('[data-expiry-sub]')?.textContent || '', result: document.querySelector('[data-expiry-result]')?.getAttribute('data-expiry-result') }));
+  check('preset 2년 (730일) → 오래됨 badge · “평균 73일보다 657일 늙음” · “548일 문턱을 182일 넘김 · 이 엔진 18개월+ 옛 글 1.3%” + full sentence 1.3%(5/375)', c730.c === 'old' && c730.result === 'old' && c730.badge === '오래됨' && c730.main === '평균 73일보다 657일 늙음' && c730.sub === '548일 문턱을 182일 넘김 · 이 엔진 18개월+ 옛 글 1.3%' && c730.t.includes('오래됨 (18개월 초과)') && c730.t.includes('18개월+ 문턱(548일)을 182일 넘김') && c730.t.includes('1.3%(5/375)'), JSON.stringify(c730));
   await page.click('[data-engine-btn="Google AI Overviews"]');
   await page.fill('[data-age-input]', '100');
   await page.waitForTimeout(120);
-  const c100 = await page.evaluate(() => ({ c: document.querySelector('[data-expiry-out]')?.getAttribute('data-age-class'), t: document.querySelector('[data-expiry-out]')?.textContent || '', v: document.querySelector('[data-age-input]')?.value, sel: document.querySelector('[data-gap-simulator]')?.getAttribute('data-selected-engine') }));
-  check('back to Google AI Overviews + typed age 100 → fresh · 739일보다 639일 젊음 · 548일까지 448일 남음', c100.sel === 'Google AI Overviews' && c100.v === '100' && c100.c === 'fresh' && c100.t.includes('내 글 100일') && c100.t.includes('739일보다 639일 젊음') && c100.t.includes('448일 남음'), JSON.stringify(c100));
+  const c100 = await page.evaluate(() => ({ c: document.querySelector('[data-expiry-out]')?.getAttribute('data-age-class'), t: document.querySelector('[data-expiry-out]')?.textContent || '', v: document.querySelector('[data-age-input]')?.value, sel: document.querySelector('[data-gap-simulator]')?.getAttribute('data-selected-engine'), badge: document.querySelector('[data-expiry-badge]')?.textContent || '', main: document.querySelector('[data-expiry-main]')?.textContent || '', sub: document.querySelector('[data-expiry-sub]')?.textContent || '' }));
+  check('back to Google AI Overviews + typed age 100 → 최신 badge · “평균 739일보다 639일 젊음” · “548일 문턱까지 448일 남음 · 이 엔진 18개월+ 옛 글 40.6%”', c100.sel === 'Google AI Overviews' && c100.v === '100' && c100.c === 'fresh' && c100.badge === '최신' && c100.main === '평균 739일보다 639일 젊음' && c100.sub === '548일 문턱까지 448일 남음 · 이 엔진 18개월+ 옛 글 40.6%' && c100.t.includes('내 글 100일') && c100.t.includes('739일보다 639일 젊음') && c100.t.includes('448일 남음'), JSON.stringify(c100));
+
+  // v20: the full sentence starts folded; opening the details reveals it
+  const det0 = await page.evaluate(() => {
+    const el = document.querySelector('[data-expiry-out]');
+    return { open: document.querySelector('[data-expiry-more]')?.open, visibleText: (el?.innerText || '').trim().length > 0, compactVisible: (document.querySelector('[data-expiry-main]')?.innerText || '').includes('평균 739일보다 639일 젊음') };
+  });
+  check('v20: full calculation sentence starts folded (details closed · innerText empty) — the compact badge + number is the visible result', det0.open === false && det0.visibleText === false && det0.compactVisible === true, JSON.stringify(det0));
+  await page.click('[data-expiry-more] summary');
+  await page.waitForTimeout(120);
+  const det1 = await page.evaluate(() => ({ open: document.querySelector('[data-expiry-more]')?.open, text: document.querySelector('[data-expiry-out]')?.innerText || '' }));
+  check('v20: opening “계산 문장 · 엔진별 기대 나이” reveals the full sentence (내 글 100일 — 최신 (6개월 이내) …)', det1.open === true && det1.text.includes('내 글 100일 — 최신 (6개월 이내)') && det1.text.includes('739일보다 639일 젊음'), JSON.stringify(det1));
+  await page.click('[data-expiry-more] summary');
 
   // weekly diff strip links
   const wkLinks = await page.locator('[data-weekly-genrank]').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
   check('weekly diff: 3 GenRank.com question links (2026-12-27) + internal question pages', wkLinks.length === 3 && wkLinks.every((u, i) => u === `https://www.genrank.com/ko-kr/q/${weekly.questions[i].slug}`) && (await page.locator('[data-weekly-slug] a[href^="/q/"]').count()) === 3, JSON.stringify(wkLinks));
+  const wkD = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-weekly-slug]')].map((r) => ({
+      h: Math.round(r.getBoundingClientRect().height),
+      chunks: r.querySelectorAll('.weekly-nums > *').length,
+      nowrap: [...r.querySelectorAll('.weekly-nums > *')].every((el) => getComputedStyle(el).whiteSpace === 'nowrap'),
+      pct: r.querySelector('.wk-pct')?.textContent || '',
+      src: r.querySelector('.weekly-src')?.textContent || '',
+    })),
+  );
+  check('v20 weekly: 3 rows · 5 nowrap number chunks each (인용·신규·사라짐·유지·% 교체) · source line has 측정 주 + GenRank link · compact row height ≤ 32px', wkD.length === 3 && wkD.every((r) => r.chunks === 5 && r.nowrap && /% 교체$/.test(r.pct) && r.src.includes('측정 주 2026-12-27') && r.src.includes('GenRank.com 질문 원문') && r.h <= 32), JSON.stringify(wkD));
 
   // v18 static comparison + CTA regression
   check('v18 static comparison intact below the hero (5 signal rows · patch diff · tfoot source link)', (await page.locator('[data-demo-signal]').count()) === 5 && (await txt(page, '[data-demo-patch]')).includes('+ # seirock.com') && (await page.locator('[data-demo-tfoot-genrank]').count()) === 1);
@@ -309,12 +487,30 @@ console.log('\n[D] mobile 390×844 + 320×568');
   check('mobile SVG carries all 6 engines with measured numbers', chart.every((c) => svgMText.includes(c.name) && svgMText.includes(`${c.oldPct}%`)));
   check('mobile first viewport: engine chips reachable (first chip top ≤ 844) and ≥44px touch height', m.firstChipTop !== null && m.firstChipTop <= 844 && m.chipsMinH >= 44, JSON.stringify({ first: m.firstChipTop, h: m.chipsMinH }));
   check('mobile 390×844 overflow 0px', m.overflow === 0, String(m.overflow));
+  const h1M = await measureLines(page, '#hero-title');
+  check('mobile 390 v20: H1 balanced into 2 lines (last line >2 letters · widths within 2×)', h1M.lines === 2 && h1M.lastLetters > 2 && h1M.ratio <= 2, JSON.stringify(h1M));
+  const figM = await measureLines(page, '.gap-fig-k');
+  check('mobile 390 v20: chart caption wraps into 2 clean lines (no orphan “준”)', figM.lines === 2 && figM.lastLetters > 2 && figM.texts.join('').includes('정상인용기준') && figM.ratio <= 2, JSON.stringify(figM));
+  const noteM = await measureLines(page, '.hero-cta-note');
+  check('mobile 390 v20: CTA note wraps cleanly (≤2 lines · last line >2 letters)', noteM.lines <= 2 && noteM.lastLetters > 2, JSON.stringify(noteM));
+  const heroOrphM = await orphansIn(page, '[data-hero-gap]');
+  check('mobile 390 v20: hero first-screen orphan audit 0', heroOrphM.length === 0, JSON.stringify(heroOrphM.slice(0, 5)));
+  const wkM = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-weekly-slug]')].map((r) => ({
+      h: Math.round(r.getBoundingClientRect().height),
+      numsH: Math.round(r.querySelector('.weekly-nums').getBoundingClientRect().height),
+      srcH: Math.round(r.querySelector('.weekly-src').getBoundingClientRect().height),
+      nowrap: [...r.querySelectorAll('.weekly-nums > *')].every((el) => getComputedStyle(el).whiteSpace === 'nowrap'),
+    })),
+  );
+  check('mobile 390 v20: weekly rows scan in one pass (each ≤ 92px · numbers on ONE line · source line ONE line · nowrap chunks)', wkM.length === 3 && wkM.every((r) => r.h <= 92 && r.numsH <= 22 && r.srcH <= 22 && r.nowrap), JSON.stringify(wkM));
   await page.click('[data-engine-btn="Naver AI Tab"]');
   await page.waitForTimeout(150);
   check('mobile one-click engine swap works (Naver AI Tab → 1.3% · 평균 인용 나이 73일)', (await attr(page, '[data-gap-simulator]', 'data-selected-engine')) === 'Naver AI Tab' && (await txt(page, '[data-engine-oldpct]')) === '1.3%' && (await txt(page, '[data-engine-facts]')).includes('평균 인용 나이 73일'));
+  check('mobile engine swap → compact result: 최신 badge · “평균 73일보다 43일 젊음” · “… 이 엔진 18개월+ 옛 글 1.3%”', (await txt(page, '[data-expiry-badge]')) === '최신' && (await txt(page, '[data-expiry-main]')) === '평균 73일보다 43일 젊음' && (await txt(page, '[data-expiry-sub]')) === '548일 문턱까지 518일 남음 · 이 엔진 18개월+ 옛 글 1.3%');
   await page.click('[data-age-preset="730"]');
   await page.waitForTimeout(100);
-  check('mobile expiry preset works (2년 → 오래됨)', (await attr(page, '[data-expiry-out]', 'data-age-class')) === 'old' && (await txt(page, '[data-expiry-out]')).includes('오래됨 (18개월 초과)'));
+  check('mobile expiry preset works (2년 → 오래됨 badge · “평균 73일보다 657일 늙음” · “548일 문턱을 182일 넘김 …”)', (await attr(page, '[data-expiry-out]', 'data-age-class')) === 'old' && (await txt(page, '[data-expiry-badge]')) === '오래됨' && (await txt(page, '[data-expiry-main]')) === '평균 73일보다 657일 늙음' && (await txt(page, '[data-expiry-sub]')) === '548일 문턱을 182일 넘김 · 이 엔진 18개월+ 옛 글 1.3%' && (await txt(page, '[data-expiry-out]')).includes('오래됨 (18개월 초과)'));
   await ctx.close();
 
   tag = 'mobile320';
@@ -335,6 +531,18 @@ console.log('\n[D] mobile 390×844 + 320×568');
   );
   check('320×568 overflow 0px with the v19 first screen', ov <= 0, String(ov));
   check('320×568: every hero simulator button/input is ≥44px tall', small === 0, String(small));
+  const h1S = await measureLines(p2, '#hero-title');
+  const heroOrphS = await orphansIn(p2, '[data-hero-gap]');
+  check('320×568 v20: hero first-screen orphan audit 0 + H1 ≤3 balanced lines, last line >2 letters', heroOrphS.length === 0 && h1S.lines <= 3 && h1S.lastLetters > 2, JSON.stringify({ h1S, orph: heroOrphS.slice(0, 4) }));
+  const wkS = await p2.evaluate(() =>
+    [...document.querySelectorAll('[data-weekly-slug]')].map((r) => ({
+      h: Math.round(r.getBoundingClientRect().height),
+      numsH: Math.round(r.querySelector('.weekly-nums').getBoundingClientRect().height),
+      srcH: Math.round(r.querySelector('.weekly-src').getBoundingClientRect().height),
+      over: r.scrollWidth - r.clientWidth,
+    })),
+  );
+  check('320×568 v20: weekly rows ≤ 96px · numbers ≤2 lines · source ONE line · no horizontal overflow inside a row', wkS.length === 3 && wkS.every((r) => r.h <= 96 && r.numsH <= 40 && r.srcH <= 22 && r.over <= 1), JSON.stringify(wkS));
   await ctx2.close();
 }
 
@@ -420,6 +628,6 @@ check(`console / page errors 0 (${consoleErrors.length} found)`, consoleErrors.l
 
 const report = { base: BASE, live: !!LIVE, ranAt: new Date().toISOString(), total: checks.length, passed: checks.filter((c) => c.ok).length, failed: checks.filter((c) => !c.ok).length, checks };
 fs.writeFileSync(REPORT, JSON.stringify(report, null, 2) + '\n');
-console.log(`\nE2E v19: ${report.passed}/${report.total} passed, ${report.failed} failed → ${path.relative(ROOT, REPORT)}`);
+console.log(`\nE2E v20: ${report.passed}/${report.total} passed, ${report.failed} failed → ${path.relative(ROOT, REPORT)}`);
 if (local) local.srv.close();
 process.exitCode = report.failed ? 1 : 0;

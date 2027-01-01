@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 // GeoScope v16 router. Every route is also a real prerendered HTML file:
 //   /                      워룸 (홈)

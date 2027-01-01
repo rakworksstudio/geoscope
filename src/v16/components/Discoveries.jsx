@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from '../lib/router.jsx';
 import { GenRankLink, GENRANK } from './Chrome.jsx';
 
@@ -183,7 +182,7 @@ export default function Discoveries({ discoveries }) {
               <details className="disc-method">
                 <summary>모수 · 방법 · 재현</summary>
                 <p>{d.method}</p>
-                <p className="mono">
+                <p className="mono" data-orphan-skip="1">
                   표본: {JSON.stringify(d.sample)} · 재현 <code className="inline-code">{discoveries.command}</code> · 스크립트 <code className="inline-code">{discoveries.script}</code>
                 </p>
               </details>

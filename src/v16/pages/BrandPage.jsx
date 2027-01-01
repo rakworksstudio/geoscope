@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from '../lib/router.jsx';
 import { fmtNum, fmtDate, ageLong, statusLabel, freshnessLabel } from '../lib/format.js';
 import { GenRankLink, GENRANK, WeekTag, FreshBar } from '../components/Chrome.jsx';
