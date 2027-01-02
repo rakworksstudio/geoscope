@@ -34,7 +34,7 @@ function check(name, ok, detail = '') {
 {
   const md = read(path.join(ROOT, 'README.md'));
   const top = md.slice(0, 2000);
-  check('README: current version title (v19+)', /^# .*v(19|20)/.test(md), md.split('\n')[0]);
+  check('README: current version title (v19+)', /^# .*v(19|20|21)/.test(md), md.split('\n')[0]);
   for (const needle of ['npm install', 'npm run build', 'npm run preview', 'npm test']) {
     check(`README first 2,000 chars include \`${needle}\``, top.includes(needle));
   }
@@ -114,7 +114,7 @@ const beforeNoscript = noscriptAt > 0 ? html.slice(0, noscriptAt) : html;
 {
   check('first screen: single primary CTA “내 URL 비교하기” → #swap', beforeNoscript.includes('data-hero-cta="1"') && /<a[^>]+href="#swap"[^>]*data-hero-cta="1"[^>]*>[^<]*내 URL 비교하기/.test(beforeNoscript));
   check('first screen: hero text wall removed (no hero-points list)', !beforeNoscript.includes('hero-points'));
-  const hero = (beforeNoscript.match(/<section id="gap" class="hero hero-v19"[\s\S]*?<\/section>/) || [''])[0];
+  const hero = (beforeNoscript.match(/<section id="gap" class="hero hero-v19 hero-detail"[\s\S]*?<\/section>/) || [''])[0];
   check('first screen: hero keeps a one-line value prop + persona line + CTA', hero.includes('hero-line') && hero.includes('이 서비스를 여는 사람과 순간') && hero.includes('내 URL 비교하기'));
   // v20: the hero now also carries the folded calculation sentence (<details>, closed by default)
   // and nowrap chunk wrappers, so the HTML ceiling moved from 13,000 to 14,500 chars while the

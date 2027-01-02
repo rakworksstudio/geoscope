@@ -8,6 +8,8 @@ import Discoveries from '../components/Discoveries.jsx';
 import WatchPanel from '../components/WatchPanel.jsx';
 import StaticComparison from '../components/StaticComparison.jsx';
 import HeroGap from '../components/HeroGap.jsx';
+import ZombiePanel from '../components/ZombiePanel.jsx';
+import StampMachine from '../components/StampMachine.jsx';
 import { CopyButton, GenRankLink, GENRANK, Skeleton } from '../components/Chrome.jsx';
 
 function LiveOverview() {
@@ -97,7 +99,7 @@ function RadarTop({ radar }) {
       <div className="wrap">
         <div className="sec-head">
           <p className="sec-kicker mono">
-            <span className="sec-no">04</span> 빈자리 레이더 · DEAD CITATION RESCUE
+            <span className="sec-no">06</span> 빈자리 레이더 · DEAD CITATION RESCUE
           </p>
           <h2 id="radar-title" className="sec-title">
             AI가 아직 인용 중인 죽은 링크 {fmtNum(t.uniqueDead)} · 18개월+ 옛 글 {fmtNum(t.uniqueOld)} — 이번 주에 뺏을 수 있는 인용 자리
@@ -144,42 +146,82 @@ function RadarTop({ radar }) {
   );
 }
 
-export default function HomePage({ discoveries, radar, questions, preselectSlug, prefillUrl = '', demo = null, weekly = null }) {
+// v21 — first screen: ONE headline · ONE input · ONE freshness stamp + 3-step flow diagram.
+// Everything from v19/v20 (engine-age comparison chart, weekly swap, swap lab, discoveries,
+// watchlist, radar) stays, folded below inside 「상세 실측 보기」.
+export default function HomePage({ discoveries, radar, questions, preselectSlug, prefillUrl = '', demo = null, weekly = null, stamps = null }) {
   return (
     <main id="main">
-      <HeroGap discoveries={discoveries} weekly={weekly} />
-
-      <StaticComparison demo={demo} />
-
-      <section className="live-strip" data-live-strip="1" aria-label="GenRank.com API v2 실시간 상태와 실측 규모">
-        <div className="wrap live-strip-grid">
-          <LiveOverview />
-          <div className="hero-facts mono">
-            <span>
-              실측 URL <strong>4,428</strong>
-            </span>
-            <span>
-              날짜 확인 <strong>2,586</strong>
-            </span>
-            <span>
-              18개월+ 옛 글 <strong>414</strong> (16.0%)
-            </span>
-            <span>
-              죽은 링크 <strong>32</strong>
-            </span>
-          </div>
+      <section id="stamp" className="v21-hero" data-stamp-hero="1" data-hero-v21="1" aria-labelledby="hero-title">
+        <div className="wrap">
+          <p className="v21-kicker mono">
+            <span>AI 답변 유통기한 스티커</span>
+            <span className="v21-kicker-sep">/</span>
+            <span>GenRank.com API v2 실측</span>
+            <span className="v21-kicker-sep v21-kicker-extra">/</span>
+            <span className="v21-kicker-extra">AI 6곳 · 인용 URL 4,428개</span>
+            <span className="v21-kicker-sep">/</span>
+            <span>출처: GenRank.com</span>
+          </p>
+          <h1 id="hero-title" className="v21-title">
+            AI가 지금 당신에게 주는 답, <em>몇 년 전</em> 정보일까요?
+          </h1>
+          <p className="v21-sub">
+            주제나 URL을 넣으면 AI가 꺼내 온 인용의 나이를 재서 <b>유통기한 스티커</b>를 찍어 드립니다 — <span className="v21-sub-chip vsc-expired">상함 경보</span> ·{' '}
+            <span className="v21-sub-chip vsc-caution">주의</span> · <span className="v21-sub-chip vsc-fresh">신선</span>.
+          </p>
+          {stamps ? <StampMachine stamps={stamps} /> : null}
         </div>
       </section>
 
-      <div className="wrap">
-        <SwapLab questions={questions} defaultSlug={preselectSlug || 'ecommerce-best-general-2'} defaultMyUrl={prefillUrl} />
+      <div className="wrap v21-deep-wrap">
+        <details className="v21-deep" id="deep" data-deep-details="1">
+          <summary className="v21-deep-sum" data-deep-summary="1">
+            <span className="v21-deep-k mono">상세 실측 보기</span>
+            <span className="v21-deep-t">AI 6곳 인용 연식 비교 · 인용 반감기 · 주간 교체 · 교체 랩 · 데이터 발견 · 빈자리 레이더</span>
+            <span className="v21-deep-cue mono" aria-hidden="true">
+              펼치기 ↓
+            </span>
+          </summary>
+          <div className="v21-deep-body" data-deep-body="1">
+            <HeroGap discoveries={discoveries} weekly={weekly} />
+
+            {stamps ? <ZombiePanel stamps={stamps} /> : null}
+
+            <StaticComparison demo={demo} />
+
+            <section className="live-strip" data-live-strip="1" aria-label="GenRank.com API v2 실시간 상태와 실측 규모">
+              <div className="wrap live-strip-grid">
+                <LiveOverview />
+                <div className="hero-facts mono">
+                  <span>
+                    실측 URL <strong>4,428</strong>
+                  </span>
+                  <span>
+                    날짜 확인 <strong>2,586</strong>
+                  </span>
+                  <span>
+                    18개월+ 옛 글 <strong>414</strong> (16.0%)
+                  </span>
+                  <span>
+                    죽은 링크 <strong>32</strong>
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            <div className="wrap">
+              <SwapLab questions={questions} defaultSlug={preselectSlug || 'ecommerce-best-general-2'} defaultMyUrl={prefillUrl} />
+            </div>
+
+            <Discoveries discoveries={discoveries} />
+
+            <WatchPanel questions={questions} />
+
+            <RadarTop radar={radar} />
+          </div>
+        </details>
       </div>
-
-      <Discoveries discoveries={discoveries} />
-
-      <WatchPanel questions={questions} />
-
-      <RadarTop radar={radar} />
     </main>
   );
 }

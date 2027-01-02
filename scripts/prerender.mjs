@@ -18,7 +18,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build as viteBuild } from 'vite';
 import { slimRadar } from '../src/v16/lib/radar.js';
-import { homeQuestions, slimBrandList, slimCategories } from '../src/v16/lib/prepare.js';
+import { homeQuestions, slimBrandList, slimCategories, slimStamps } from '../src/v16/lib/prepare.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -128,6 +128,7 @@ async function main() {
   const discoveries = readJson(path.join(DATA, 'audit/discoveries.json'));
   const demoComparison = readJson(path.join(DATA, 'audit/demo-comparison.json'));
   const weeklyDiff = readJson(path.join(DATA, 'audit/weekly-diff.json'));
+  const stamps = readJson(path.join(DATA, 'audit/stamps.json'));
   const brandIndex = readJson(path.join(DATA, 'audit/brand-index.json'));
   const categories = categoriesIndex.categories || [];
   const primaryQuestionCategory = new Map((questionsIndex.questions || []).map((q) => [q.slug, q.categoryKey]));
@@ -163,9 +164,9 @@ async function main() {
   const down = st.blocked + st.challenge + st.timeout + st.error + st.invalid;
   const dated = fa.fresh + fa.caution + fa.old;
   const oldPct = dated > 0 ? ((fa.old / dated) * 100).toFixed(1) : '0.0';
-  const homeTitle = `AI 6곳은 같은 질문에 31배 다른 연식의 글을 인용한다 — 월요일 9시 인용 워룸 · 엔진별 인용 유통기한 | 인용 유통기한`;
-  const homeDesc = `같은 주간·같은 질문에서 AI 6곳이 인용한 글의 연식은 31배 갈립니다 — Google AI Overviews는 날짜 확인 인용 618건 중 251건(40.6%)이 18개월+ 옛 글, Naver AI Tab은 1.3%. 엔진을 고르면 내 글의 인용 유통기한을 계산하고, 경쟁사가 가져간 인용 1칸을 되찾을 llms.txt·JSON-LD·meta·리드 문단 패치 4종을 만듭니다. 이번 주 인용 교체(2026-12-20 → 2026-12-27) · GenRank.com API v2 주간 응답 × 실제 HTTP 4,428건 실측 · 정적 주소 285개.`;
-  const homeData = { discoveries, radar: slimRadar(opportunities, 6, 8), questions: homeQuestions(questionsIndex), demo: demoComparison, weekly: weeklyDiff };
+  const homeTitle = `AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요? — AI 답변 유통기한 스티커 | 인용 유통기한`;
+  const homeDesc = `AI가 지금 당신에게 주는 답이 몇 년 전 정보로 만들어졌는지 스티커 한 장으로 판정합니다. 주제나 URL을 넣으면 GenRank.com API v2 주간 응답과 실제 HTTP 검진 4,428건으로 인용 나이를 재서 상함 경보·주의·신선 스티커를 찍어 드립니다. 실측: AI 인용 2,586건 중 414건(16.0%)이 18개월+ 옛 글, Google AI Overviews는 40.6%·인용 반감기 D-302일, Naver AI Tab은 1.3%·D-15일. 가장 오래된 좀비 인용 7,175일 전 글이 아직 AI 답변 근거로 인용됩니다. 스티커 PNG·SVG 저장·공유, 질문 166개 유통기한 판정, 정적 주소 285개.`;
+  const homeData = { discoveries, radar: slimRadar(opportunities, 6, 8), questions: homeQuestions(questionsIndex), demo: demoComparison, weekly: weeklyDiff, stamps: slimStamps(stamps) };
   writeRoute(
     '/',
     assemble(

@@ -116,7 +116,7 @@ export default function HeroGap({ discoveries, weekly }) {
   const wq = weekly?.questions || [];
 
   return (
-    <section id="gap" className="hero hero-v19" data-hero-gap="1" data-hero-v20="1" aria-labelledby="hero-title">
+    <section id="gap" className="hero hero-v19 hero-detail" data-hero-gap="1" data-hero-v20="1" data-gap-section="1" aria-labelledby="detail-gap-title">
       <div className="wrap">
         <div className="hero-v19-top">
           <div className="hero-v19-copy hero-copy">
@@ -129,9 +129,9 @@ export default function HeroGap({ discoveries, weekly }) {
               </span>
               <span>발견 01</span>
             </p>
-            <h1 id="hero-title" className="hero-title">
+            <h2 id="detail-gap-title" className="hero-title">
               같은 질문, 같은 주간 — AI 6곳은 <em>{Math.round(most.oldPct / least.oldPct)}배</em> 다른 연식의 글을 인용한다
-            </h1>
+            </h2>
             <p className="hero-line">
               {most.name}가 인용한 글은 <b>{most.oldPct}%</b>가 18개월+ 옛 글, {least.name}은 <b>{least.oldPct}%</b>. 엔진별 인용 유통기한을 실측하고, 경쟁사가 가져간 인용 1칸을 되찾을 패치 4종을 만듭니다.
             </p>

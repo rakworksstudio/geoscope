@@ -39,21 +39,21 @@ function check(name, ok, detail = '') {
   }
 }
 
-// ─────────────── 1) README first 2,000 chars ───────────────
+// ─────────────── 1) README first 2,000 chars (v21) ───────────────
 {
   const md = read(path.join(ROOT, 'README.md'));
-  const top = md.slice(0, 2000);
-  check('README: v20 title', /^# .*v20/.test(md), md.split('\n')[0]);
-  for (const needle of ['npm install', 'npm run build', 'npm run preview', 'npm test']) check(`README first 2,000 chars include \`${needle}\``, top.includes(needle));
-  check('README: orphan audit command documented (whole README)', md.includes('npm run audit:orphans') && md.includes('scripts/audit_orphans.mjs'));
+  const top = md.slice(0, 3000);
+  const head2k = md.slice(0, 2000);
+  check('README: v21 title', /^# .*v21/.test(md), md.split('\n')[0]);
+  for (const needle of ['npm install', 'npm run build', 'npm run preview', 'npm test', 'npm run test:v21', 'npm run e2e:v21', 'npm run audit:orphans']) check(`README first 2,000 chars include \`${needle}\``, head2k.includes(needle));
   check('README first 2,000: GENRANK_API_KEY Worker secret + API v2 paths', top.includes('GENRANK_API_KEY') && top.includes('/api/genrank/overview') && top.includes('/api/genrank/question') && top.includes('/api/check-url'));
-  check('README first 2,000: v20 finding numbers (31배 · 40.6% · 1.3% · 739일 · 73일)', top.includes('31배') && top.includes('40.6%') && top.includes('1.3%') && top.includes('739일') && top.includes('73일'));
-  check('README first 2,000: desktop + mobile screenshot links right below Quick Start', top.includes('docs/screenshots/v20-desktop-home.png') && top.includes('docs/screenshots/v20-mobile-home.png'));
-  check('README first 2,000: responsive @media file:line refs (v15/v16 + v20)', top.includes('@media') && /src\/styles\.css:2258/.test(top) && top.includes(':4809') && top.includes(':4824'));
-  check('README first 2,000: search-exposure code file:lines (prerender.mjs headBlock · question · brand · category · OG)', ['scripts/prerender.mjs:77', ':331', ':231', ':304', 'scripts/make_og_v16.mjs:110'].every((s) => top.includes(s)));
+  check('README first 2,000: v21 real numbers (D-83 · D-302 · D-15 · 20.1배 · 7,175일 · 16.0% · 상함 33 · 주의 72 · 신선 61)', ['D-83', 'D-302', 'D-15', '20.1배', '7,175일', '16.0%', '상함 33', '주의 72', '신선 61'].every((x) => top.includes(x)));
+  check('README first 2,000: desktop + mobile screenshot links right below Quick Start', top.includes('docs/screenshots/v21-desktop-home.png') && top.includes('docs/screenshots/v21-desktop-result.png') && top.includes('docs/screenshots/v21-mobile-home.png'));
+  check('README first 2,000: responsive @media file:line refs (v15/v16 + v21)', top.includes('@media') && /src\/styles\.css:2258/.test(top) && top.includes(':5933') && top.includes(':6046'));
+  check('README first 2,000: search-exposure code file:lines (prerender headBlock · home title/desc · question · brand · category · OG)', ['scripts/prerender.mjs:77', ':167', ':168', ':332', ':231', ':305', 'scripts/make_og_v16.mjs:110'].every((x) => top.includes(x)));
   check('README first 2,000: 3+ representative unique URLs (/q/ · /b/ · /c/, full https://geoscope-21z.pages.dev links)', ['https://geoscope-21z.pages.dev/q/food-beer-best-wheat-beer/', 'https://geoscope-21z.pages.dev/b/blog.naver.com/', 'https://geoscope-21z.pages.dev/c/products-food-beer/'].every((u) => top.includes(u)));
-  check('README first 2,000: error/empty/slow state map with file:line refs', ['API 오류', '느린 응답', '빈 결과', 'HomePage.jsx:50', 'SwapLab.jsx:424', 'WatchPanel.jsx:303', 'OpportunitiesPage.jsx:87', 'ErrorBoundary.jsx:62', 'HomePage.jsx:47', 'SwapLab.jsx:420', 'watch.js:24', 'live.js:75'].every((s) => top.includes(s)));
-  check('README first 2,000: v20 first-screen file:lines (HeroGap · expirySummary · weekly · orphan audit)', ['src/v16/components/HeroGap.jsx:100', ':165', ':216', ':250', ':276', 'scripts/build_v19_weekly.mjs', 'weekly-diff.json', 'src/v16/lib/expiry.js:59', 'scripts/audit_orphans.mjs:93'].every((s) => top.includes(s)));
+  check('README top 3,000: v21 first-screen file:lines (HomePage · StampCard · StampFlow · StampMachine · stamp lib/svg/canvas · build · ZombiePanel)', ['src/v16/pages/HomePage.jsx:152', ':173', 'FreshnessStamp.jsx:40', ':287', 'StampMachine.jsx:20', ':235', 'src/v16/lib/stamp.js:60', ':104', 'stampSvg.js:83', 'stampCanvas.js:249', 'build_v21_stamp.mjs:55', ':125', 'ZombiePanel.jsx:74'].every((x) => top.includes(x)));
+  check('README top 3,000: error/empty/slow state map with file:line refs (EmptyState · SlowNotice · ErrorState · overview · swap · watch · opp · boundary · live · orphan audit)', ['빈 결과', '느린 응답', 'API 오류', 'States.jsx:8', 'States.jsx:22', 'States.jsx:43', 'StampMachine.jsx:235', 'HomePage.jsx:49', ':52', 'SwapLab.jsx:420', ':424', 'WatchPanel.jsx:303', 'OpportunitiesPage.jsx:87', 'watch.js:24', 'ErrorBoundary.jsx:62', 'live.js:75', 'scripts/audit_orphans.mjs:93'].every((x) => top.includes(x)));
   check('README: Quick Start sits above the first screenshot link', md.indexOf('## 빠른 시작') > 0 && md.indexOf('## 빠른 시작') < md.indexOf('docs/screenshots/'));
 
   // verify every file:line the README top cites really holds the claimed code
@@ -63,35 +63,42 @@ function check(name, ok, detail = '') {
     check(`README cites ${rel}:${line} → “${needle}”`, txt.includes(needle), txt.slice(0, 140));
   };
   cite('scripts/prerender.mjs', 77, 'function headBlock');
-  cite('scripts/prerender.mjs', 231, 'b.domain');
-  cite('scripts/prerender.mjs', 304, 'c.name_ko');
-  cite('scripts/prerender.mjs', 331, 'qTitle');
-  cite('src/v16/pages/HomePage.jsx', 50, 'data-live-overview-error');
-  cite('src/v16/pages/HomePage.jsx', 47, '평소보다 느립니다');
-  cite('src/v16/components/SwapLab.jsx', 424, 'data-swap-error');
+  cite('scripts/prerender.mjs', 167, 'homeTitle');
+  cite('scripts/prerender.mjs', 168, 'homeDesc');
+  cite('scripts/prerender.mjs', 231, 'brandIndex.brands');
+  cite('scripts/prerender.mjs', 305, 'c.name_ko');
+  cite('scripts/prerender.mjs', 332, 'qTitle');
+  cite('scripts/make_og_v16.mjs', 110, 'c-${c.key}.png');
+  cite('src/v16/pages/HomePage.jsx', 152, 'export default function HomePage');
+  cite('src/v16/pages/HomePage.jsx', 173, '<StampMachine');
+  cite('src/v16/pages/HomePage.jsx', 49, '평소보다 느립니다');
+  cite('src/v16/pages/HomePage.jsx', 52, 'data-live-overview-error');
+  cite('src/v16/components/FreshnessStamp.jsx', 40, 'export function StampCard');
+  cite('src/v16/components/FreshnessStamp.jsx', 287, 'export function StampFlow');
+  cite('src/v16/components/StampMachine.jsx', 20, 'SLOW_MS = 4000');
+  cite('src/v16/components/StampMachine.jsx', 235, '<SlowNotice');
+  cite('src/v16/lib/stamp.js', 60, 'export function searchStamps');
+  cite('src/v16/lib/stamp.js', 104, 'export function urlStampFromCheck');
+  cite('src/v16/lib/stampSvg.js', 83, 'export function stampSvg');
+  cite('src/v16/lib/stampCanvas.js', 249, 'downloadStampPng');
+  cite('scripts/build_v21_stamp.mjs', 55, 'export function computeStamps');
+  cite('scripts/build_v21_stamp.mjs', 125, 'const zombies');
+  cite('src/v16/components/ZombiePanel.jsx', 74, 'export default function ZombiePanel');
+  cite('src/v16/components/States.jsx', 8, 'export function EmptyState');
+  cite('src/v16/components/States.jsx', 22, 'export function SlowNotice');
+  cite('src/v16/components/States.jsx', 43, 'export function ErrorState');
   cite('src/v16/components/SwapLab.jsx', 420, '평소보다 느립니다');
+  cite('src/v16/components/SwapLab.jsx', 424, 'data-swap-error');
   cite('src/v16/components/WatchPanel.jsx', 303, 'data-watch-empty');
   cite('src/v16/pages/OpportunitiesPage.jsx', 87, 'data-opp-empty');
   cite('src/v16/lib/watch.js', 24, 'sanitizeWatchState');
   cite('src/v16/components/ErrorBoundary.jsx', 62, 'data-error-boundary');
   cite('src/v16/lib/live.js', 75, 'liveErrorText');
-  cite('src/styles.css', 2258, '@media (max-width: 1120px)');
-  cite('src/styles.css', 2293, '@media (max-width: 960px)');
-  cite('src/styles.css', 2331, '@media (max-width: 760px)');
-  cite('src/styles.css', 2531, '@media (max-width: 420px)');
-  cite('src/styles.css', 4329, '@media (max-width: 960px)');
-  cite('src/styles.css', 4361, '@media (max-width: 760px)');
-  cite('src/styles.css', 4809, '@media (max-width: 960px)');
-  cite('src/styles.css', 4824, '@media (max-width: 760px)');
-  cite('src/v16/components/HeroGap.jsx', 100, 'export default function HeroGap');
-  cite('src/v16/components/HeroGap.jsx', 165, 'data-gap-simulator');
-  cite('src/v16/components/HeroGap.jsx', 216, 'data-expiry-calc');
-  cite('src/v16/components/HeroGap.jsx', 250, 'data-expiry-result');
-  cite('src/v16/components/HeroGap.jsx', 276, 'data-weekly-diff');
-  cite('src/v16/lib/expiry.js', 59, 'export function expirySummary');
   cite('scripts/audit_orphans.mjs', 93, 'function inPageAudit');
-  cite('scripts/make_og_v16.mjs', 110, 'c-${c.key}.png');
-  check('README: v20 hero + weekly + audit files are referenced', md.includes('src/v16/components/HeroGap.jsx') && md.includes('scripts/build_v19_weekly.mjs') && md.includes('public/data/audit/weekly-diff.json') && md.includes('scripts/audit_orphans.mjs') && md.includes('docs/screenshots/v20-orphans.json'));
+  for (const [n, tag] of [[2258, '@media (max-width: 1120px)'], [2331, '@media (max-width: 760px)'], [2531, '@media (max-width: 420px)'], [5933, '@media (max-width: 760px)'], [6046, '@media (max-width: 420px)']]) {
+    check(`styles.css:${n} is ${tag}`, (linesOf('src/styles.css')[n - 1] || '').trim() === `${tag} {`, linesOf('src/styles.css')[n - 1]);
+  }
+  check('README: v21 files are referenced', md.includes('src/v16/components/FreshnessStamp.jsx') && md.includes('src/v16/components/StampMachine.jsx') && md.includes('src/v16/components/States.jsx') && md.includes('scripts/build_v21_stamp.mjs') && md.includes('public/data/audit/stamps.json') && md.includes('docs/screenshots/v21-orphans.json'));
 }
 
 // ─────────────── 2) weekly-diff.json integrity ───────────────
@@ -102,7 +109,7 @@ const weekly = readJson(path.join(DATA, 'audit/weekly-diff.json'));
   // snapshot URL sets must equal the audit files on disk (not hand-written)
   const auditBySlug = new Map();
   for (const f of fs.readdirSync(path.join(DATA, 'audit')).filter((x) => x.endsWith('.json'))) {
-    if (['brand-index.json', 'brands-list.json', 'categories-index.json', 'discoveries.json', 'opportunities.json', 'questions-index.json', 'radar-domains.json', 'search-index.json', 'summary.json', 'distribution.json', 'demo-comparison.json', 'weekly-diff.json'].includes(f)) continue;
+    if (['brand-index.json', 'brands-list.json', 'categories-index.json', 'discoveries.json', 'opportunities.json', 'questions-index.json', 'radar-domains.json', 'search-index.json', 'summary.json', 'distribution.json', 'demo-comparison.json', 'weekly-diff.json', 'stamps.json'].includes(f)) continue;
     const detail = readJson(path.join(DATA, 'audit', f));
     for (const q of detail.questions || []) auditBySlug.set(q.slug, q.urls || []);
   }
@@ -163,7 +170,7 @@ const d1 = disc.discoveries.find((d) => d.id === 'model-age-gap');
   const proofStart = head.indexOf('data-static-comparison="1"');
   const hero = heroStart >= 0 && proofStart > heroStart ? head.slice(heroStart, proofStart) : '';
   check('static home: v20 hero section present before the v18 comparison and the live strip', hero.length > 0 && hero.includes('data-hero-v20="1"') && proofStart > heroStart && head.indexOf('data-live-strip') > proofStart);
-  check('static home: H1 carries the 31배 finding + one-line service description', /<h1[^>]*>[\s\S]*AI 6곳은[\s\S]*31배[\s\S]*다른 연식의 글을 인용한다/.test(hero) && hero.includes('엔진별 인용 유통기한을 실측하고') && hero.includes('패치 4종'));
+  check('static home: v21 single H1 (new message) + folded detail h2 carries the 31배 finding + one-line service description', /<h1[^>]*id="hero-title"[\s\S]*?몇 년 전[\s\S]*?정보일까요\?[\s\S]*?<\/h1>/.test(head) && /<h2[^>]*id="detail-gap-title"[^>]*>[\s\S]*AI 6곳은[\s\S]*31배[\s\S]*다른 연식의 글을 인용한다[\s\S]*?<\/h2>/.test(hero) && hero.includes('엔진별 인용 유통기한을 실측하고') && hero.includes('패치 4종'));
   check('static home: hero chart is own inline SVG (no <img>, no external chart lib) with desktop + mobile variants', hero.includes('<svg') && !hero.includes('<img') && hero.includes('data-gap-svg="desktop"') && hero.includes('data-gap-svg="mobile"'));
   const svgD = (hero.match(/<svg[^>]*data-gap-svg="desktop"[\s\S]*?<\/svg>/) || [''])[0];
   const svgM = (hero.match(/<svg[^>]*data-gap-svg="mobile"[\s\S]*?<\/svg>/) || [''])[0];

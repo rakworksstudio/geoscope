@@ -1,21 +1,63 @@
-# 인용 유통기한 · GeoScope (v20)
+# 인용 유통기한 · GeoScope (v21)
 
-> 같은 질문, 같은 주간 — AI 6곳은 **31배 다른 연식**의 글을 인용한다. Google AI Overviews는 인용 글 **40.6%**가 18개월+ 옛 글(평균 739일), Naver AI Tab은 **1.3%**(평균 73일) (응답 1,008건 × HTTP 4,428건 실측). 엔진을 골라 내 글의 유통기한을 계산하고, 뺏긴 인용 1칸을 되찾을 패치 4종을 만듭니다. https://geoscope-21z.pages.dev/ · 출처: GenRank.com
+> **AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?** — 주제나 URL을 넣으면 AI가 꺼내 온 인용의 나이를 재서 **유통기한 스티커**(상함 경보 · 주의 · 신선)를 찍어 드립니다. 실측: AI 인용 2,586건 중 414건(16.0%)이 18개월+ 옛 글, 전체 **인용 반감기 D-83일**, Google AI Overviews D-302일 ↔ Naver AI Tab D-15일(20.1배), 가장 오래된 **좀비 인용 7,175일 전**(2007-05-01) 글이 아직 Gemini 3.5 Flash-Lite 답변에 인용됩니다. 질문 166개를 상함 33 · 주의 72 · 신선 61로 판정합니다. https://geoscope-21z.pages.dev/ · 출처: GenRank.com
 
 ## 빠른 시작 — 실행 방법
 
 ```bash
 npm install && npm run build && npm run preview   # Node 20+ · http://localhost:4173
-npm test                                          # v20·v18·v17·v16·live·url·validate
+npm test                                          # v21·v20·v18·v17·v16·live·url·validate
 npx wrangler secret put GENRANK_API_KEY -c worker/wrangler.toml
 ```
 
 - **환경 변수**: `GENRANK_API_KEY`는 Worker 시크릿에만(브라우저·저장소 0건), `CLOUDFLARE_API_TOKEN`은 배포 전용.
 - **GenRank.com API v2**: `GET /api/genrank/overview`→`/runs?language=ko&weeks=2`(1h) · `GET /api/genrank/question?slug=`→`/questions/{slug}/results?language=ko`(6h) · `GET /api/check-url?url=&llms=1`(24h·IP당 20회/60초→429)
-- **화면 증거(실제 라이브)**: [데스크톱](docs/screenshots/v20-desktop-home.png) · [모바일 390×844](docs/screenshots/v20-mobile-home.png) · 반응형 `@media` `src/styles.css:2258`·`:2331`·`:2531`·v20 `:4809`·`:4824`
-- **검색 노출 — 정적 HTML 285개, 페이지마다 고유 title·description·og:image**: `scripts/prerender.mjs:77` `headBlock()` · 질문 `:331` `/q/<slug>/` · 브랜드 `:231` `/b/<domain>/` · 카테고리 `:304` `/c/<key>/` · OG 285장 `scripts/make_og_v16.mjs:110` · 대표 https://geoscope-21z.pages.dev/q/food-beer-best-wheat-beer/ · https://geoscope-21z.pages.dev/b/blog.naver.com/ · https://geoscope-21z.pages.dev/c/products-food-beer/
-- **오류·빈 결과·느린 응답(파일:줄)**: API 오류+재시도 `HomePage.jsx:50`·`SwapLab.jsx:424`(`live.js:75`) · 느린 응답 2초+ 스켈레톤 `HomePage.jsx:47`·`SwapLab.jsx:420` · 빈 결과 `WatchPanel.jsx:303`·`OpportunitiesPage.jsx:87` · 손상 localStorage·렌더 오류 `watch.js:24`·`ErrorBoundary.jsx:62`
-- **첫 화면 v20**: 히어로 SVG `src/v16/components/HeroGap.jsx:100`·엔진 교체 `:165`·유통기한 계산 `:216`·결과 배지 `:250`·주간 교체 `:276`(`scripts/build_v19_weekly.mjs`→`weekly-diff.json`, 2026-12-20→2026-12-27 신규 +17·사라짐 −16) · 계산 문장 `src/v16/lib/expiry.js:59` · 줄바꿈 감사 `scripts/audit_orphans.mjs:93`
+- **화면 증거(실제 라이브)**: [데스크톱 첫 화면](docs/screenshots/v21-desktop-home.png) · [판정 결과](docs/screenshots/v21-desktop-result.png) · [모바일 390×844](docs/screenshots/v21-mobile-home.png) · `npm run test:v21` · `npm run e2e:v21` · `npm run audit:orphans` · 반응형 `@media` `src/styles.css:2258`·`:2331`·`:2531`·v21 `:5933`·`:6046`
+- **오류·빈 결과·느린 응답(파일:줄)**: 빈 결과 `EmptyState` `States.jsx:8`(EMPTY_QUERY · NO_MATCH) · 4초 지연 `SlowNotice` `States.jsx:22` + 요청 취소·다시 시도 `StampMachine.jsx:235` · API 오류 코드·재시도 `ErrorState` `States.jsx:43` · overview 오류·지연 `HomePage.jsx:49` `:52` · 교체 랩 `SwapLab.jsx:420` `:424` · 빈 워치리스트 `WatchPanel.jsx:303` · 빈자리 0건 `OpportunitiesPage.jsx:87` · `live.js:75` 오류 문구 · 손상 localStorage·렌더 오류 `watch.js:24`·`ErrorBoundary.jsx:62` · 줄바꿈 감사 `scripts/audit_orphans.mjs:93`
+- **검색 노출 — 정적 HTML 285개, 페이지마다 고유 title·description·og:image**: `scripts/prerender.mjs:77` `headBlock()` · 홈 제목·설명 `:167` `:168` · 질문 `:332` `/q/<slug>/` · 브랜드 `:231` `/b/<domain>/` · 카테고리 `:305` `/c/<key>/` · OG 285장 `scripts/make_og_v16.mjs:110` · 대표 https://geoscope-21z.pages.dev/q/food-beer-best-wheat-beer/ · https://geoscope-21z.pages.dev/b/blog.naver.com/ · https://geoscope-21z.pages.dev/c/products-food-beer/
+- **첫 화면 v21 (파일:줄)**: 한 줄 메시지·입력 1개·스티커·3단계 구조도 `src/v16/pages/HomePage.jsx:152` `:173` · 스티커 카드 `src/v16/components/FreshnessStamp.jsx:40` · 3단계 구조도 SVG `:287` · 스탬프 엔진·4초 지연·취소·재시도 `src/v16/components/StampMachine.jsx:20` `:235` · 주제 검색 `src/v16/lib/stamp.js:60` · URL 판정 `:104` · 스티커 SVG `src/v16/lib/stampSvg.js:83` · PNG `src/v16/lib/stampCanvas.js:249` · 데이터 재계산 `scripts/build_v21_stamp.mjs:55` `:125` · 반감기·좀비 패널 `src/v16/components/ZombiePanel.jsx:74`
+
+## v21 화면 (실제 라이브에서 촬영 · 2027-01-03)
+
+**데스크톱 1440×900** — `scripts/v21_shots.mjs`가 `https://geoscope-21z.pages.dev`에서 촬영 (`docs/screenshots/v21-shots.json`)
+
+| 첫 화면 — 한 줄 메시지 + 입력 1개 + 유통기한 스티커 + 3단계 구조도 | 판정 결과 — 주식 초보 증권사 (주의 · 제조 D-197) | URL 실시간 검진 (Worker /api/check-url) |
+|---|---|---|
+| ![v21 desktop home](docs/screenshots/v21-desktop-home.png) | ![v21 desktop result](docs/screenshots/v21-desktop-result.png) | ![v21 desktop url](docs/screenshots/v21-desktop-url-live.png) |
+
+| 빈 결과 상태 화면 (EMPTY · 빈 결과) | 「상세 실측 보기」 펼침 — 인용 반감기 · 좀비 인용 TOP 5 |
+|---|---|
+| ![v21 desktop empty](docs/screenshots/v21-desktop-empty.png) | ![v21 desktop halflife](docs/screenshots/v21-desktop-halflife.png) |
+
+**모바일 390×844** (DPR 2)
+
+| 첫 화면 — 한 줄 메시지 + 입력 + 상함 경보 스티커 | 결과 — AI 이미지 도구 (신선 · 제조 D-35) |
+|---|---|
+| ![v21 mobile home](docs/screenshots/v21-mobile-home.png) | ![v21 mobile result](docs/screenshots/v21-mobile-result.png) |
+
+**소형 모바일 320×568** — ![v21 mobile320 home](docs/screenshots/v21-mobile320-home.png)
+
+## v21 변경 — 첫 화면을 「AI 답변 유통기한 스티커」로 재설계 (2027-01-03)
+
+v20은 **58.1/80**(트랙 평균 58.4)으로 독창성 1.1 · 사용자와 문제 7.5 · 안정성 8.0 · 데이터의 새 쓰임 6.0에 머물렀습니다. 심사평은 "핵심 화면이 AI별 인용 연식과 비율을 견주는 비교 도구", "첫 화면에 실측 설명·비교 카드·주간 교체가 몰려 있어 바로 쓰는 구조가 아니다", "오류·지연·빈 결과를 알리는 화면 코드가 확인되지 않는다"였습니다. v21은 **첫 화면에서 도구 설명과 비교 차트를 모두 걷어내고, 음식 유통기한 라벨처럼 판정 스티커 한 장을 찍어 주는 서비스**로 바꿨습니다. 기존 비교·주간 교체·교체 랩·발견·레이더는 「상세 실측 보기」 접힘 섹션에 그대로 남겼습니다.
+
+| v20에서 놓친 조건 (+13.4) | v21에서 바꾼 것 | 증거 |
+|---|---|---|
+| **+4.2 독창성** — "이런 것도 되는구나 하고 남에게 알리고 싶을 만큼 새롭다" · "엔진별 인용 연식 비교는 익숙한 분석 도구" | 「**유통기한 스티커**」 판정 자체가 결과물입니다 — 질문마다 `상함 경보 · 제조 D-723`처럼 음식 라벨 스티커로 찍고, **스티커 PNG · SVG 저장 · 공유** 버튼으로 그 자리에서 이미지·공유 문구를 찍어 냅니다(인용 원문 날짜·경과일·출처 포함). | `src/v16/components/FreshnessStamp.jsx:40` `:181` `:184` `:187` · `src/v16/lib/stampSvg.js:83` · `src/v16/lib/stampCanvas.js:249` · `docs/screenshots/v21-desktop-result.png` · `docs/screenshots/v21-desktop-url-live.png` |
+| **+3.0 독창성** — "이미 많이 나온 형식이 아닌 것" · "AI별 인용 연식과 비율을 견주는 비교 도구" | 첫 화면은 비교 도구가 아니라 **스탬프 기계**입니다: 한 줄 메시지("AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?") · 입력 1개 · `유통기한 찍어보기` 버튼 · 예시 칩 3개(중고거래 앱 / 주식 초보 증권사 / AI 이미지 도구) · 대표 스티커 1장 · 3단계 구조도 SVG(`내 질문 → AI가 꺼내 온 옛 글 → 답변 신선도 판정`). v19/v20 비교 차트·시뮬레이터·주간 교체·정적 비교 카드는 `<details>` 「상세 실측 보기」(기본 접힘)로 내렸습니다. | `src/v16/pages/HomePage.jsx:152` `:178` · `src/v16/components/FreshnessStamp.jsx:287` · `src/styles.css:5003` · `docs/screenshots/v21-desktop-home.png` |
+| **+2.5 사용자와 문제** — "설명을 읽지 않고도 첫 화면에서 바로 쓰고, 다시 찾아올 이유" | 첫 화면에서 바로 입력(주제 또는 URL) → 스티커가 즉시 찍힙니다. 질문 스탬프는 166개 실측 질문에서 주제로 찾고, URL은 Worker `/api/check-url`로 실제 HTTP 날짜를 읽어 판정합니다. `/ ?q=<slug>` 딥링크와 공유 주소로 다시 찾아옵니다. 1440×900에서 제목·입력·스티커·구조도가 모두 900px 안(overflow 0px), 390×844에서 제목·입력·버튼·상함 경보 봉인이 첫 뷰포트에 들어옵니다. | `src/v16/components/StampMachine.jsx:20` `:85` · `src/v16/lib/stamp.js:60` `:104` · `docs/screenshots/v21-shots.json` · `scripts/e2e_v21.mjs` `[C]` `[D]` |
+| **+2.0 안정성** — "빈 결과, 느린 응답, API 오류를 화면에서 알려 준다" | 화면 상태를 이름 있는 컴포넌트로 분리했습니다: **빈 결과** `EmptyState`(빈 입력 `EMPTY_QUERY` · 검색 0건 `NO_MATCH` + 예시 칩 복구) · **느린 응답** `SlowNotice`(URL 검진 4초 경과 시 `SLOW · 4초 이상 지연` + `요청 취소` · `다시 시도`) · **API 오류** `ErrorState`(오류 코드·HTTP 상태 예: `API 오류 · GENRANK_UPSTREAM · HTTP 500` + `다시 시도`). E2E에서 500·5.2초 지연·네트워크 실패를 강제로 주입해 복구까지 검증합니다. | `src/v16/components/States.jsx:8` `:22` `:43` · `src/v16/components/StampMachine.jsx:235` `:243` `:260` · `scripts/e2e_v21.mjs` `[E]` |
+| **+1.7 데이터의 새 쓰임** — "이 서비스가 아니면 알 수 없던 사실을 데이터에서 찾아 근거와 함께" | 18개월 비율 비교를 넘어 **인용 반감기**(AI가 지금 인용 중인 글 나이의 중앙값: 전체 D-83일, Google AI Overviews D-302일 ↔ Naver AI Tab D-15일 = 20.1배)와 **좀비 인용 TOP 5**(가장 오래된 7,175일 전 2007-05-01 글이 아직 Gemini 3.5 Flash-Lite 답변에 인용, 원문 URL·질문 링크 포함)를 실제 HTTP 검진에서 새로 계산했습니다. 스티커 카드에도 전체 반감기·최고령 좀비를 함께 인쇄합니다. | `scripts/build_v21_stamp.mjs:39` `:55` `:125` · `src/v16/components/ZombiePanel.jsx:74` · `public/data/audit/stamps.json` · `docs/screenshots/v21-desktop-halflife.png` |
+
+**예선 조건 유지** — 배포 주소 열림 · GitHub 공개 커밋 · 시연 영상 `https://www.youtube.com/watch?v=kWQcytvVJFw` 유지 · GenRank.com API v2 실호출(overview 실시간 스트립·question 교체 랩·check-url URL 스탬프) · 화면 `출처: GenRank.com` · 285개 정적 HTML 고유 title·description·og:image · 외톨이 줄바꿈 0건(`docs/screenshots/v21-orphans.json`, 7쪽 × 3뷰포트) · 콘솔 오류 0.
+
+### v21 검증 결과 (2027-01-03)
+
+- `npm run test:v21` **63/63** · `test:v20` **143/143** · `test:v18` 43/43 · `test:v17` 90/90 · `test:v16` 68/68 · `test:live` 31/31 · `test:url` 111/111 · `validate_site` 11묶음 0문제.
+- `e2e_v21` 로컬 **53/53** · 라이브 **53/53** — 정적 HTML·JS OFF·데스크톱 1440×900·모바일 390×844·320×568·빈 결과/4초 지연 취소·재시도/API 500·네트워크 오류 강제 주입·PNG·SVG 다운로드 이벤트·공유 문구·접힘 상세 펼침·콘솔 오류 0.
+- 외톨이 줄바꿈 감사 **0건** (`docs/screenshots/v21-orphans.json`, 로컬·라이브).
+
+---
 
 ## v20 화면 (실제 라이브에서 촬영 · 2027-01-02)
 

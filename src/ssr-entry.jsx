@@ -25,7 +25,7 @@ export function renderStaticPage({ route, data }) {
     DEFAULT_WEEK;
   let content;
   if (route.name === 'home') {
-    content = <HomePage discoveries={data.discoveries} radar={data.radar} questions={data.questions || []} preselectSlug="" demo={data.demo || null} weekly={data.weekly || null} />;
+    content = <HomePage discoveries={data.discoveries} radar={data.radar} questions={data.questions || []} preselectSlug="" demo={data.demo || null} weekly={data.weekly || null} stamps={data.stamps || null} />;
   } else if (route.name === 'opportunities' && data.opportunities) {
     content = <OpportunitiesPage opportunities={data.opportunities} />;
   } else if (route.name === 'brands') {

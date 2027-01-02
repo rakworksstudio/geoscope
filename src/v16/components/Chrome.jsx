@@ -51,7 +51,7 @@ export function SiteHeader({ route, week, onOpenPalette }) {
         <Link href="/" className="brandmark" aria-label="인용 유통기한 · GeoScope 홈">
           <span className="brandmark-mark" aria-hidden="true" />
           <span className="brandmark-name">인용 유통기한</span>
-          <span className="brandmark-sub">GEOSCOPE · CITATION WAR ROOM</span>
+          <span className="brandmark-sub">GEOSCOPE · FRESHNESS STAMP</span>
         </Link>
         <div className="masthead-tools">
           <button

@@ -47,6 +47,8 @@ export const loadCategoriesIndex = () => loadCached('categories-index', get('/da
 export const loadQuestionsIndex = () => loadCached('questions-index', get('/data/audit/questions-index.json'));
 export const loadOpportunities = () => loadCached('opportunities', get('/data/audit/opportunities.json'));
 export const loadDiscoveries = () => loadCached('discoveries', get('/data/audit/discoveries.json'));
+// v21 — 「AI 답변 유통기한 스티커」 per-question stamps + half-life/zombie facts (build_v21_stamp.mjs).
+export const loadStamps = () => loadCached('stamps', get('/data/audit/stamps.json'));
 // v18 — the pre-computed real comparison rendered into the static home page HTML.
 export const loadDemoComparison = () => loadCached('demo-comparison', get('/data/audit/demo-comparison.json'));
 // v19 — real weekly citation diff (2026-12-20 snapshot vs live 2026-12-27 week), built by scripts/build_v19_weekly.mjs.

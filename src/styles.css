@@ -4998,3 +4998,1080 @@ pre {
     padding: 10px 0;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   v21 — 「AI 답변 유통기한 스티커 (Freshness Stamp)」 first screen
+   ONE headline · ONE input · ONE stamp card + 3-step structure SVG.
+   The v19/v20 comparison chart · weekly swap · swap lab · discoveries ·
+   radar stay inside the folded 「상세 실측 보기」 <details> below.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.v21-hero {
+  padding: 14px 0 10px;
+}
+
+.v21-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  margin-bottom: 6px;
+}
+
+.v21-kicker > span {
+  white-space: nowrap;
+}
+
+.v21-kicker-sep {
+  color: var(--red);
+}
+
+.v21-title {
+  font-size: clamp(30px, 3.25vw, 46px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  font-weight: 900;
+  color: var(--ink);
+  max-width: 100%;
+  word-break: keep-all;
+  text-wrap: balance;
+  margin-bottom: 6px;
+}
+
+.v21-title em {
+  font-style: normal;
+  color: var(--red);
+}
+
+.v21-sub {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  max-width: 82ch;
+  word-break: keep-all;
+  text-wrap: pretty;
+  margin-bottom: 12px;
+}
+
+.v21-sub b {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.v21-sub-chip {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1.5px solid currentColor;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.vsc-expired {
+  color: var(--red-ink);
+}
+.vsc-caution {
+  color: var(--warn);
+}
+.vsc-fresh {
+  color: var(--ok);
+}
+
+.v21-machine {
+  display: block;
+}
+
+.v21-form {
+  display: flex;
+  gap: 8px;
+  max-width: 900px;
+}
+
+.v21-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: #fbf7ec;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.v21-input::placeholder {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.v21-input:focus {
+  outline: 2px solid var(--red);
+  outline-offset: 1px;
+}
+
+.v21-submit {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.v21-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.v21-chips-k {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  margin-right: 2px;
+}
+
+.v21-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.v21-chip:hover {
+  border-color: var(--ink);
+  background: var(--paper-2);
+}
+
+.v21-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: 16px 22px;
+  align-items: start;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 2px solid var(--ink);
+}
+
+.v21-stage > .state-box,
+.v21-stage > .state-loading {
+  grid-column: 1 / -1;
+}
+
+.v21-stage .state-box {
+  margin: 0;
+}
+
+.state-slow {
+  border-left-color: var(--warn);
+}
+
+.state-slow .state-code {
+  color: var(--warn);
+}
+
+.state-actions-k {
+  font-size: 11px;
+  color: var(--ink-3);
+  letter-spacing: 0.04em;
+  align-self: center;
+  margin-right: 2px;
+}
+
+/* ── the freshness sticker card ── */
+.stamp-card {
+  position: relative;
+  min-width: 0;
+  background: #fbf7ec;
+  border: 2px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--paper-3);
+  padding: 12px 16px 10px;
+}
+
+.stamp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.stamp-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.stamp-brand-sq {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  background: var(--red);
+}
+
+.stamp-brand-sub {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.stamp-rule {
+  height: 0;
+  border-top: 1.5px solid var(--ink);
+  margin: 8px 0;
+}
+
+.stamp-rule.is-dash {
+  border-top: 1px dashed var(--rule);
+}
+
+.stamp-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 14px;
+  align-items: start;
+}
+
+.stamp-main {
+  min-width: 0;
+}
+
+.stamp-k {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.stamp-question {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  margin: 1px 0 2px;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
+.stamp-subline {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.stamp-facts {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.stamp-facts > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.stamp-facts dt {
+  min-width: 78px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+
+.stamp-facts dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: keep-all;
+}
+
+.stamp-facts dd strong {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.stamp-buckets {
+  margin-top: 6px;
+}
+
+.stamp-bucket-track {
+  display: flex;
+  height: 10px;
+  background: #e7e2d6;
+  overflow: hidden;
+}
+
+.stamp-bucket-seg {
+  display: block;
+  height: 100%;
+}
+
+.sb-fresh {
+  background: #2f6b45;
+}
+.sb-caution {
+  background: #b07a14;
+}
+.sb-old {
+  background: #c83715;
+}
+.sb-unknown {
+  background: #b9b3a4;
+}
+
+.stamp-bucket-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--ink-2);
+}
+
+.stamp-bucket-legend > span {
+  white-space: nowrap;
+}
+
+.stamp-bucket-legend .is-zero {
+  color: var(--ink-3);
+}
+
+.stamp-bucket-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+}
+
+.stamp-seal-wrap {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.stamp-seal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 138px;
+  padding: 6px 12px 5px;
+  border: 4px double currentColor;
+  transform: rotate(-5deg);
+  margin: 4px 6px 2px 0;
+  text-align: center;
+}
+
+.stamp-seal-label {
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.stamp-seal-made {
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stamp-seal-foot {
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stamp-zombie {
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 3px solid var(--ink);
+}
+
+.stamp-zombie-k {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.stamp-zombie-line {
+  font-size: 13px;
+  color: var(--ink);
+  word-break: keep-all;
+}
+
+.stamp-zombie-line strong {
+  font-weight: 900;
+  font-size: 14.5px;
+}
+
+.stamp-zombie-title {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  line-height: 1.4;
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+
+.stamp-zombie-url {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+.stamp-overall {
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: #f2ede1;
+  border-left: 3px solid var(--red);
+}
+
+.stamp-overall-k {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.stamp-overall-line {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink);
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+
+.stamp-overall-line strong {
+  font-weight: 900;
+}
+
+.stamp-overall-sep {
+  color: var(--ink-3);
+}
+
+.stamp-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stamp-source,
+.stamp-links {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  word-break: keep-all;
+}
+
+.stamp-links .src-link {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.stamp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.stamp-actions .btn {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.stamp-action-state {
+  min-height: 14px;
+  font-size: 11px;
+  color: var(--ok);
+}
+
+.stamp-action-state[data-stamp-action-state='error'] {
+  color: var(--red-ink);
+}
+
+.stamp-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+
+.stamp-link-chunk {
+  white-space: nowrap;
+}
+
+.stamp-link-sep {
+  color: var(--ink-3);
+}
+
+.stamp-permalink {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--ink-2);
+}
+
+/* ── 3-step structure diagram (own inline SVG) ── */
+.flow-figure {
+  margin: 0;
+  min-width: 0;
+}
+
+.flow-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.flow-svg-d {
+  display: block;
+}
+
+.flow-svg-m {
+  display: none;
+}
+
+.flow-k {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  fill: var(--ink-3);
+}
+
+.flow-q {
+  font-family: var(--sans);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  fill: var(--ink);
+}
+
+.flow-q-m {
+  font-family: var(--sans);
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  fill: var(--ink);
+}
+
+.flow-big {
+  font-family: var(--sans);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  fill: var(--ink);
+}
+
+.flow-big-m {
+  font-family: var(--sans);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  fill: var(--ink);
+}
+
+.flow-mid {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.flow-sub {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  fill: var(--ink-2);
+}
+
+.flow-verdict {
+  font-family: var(--sans);
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.flow-verdict-m {
+  font-family: var(--sans);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.flow-made {
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.flow-arrow-label {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  fill: var(--ink-3);
+}
+
+/* ── folded detail section ── */
+.v21-deep-wrap {
+  padding-bottom: 28px;
+}
+
+.v21-deep {
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  background: var(--paper);
+}
+
+.v21-deep-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-height: 52px;
+  padding: 12px 2px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.v21-deep-sum::-webkit-details-marker {
+  display: none;
+}
+
+.v21-deep-k {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--red-ink);
+  white-space: nowrap;
+}
+
+.v21-deep-t {
+  flex: 1 1 auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  word-break: keep-all;
+}
+
+.v21-deep-cue {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.v21-deep[open] .v21-deep-cue {
+  color: var(--ink-3);
+}
+
+.v21-deep-body {
+  padding-top: 4px;
+}
+
+/* the <details> already sits inside one .wrap — inner sections keep their own .wrap markup
+   (HeroGap · ZombiePanel · StaticComparison · live strip · SwapLab · Discoveries · Radar)
+   but must not add a second 28px padding gutter. */
+.v21-deep-body .wrap {
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.hero-detail.hero-v19 {
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+}
+
+/* ── half-life + zombie panel (inside the folded section) ── */
+.zombie {
+  padding: 26px 0 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.zombie-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 18px 30px;
+  align-items: start;
+  margin-top: 10px;
+}
+
+.zombie-figure {
+  margin: 0;
+  min-width: 0;
+}
+
+.zombie-cap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-bottom: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.zombie-cap > span {
+  word-break: keep-all;
+}
+
+.hl-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hl-svg-m {
+  display: none;
+}
+
+.hl-lab {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.hl-lab-m {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.hl-val {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 800;
+  fill: var(--ink);
+}
+
+.hl-val-m {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 800;
+  fill: var(--ink);
+}
+
+.hl-sub {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  fill: var(--ink-3);
+}
+
+.hl-tick {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  fill: var(--ink-3);
+}
+
+.zombie-foot {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--ink-3);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.zombie-sub {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 6px;
+  word-break: keep-all;
+}
+
+.zombie-list {
+  display: grid;
+  gap: 0;
+  border-top: 1.5px solid var(--ink);
+}
+
+.zombie-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.zombie-rank {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+
+.zombie-main {
+  min-width: 0;
+}
+
+.zombie-age-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.zombie-age-line strong {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--red-ink);
+}
+
+.zombie-age-line > * {
+  white-space: nowrap;
+}
+
+.zombie-models {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.zombie-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+
+.zombie-url-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  font-size: 10.5px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+.zombie-url-chunk {
+  white-space: nowrap;
+}
+
+.zombie-url-sep {
+  color: var(--ink-3);
+}
+
+.zombie-note {
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--ink-3);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+/* ── v21 responsive ── */
+@media (max-width: 1120px) {
+  .v21-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .v21-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .flow-svg-d {
+    display: none;
+  }
+  .flow-svg-m {
+    display: block;
+  }
+  .zombie-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hl-svg-d {
+    display: none;
+  }
+  .hl-svg-m {
+    display: block;
+  }
+}
+
+@media (max-width: 760px) {
+  .v21-hero {
+    padding: 10px 0 6px;
+  }
+  .v21-kicker-sep,
+  .v21-kicker-extra {
+    display: none;
+  }
+  .v21-kicker {
+    column-gap: 10px;
+  }
+  .v21-title {
+    font-size: 29px;
+    line-height: 1.14;
+    max-width: 20ch;
+  }
+  .v21-sub {
+    font-size: 14.5px;
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+  .v21-sub-chip {
+    font-size: 12px;
+  }
+  .v21-form {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .v21-input {
+    min-height: 48px;
+    font-size: 15px;
+    padding: 0 12px;
+  }
+  .v21-submit {
+    min-height: 48px;
+    width: 100%;
+  }
+  .v21-chip {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .v21-stage {
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  .stamp-card {
+    padding: 10px 12px 9px;
+    box-shadow: 4px 4px 0 var(--paper-3);
+  }
+  .stamp-brand {
+    font-size: 15.5px;
+  }
+  .stamp-brand-sub {
+    font-size: 9.5px;
+  }
+  .stamp-body {
+    gap: 4px 8px;
+  }
+  .stamp-question {
+    font-size: 19px;
+  }
+  .stamp-k {
+    font-size: 9.5px;
+  }
+  .stamp-seal {
+    min-width: 112px;
+    padding: 4px 8px 4px;
+    border-width: 3px;
+  }
+  .stamp-seal-label {
+    font-size: 19px;
+  }
+  .stamp-seal-made {
+    font-size: 11.5px;
+  }
+  .stamp-seal-foot {
+    font-size: 9px;
+  }
+  .stamp-facts dt {
+    min-width: 70px;
+    font-size: 9.5px;
+  }
+  .stamp-facts dd {
+    font-size: 12.5px;
+  }
+  .stamp-facts dd strong {
+    font-size: 14px;
+  }
+  .stamp-actions .btn {
+    min-height: 44px;
+    font-size: 12.5px;
+  }
+  .stamp-zombie-title {
+    font-size: 12px;
+  }
+  .stamp-overall-line {
+    font-size: 11.5px;
+  }
+  .v21-deep-sum {
+    min-height: 56px;
+    padding: 12px 0;
+  }
+  .v21-deep-t {
+    font-size: 12.5px;
+    flex-basis: 100%;
+    order: 3;
+  }
+  .v21-deep-cue {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .v21-kicker {
+    font-size: 10px;
+    column-gap: 4px;
+  }
+  .v21-title {
+    font-size: 25px;
+    max-width: 19ch;
+  }
+  .v21-sub {
+    font-size: 13.5px;
+  }
+  .stamp-question {
+    font-size: 17px;
+  }
+  .stamp-seal {
+    min-width: 100px;
+    padding: 4px 6px;
+  }
+  .stamp-seal-label {
+    font-size: 17px;
+  }
+  .stamp-seal-made {
+    font-size: 10.5px;
+  }
+  .stamp-seal-foot {
+    font-size: 8.5px;
+  }
+  .stamp-overall {
+    padding: 5px 8px;
+  }
+}

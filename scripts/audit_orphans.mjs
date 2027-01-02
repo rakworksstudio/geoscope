@@ -2,8 +2,8 @@
 // GeoScope v20 — Korean orphan line-break / mid-word split audit (Playwright Range.getClientRects()).
 //
 //   node scripts/audit_orphans.mjs                          # local dist (starts a static server)
-//   V20_URL=https://geoscope-21z.pages.dev node scripts/audit_orphans.mjs   # live site
-//   V20_REPORT=path.json node scripts/audit_orphans.mjs     # custom report path
+//   V21_URL=https://geoscope-21z.pages.dev node scripts/audit_orphans.mjs   # live site
+//   V21_REPORT=path.json node scripts/audit_orphans.mjs     # custom report path (default docs/screenshots/v21-orphans.json)
 //
 // For every heading / button / paragraph-like text block on the home page and the main screens,
 // at desktop 1440×900, mobile 390×844 and small mobile 320×568, it measures the rendered line
@@ -28,8 +28,8 @@ const { chromium } = require(process.env.PW_MODULE || '/workspace/.cache/tools/p
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
-const LIVE = (process.env.V20_URL || '').replace(/\/+$/, '');
-const REPORT = process.env.V20_REPORT || path.join(ROOT, 'docs/screenshots/v20-orphans.json');
+const LIVE = (process.env.V21_URL || process.env.V20_URL || '').replace(/\/+$/, '');
+const REPORT = process.env.V21_REPORT || process.env.V20_REPORT || path.join(ROOT, 'docs/screenshots/v21-orphans.json');
 const WORKER_ORIGIN = 'https://geoscope-genrank-proxy.henemi-remote.workers.dev';
 
 // Home + the main screens the judges open (radar, directories, one question, one brand, one category).

@@ -9,6 +9,42 @@ export function homeQuestions(questionsIndex) {
   }));
 }
 
+// v21 — the fields the home first screen (StampMachine + StampCard + StampFlow) needs; the
+// stamps.json build output keeps the extra metadata for tests and other pages.
+export function slimStamps(stamps) {
+  if (!stamps) return null;
+  const questions = {};
+  for (const [slug, q] of Object.entries(stamps.questions || {})) {
+    questions[slug] = {
+      slug: q.slug,
+      text: q.text,
+      categoryName: q.categoryName,
+      measured: q.measured,
+      alive: q.alive,
+      dated: q.dated,
+      fresh: q.fresh,
+      caution: q.caution,
+      old: q.old,
+      unknown: q.unknown,
+      oldPct: q.oldPct,
+      halfLifeDays: q.halfLifeDays,
+      avgAgeDays: q.avgAgeDays,
+      verdict: q.verdict,
+      verdictLabel: q.verdictLabel,
+      oldest: q.oldest,
+    };
+  }
+  return {
+    week_start: stamps.week_start,
+    checkedAt: stamps.checkedAt,
+    defaultSlug: stamps.defaultSlug,
+    sampleChips: stamps.sampleChips,
+    overall: stamps.overall,
+    counts: stamps.counts,
+    questions,
+  };
+}
+
 export function slimBrandList(brandIndex) {
   return (brandIndex?.brands || []).map((b) => ({
     domain: b.domain,

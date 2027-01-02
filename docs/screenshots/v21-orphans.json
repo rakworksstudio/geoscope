@@ -1,0 +1,22 @@
+{
+  "base": "http://127.0.0.1:42347",
+  "live": false,
+  "ranAt": "2027-01-02T16:10:19.194Z",
+  "pages": [
+    "/",
+    "/opportunities/",
+    "/questions/",
+    "/brands/",
+    "/q/food-beer-best-wheat-beer/",
+    "/b/blog.naver.com/",
+    "/c/products-food-beer/"
+  ],
+  "viewports": [
+    "desktop",
+    "mobile390",
+    "mobile320"
+  ],
+  "issues": [],
+  "checked": 8352,
+  "issueCount": 0
+}
