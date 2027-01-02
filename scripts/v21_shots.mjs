@@ -116,7 +116,7 @@ const heroMetrics = (page) =>
     if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 8, behavior: 'instant' });
   });
   await page.waitForTimeout(300);
-  meta.desktop.deep = await page.evaluate(() => {
+  meta.desktop.deepSection = await page.evaluate(() => {
     const g = (s) => document.querySelector(s)?.getBoundingClientRect() || null;
     const r = (el) => (el ? { top: Math.round(el.top), bottom: Math.round(el.bottom) } : null);
     return {
@@ -127,7 +127,7 @@ const heroMetrics = (page) =>
       zombieTop: document.querySelector('[data-zombie-age="7175"]')?.textContent || '',
     };
   });
-  await save(page, 'v21-desktop-halflife.png', { overflow: await overflow(page), deep: meta.desktop.deep });
+  await save(page, 'v21-desktop-halflife.png', { overflow: await overflow(page), deep: meta.desktop.deepSection });
   await ctx.close();
 }
 
