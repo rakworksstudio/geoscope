@@ -1,7 +1,7 @@
 {
-  "base": "http://127.0.0.1:45403",
-  "live": false,
-  "ranAt": "2027-01-02T16:44:39.058Z",
+  "base": "https://geoscope-21z.pages.dev",
+  "live": true,
+  "ranAt": "2027-01-02T16:46:29.880Z",
   "pages": [
     "/",
     "/opportunities/",
