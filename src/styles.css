@@ -5007,7 +5007,7 @@ pre {
    ═══════════════════════════════════════════════════════════════════════ */
 
 .v21-hero {
-  padding: 14px 0 10px;
+  padding: 10px 0 8px;
 }
 
 .v21-kicker {
@@ -5040,7 +5040,7 @@ pre {
   max-width: 100%;
   word-break: keep-all;
   text-wrap: balance;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .v21-title em {
@@ -5055,7 +5055,7 @@ pre {
   max-width: 82ch;
   word-break: keep-all;
   text-wrap: pretty;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .v21-sub b {
@@ -5162,8 +5162,8 @@ pre {
   grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
   gap: 16px 22px;
   align-items: start;
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 2px solid var(--ink);
 }
 

@@ -1,0 +1,1358 @@
+{
+  "site": "https://geoscope-21z.pages.dev",
+  "capturedAt": "2027-01-02T16:18:44.443Z",
+  "shots": [
+    {
+      "file": "docs/screenshots/v21-desktop-home.png",
+      "bytes": 151463,
+      "overflow": 0,
+      "firstScreen": {
+        "vh": 900,
+        "h1": {
+          "top": 154,
+          "bottom": 205,
+          "left": 128,
+          "right": 1312,
+          "h": 52
+        },
+        "h1Lines": 1,
+        "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+        "kicker": {
+          "top": 130,
+          "bottom": 148,
+          "left": 128,
+          "right": 1312,
+          "h": 18
+        },
+        "sub": {
+          "top": 211,
+          "bottom": 235,
+          "left": 128,
+          "right": 948,
+          "h": 24
+        },
+        "form": {
+          "top": 247,
+          "bottom": 299,
+          "left": 128,
+          "right": 1028,
+          "h": 52
+        },
+        "chips": {
+          "top": 307,
+          "bottom": 343,
+          "left": 128,
+          "right": 1312,
+          "h": 36
+        },
+        "card": {
+          "top": 369,
+          "bottom": 896,
+          "left": 128,
+          "right": 744,
+          "h": 526
+        },
+        "seal": {
+          "top": 425,
+          "bottom": 523,
+          "left": 578,
+          "right": 723,
+          "h": 98
+        },
+        "flow": {
+          "top": 369,
+          "bottom": 791,
+          "left": 766,
+          "right": 1312,
+          "h": 421
+        },
+        "flowSvg": {
+          "top": 369,
+          "bottom": 791,
+          "left": 766,
+          "right": 1312,
+          "h": 421
+        },
+        "deep": {
+          "open": true,
+          "halflife": {
+            "top": 298,
+            "bottom": 518
+          },
+          "chart": {
+            "top": -527,
+            "bottom": -265
+          },
+          "zombies": 5,
+          "zombieTop": "017,175일 전 · 2007-05-01 · HTTP 206Gemini 3.5 Flash-Lite30분 워크아웃 다이어트 프로그램 ‘커브스’ 4050여성들 사이에 인기 - 뉴스와이어newswire.co.kr 원문 ↗·GenRank.com 질문 원문 ↗·검진표"
+        },
+        "status": "ready",
+        "kind": "question",
+        "verdict": "expired",
+        "sealLabel": "상함 경보",
+        "made": "제조 D-723",
+        "question": "중고거래 앱 뭐가 좋아?",
+        "flowText": "① 내 질문중고거래 앱 뭐가 좋아?중고거래 앱GenRank.com API v2② AI가 꺼내 온 옛 글인용 URL 28개18개월+ 옛 글 11개 (55%)가장 오래된 인용 2,276일 전실제 HTTP 검진③ 답변 신선도 판정상함 경보제조 D-723기준: 18개월+ 옛 글 30% 이상출처: GenRank.com · 측정 주 2026-12-20",
+        "overflow": 0,
+        "genrankLinks": 34,
+        "detailsOpen": false,
+        "result": {
+          "vh": 900,
+          "h1": {
+            "top": 154,
+            "bottom": 205,
+            "left": 128,
+            "right": 1312,
+            "h": 52
+          },
+          "h1Lines": 1,
+          "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+          "kicker": {
+            "top": 130,
+            "bottom": 148,
+            "left": 128,
+            "right": 1312,
+            "h": 18
+          },
+          "sub": {
+            "top": 211,
+            "bottom": 235,
+            "left": 128,
+            "right": 948,
+            "h": 24
+          },
+          "form": {
+            "top": 247,
+            "bottom": 299,
+            "left": 128,
+            "right": 1028,
+            "h": 52
+          },
+          "chips": {
+            "top": 307,
+            "bottom": 343,
+            "left": 128,
+            "right": 1312,
+            "h": 36
+          },
+          "card": {
+            "top": 369,
+            "bottom": 896,
+            "left": 128,
+            "right": 744,
+            "h": 526
+          },
+          "seal": {
+            "top": 425,
+            "bottom": 523,
+            "left": 578,
+            "right": 723,
+            "h": 98
+          },
+          "flow": {
+            "top": 369,
+            "bottom": 791,
+            "left": 766,
+            "right": 1312,
+            "h": 421
+          },
+          "flowSvg": {
+            "top": 369,
+            "bottom": 791,
+            "left": 766,
+            "right": 1312,
+            "h": 421
+          },
+          "deep": {
+            "top": 908,
+            "bottom": 960,
+            "left": 128,
+            "right": 1312,
+            "h": 52
+          },
+          "status": "ready",
+          "kind": "question",
+          "verdict": "caution",
+          "sealLabel": "주의",
+          "made": "제조 D-197",
+          "question": "주식 초보한테 좋은 증권사 추천해 줘",
+          "flowText": "① 내 질문주식 초보한테 좋은 증권사추천해 줘투자 및 증권GenRank.com API v2② AI가 꺼내 온 옛 글인용 URL 30개18개월+ 옛 글 3개 (12.5%)가장 오래된 인용 719일 전실제 HTTP 검진③ 답변 신선도 판정주의제조 D-197기준: 18개월+ 옛 글 10~30%출처: GenRank.com · 측정 주 2026-12-20",
+          "overflow": 0,
+          "genrankLinks": 34,
+          "detailsOpen": false
+        },
+        "url": {
+          "vh": 900,
+          "h1": {
+            "top": 154,
+            "bottom": 205,
+            "left": 128,
+            "right": 1312,
+            "h": 52
+          },
+          "h1Lines": 1,
+          "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+          "kicker": {
+            "top": 130,
+            "bottom": 148,
+            "left": 128,
+            "right": 1312,
+            "h": 18
+          },
+          "sub": {
+            "top": 211,
+            "bottom": 235,
+            "left": 128,
+            "right": 948,
+            "h": 24
+          },
+          "form": {
+            "top": 247,
+            "bottom": 299,
+            "left": 128,
+            "right": 1028,
+            "h": 52
+          },
+          "chips": {
+            "top": 307,
+            "bottom": 343,
+            "left": 128,
+            "right": 1312,
+            "h": 36
+          },
+          "card": {
+            "top": 369,
+            "bottom": 703,
+            "left": 128,
+            "right": 744,
+            "h": 334
+          },
+          "seal": {
+            "top": 425,
+            "bottom": 523,
+            "left": 578,
+            "right": 723,
+            "h": 98
+          },
+          "flow": {
+            "top": 369,
+            "bottom": 791,
+            "left": 766,
+            "right": 1312,
+            "h": 421
+          },
+          "flowSvg": {
+            "top": 369,
+            "bottom": 791,
+            "left": 766,
+            "right": 1312,
+            "h": 421
+          },
+          "deep": {
+            "top": 803,
+            "bottom": 855,
+            "left": 128,
+            "right": 1312,
+            "h": 52
+          },
+          "status": "ready",
+          "kind": "url",
+          "verdict": "fresh",
+          "sealLabel": "신선",
+          "made": "제조 D-2",
+          "question": "Example Domain",
+          "flowText": "① 내 URLexample.comexample.com/URL② 실제 HTTP로 읽은 날짜HTTP 206 정상날짜 근거 header:last-modified기준일 2026-12-30GET③ 페이지 유통기한 판정신선제조 D-2실제 HTTP 응답 기준출처: GenRank.com · 측정 주 2026-12-20",
+          "overflow": 0,
+          "genrankLinks": 33,
+          "detailsOpen": false
+        },
+        "empty": {
+          "status": "empty",
+          "text": "EMPTY · 빈 결과“zzzz 없는 주제”에 맞는 실측 질문이 166개 중 없습니다. 다른 주제를 넣거나 URL을 직접 검진해 보세요.예시로 다시 찍기중고거래 앱주식 초보 증권사AI 이미지 도구직접 입력"
+        }
+      }
+    },
+    {
+      "file": "docs/screenshots/v21-desktop-result.png",
+      "bytes": 153210,
+      "overflow": 0,
+      "state": {
+        "vh": 900,
+        "h1": {
+          "top": 154,
+          "bottom": 205,
+          "left": 128,
+          "right": 1312,
+          "h": 52
+        },
+        "h1Lines": 1,
+        "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+        "kicker": {
+          "top": 130,
+          "bottom": 148,
+          "left": 128,
+          "right": 1312,
+          "h": 18
+        },
+        "sub": {
+          "top": 211,
+          "bottom": 235,
+          "left": 128,
+          "right": 948,
+          "h": 24
+        },
+        "form": {
+          "top": 247,
+          "bottom": 299,
+          "left": 128,
+          "right": 1028,
+          "h": 52
+        },
+        "chips": {
+          "top": 307,
+          "bottom": 343,
+          "left": 128,
+          "right": 1312,
+          "h": 36
+        },
+        "card": {
+          "top": 369,
+          "bottom": 896,
+          "left": 128,
+          "right": 744,
+          "h": 526
+        },
+        "seal": {
+          "top": 425,
+          "bottom": 523,
+          "left": 578,
+          "right": 723,
+          "h": 98
+        },
+        "flow": {
+          "top": 369,
+          "bottom": 791,
+          "left": 766,
+          "right": 1312,
+          "h": 421
+        },
+        "flowSvg": {
+          "top": 369,
+          "bottom": 791,
+          "left": 766,
+          "right": 1312,
+          "h": 421
+        },
+        "deep": {
+          "top": 908,
+          "bottom": 960,
+          "left": 128,
+          "right": 1312,
+          "h": 52
+        },
+        "status": "ready",
+        "kind": "question",
+        "verdict": "caution",
+        "sealLabel": "주의",
+        "made": "제조 D-197",
+        "question": "주식 초보한테 좋은 증권사 추천해 줘",
+        "flowText": "① 내 질문주식 초보한테 좋은 증권사추천해 줘투자 및 증권GenRank.com API v2② AI가 꺼내 온 옛 글인용 URL 30개18개월+ 옛 글 3개 (12.5%)가장 오래된 인용 719일 전실제 HTTP 검진③ 답변 신선도 판정주의제조 D-197기준: 18개월+ 옛 글 10~30%출처: GenRank.com · 측정 주 2026-12-20",
+        "overflow": 0,
+        "genrankLinks": 34,
+        "detailsOpen": false
+      }
+    },
+    {
+      "file": "docs/screenshots/v21-desktop-url-live.png",
+      "bytes": 119813,
+      "overflow": 0,
+      "state": {
+        "vh": 900,
+        "h1": {
+          "top": 154,
+          "bottom": 205,
+          "left": 128,
+          "right": 1312,
+          "h": 52
+        },
+        "h1Lines": 1,
+        "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+        "kicker": {
+          "top": 130,
+          "bottom": 148,
+          "left": 128,
+          "right": 1312,
+          "h": 18
+        },
+        "sub": {
+          "top": 211,
+          "bottom": 235,
+          "left": 128,
+          "right": 948,
+          "h": 24
+        },
+        "form": {
+          "top": 247,
+          "bottom": 299,
+          "left": 128,
+          "right": 1028,
+          "h": 52
+        },
+        "chips": {
+          "top": 307,
+          "bottom": 343,
+          "left": 128,
+          "right": 1312,
+          "h": 36
+        },
+        "card": {
+          "top": 369,
+          "bottom": 703,
+          "left": 128,
+          "right": 744,
+          "h": 334
+        },
+        "seal": {
+          "top": 425,
+          "bottom": 523,
+          "left": 578,
+          "right": 723,
+          "h": 98
+        },
+        "flow": {
+          "top": 369,
+          "bottom": 791,
+          "left": 766,
+          "right": 1312,
+          "h": 421
+        },
+        "flowSvg": {
+          "top": 369,
+          "bottom": 791,
+          "left": 766,
+          "right": 1312,
+          "h": 421
+        },
+        "deep": {
+          "top": 803,
+          "bottom": 855,
+          "left": 128,
+          "right": 1312,
+          "h": 52
+        },
+        "status": "ready",
+        "kind": "url",
+        "verdict": "fresh",
+        "sealLabel": "신선",
+        "made": "제조 D-2",
+        "question": "Example Domain",
+        "flowText": "① 내 URLexample.comexample.com/URL② 실제 HTTP로 읽은 날짜HTTP 206 정상날짜 근거 header:last-modified기준일 2026-12-30GET③ 페이지 유통기한 판정신선제조 D-2실제 HTTP 응답 기준출처: GenRank.com · 측정 주 2026-12-20",
+        "overflow": 0,
+        "genrankLinks": 33,
+        "detailsOpen": false
+      }
+    },
+    {
+      "file": "docs/screenshots/v21-desktop-empty.png",
+      "bytes": 109609,
+      "overflow": 0,
+      "state": {
+        "status": "empty",
+        "text": "EMPTY · 빈 결과“zzzz 없는 주제”에 맞는 실측 질문이 166개 중 없습니다. 다른 주제를 넣거나 URL을 직접 검진해 보세요.예시로 다시 찍기중고거래 앱주식 초보 증권사AI 이미지 도구직접 입력"
+      }
+    },
+    {
+      "file": "docs/screenshots/v21-desktop-halflife.png",
+      "bytes": 199780,
+      "overflow": 0,
+      "deep": {
+        "open": true,
+        "halflife": {
+          "top": 298,
+          "bottom": 518
+        },
+        "chart": {
+          "top": -527,
+          "bottom": -265
+        },
+        "zombies": 5,
+        "zombieTop": "017,175일 전 · 2007-05-01 · HTTP 206Gemini 3.5 Flash-Lite30분 워크아웃 다이어트 프로그램 ‘커브스’ 4050여성들 사이에 인기 - 뉴스와이어newswire.co.kr 원문 ↗·GenRank.com 질문 원문 ↗·검진표"
+      }
+    },
+    {
+      "file": "docs/screenshots/v21-mobile-home.png",
+      "bytes": 168373,
+      "overflow": 0,
+      "firstScreen": {
+        "vh": 844,
+        "h1": {
+          "top": 157,
+          "bottom": 214,
+          "left": 14,
+          "right": 337,
+          "h": 57
+        },
+        "h1Lines": 2,
+        "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+        "kicker": {
+          "top": 118,
+          "bottom": 151,
+          "left": 14,
+          "right": 376,
+          "h": 33
+        },
+        "sub": {
+          "top": 220,
+          "bottom": 262,
+          "left": 14,
+          "right": 376,
+          "h": 42
+        },
+        "form": {
+          "top": 272,
+          "bottom": 374,
+          "left": 14,
+          "right": 376,
+          "h": 102
+        },
+        "chips": {
+          "top": 382,
+          "bottom": 426,
+          "left": 14,
+          "right": 376,
+          "h": 44
+        },
+        "card": {
+          "top": 448,
+          "bottom": 1077,
+          "left": 14,
+          "right": 376,
+          "h": 629
+        },
+        "seal": {
+          "top": 517,
+          "bottom": 591,
+          "left": 253,
+          "right": 359,
+          "h": 73
+        },
+        "flow": {
+          "top": 1087,
+          "bottom": 1517,
+          "left": 14,
+          "right": 376,
+          "h": 430
+        },
+        "flowSvg": {
+          "top": 0,
+          "bottom": 0,
+          "left": 0,
+          "right": 0,
+          "h": 0
+        },
+        "deep": {
+          "top": 1525,
+          "bottom": 1610,
+          "left": 14,
+          "right": 376,
+          "h": 85
+        },
+        "status": "ready",
+        "kind": "question",
+        "verdict": "expired",
+        "sealLabel": "상함 경보",
+        "made": "제조 D-723",
+        "question": "중고거래 앱 뭐가 좋아?",
+        "flowText": "① 내 질문중고거래 앱 뭐가 좋아?중고거래 앱GenRank.com API v2② AI가 꺼내 온 옛 글인용 URL 28개18개월+ 옛 글 11개 (55%)가장 오래된 인용 2,276일 전실제 HTTP 검진③ 답변 신선도 판정상함 경보제조 D-723기준: 18개월+ 옛 글 30% 이상출처: GenRank.com · 측정 주 2026-12-20",
+        "overflow": 0,
+        "genrankLinks": 34,
+        "detailsOpen": false,
+        "result": {
+          "vh": 844,
+          "h1": {
+            "top": 157,
+            "bottom": 214,
+            "left": 14,
+            "right": 337,
+            "h": 57
+          },
+          "h1Lines": 2,
+          "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+          "kicker": {
+            "top": 118,
+            "bottom": 151,
+            "left": 14,
+            "right": 376,
+            "h": 33
+          },
+          "sub": {
+            "top": 220,
+            "bottom": 262,
+            "left": 14,
+            "right": 376,
+            "h": 42
+          },
+          "form": {
+            "top": 272,
+            "bottom": 374,
+            "left": 14,
+            "right": 376,
+            "h": 102
+          },
+          "chips": {
+            "top": 382,
+            "bottom": 426,
+            "left": 14,
+            "right": 376,
+            "h": 44
+          },
+          "card": {
+            "top": 448,
+            "bottom": 1097,
+            "left": 14,
+            "right": 376,
+            "h": 650
+          },
+          "seal": {
+            "top": 517,
+            "bottom": 591,
+            "left": 253,
+            "right": 359,
+            "h": 73
+          },
+          "flow": {
+            "top": 1107,
+            "bottom": 1538,
+            "left": 14,
+            "right": 376,
+            "h": 430
+          },
+          "flowSvg": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "h": 0
+          },
+          "deep": {
+            "top": 1546,
+            "bottom": 1630,
+            "left": 14,
+            "right": 376,
+            "h": 85
+          },
+          "status": "ready",
+          "kind": "question",
+          "verdict": "fresh",
+          "sealLabel": "신선",
+          "made": "제조 D-35",
+          "question": "가장 좋은 AI 이미지 생성 도구는?",
+          "flowText": "① 내 질문가장 좋은 AI 이미지생성 도구는?AI 및 자동화GenRank.com API v2② AI가 꺼내 온 옛 글인용 URL 34개18개월+ 옛 글 1개 (3.6%)가장 오래된 인용 671일 전실제 HTTP 검진③ 답변 신선도 판정신선제조 D-35기준: 18개월+ 옛 글 10% 미만출처: GenRank.com · 측정 주 2026-12-20",
+          "overflow": 0,
+          "genrankLinks": 34,
+          "detailsOpen": false
+        }
+      }
+    },
+    {
+      "file": "docs/screenshots/v21-mobile-result.png",
+      "bytes": 151488,
+      "overflow": 0,
+      "state": {
+        "vh": 844,
+        "h1": {
+          "top": 157,
+          "bottom": 214,
+          "left": 14,
+          "right": 337,
+          "h": 57
+        },
+        "h1Lines": 2,
+        "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+        "kicker": {
+          "top": 118,
+          "bottom": 151,
+          "left": 14,
+          "right": 376,
+          "h": 33
+        },
+        "sub": {
+          "top": 220,
+          "bottom": 262,
+          "left": 14,
+          "right": 376,
+          "h": 42
+        },
+        "form": {
+          "top": 272,
+          "bottom": 374,
+          "left": 14,
+          "right": 376,
+          "h": 102
+        },
+        "chips": {
+          "top": 382,
+          "bottom": 426,
+          "left": 14,
+          "right": 376,
+          "h": 44
+        },
+        "card": {
+          "top": 448,
+          "bottom": 1097,
+          "left": 14,
+          "right": 376,
+          "h": 650
+        },
+        "seal": {
+          "top": 517,
+          "bottom": 591,
+          "left": 253,
+          "right": 359,
+          "h": 73
+        },
+        "flow": {
+          "top": 1107,
+          "bottom": 1538,
+          "left": 14,
+          "right": 376,
+          "h": 430
+        },
+        "flowSvg": {
+          "top": 0,
+          "bottom": 0,
+          "left": 0,
+          "right": 0,
+          "h": 0
+        },
+        "deep": {
+          "top": 1546,
+          "bottom": 1630,
+          "left": 14,
+          "right": 376,
+          "h": 85
+        },
+        "status": "ready",
+        "kind": "question",
+        "verdict": "fresh",
+        "sealLabel": "신선",
+        "made": "제조 D-35",
+        "question": "가장 좋은 AI 이미지 생성 도구는?",
+        "flowText": "① 내 질문가장 좋은 AI 이미지생성 도구는?AI 및 자동화GenRank.com API v2② AI가 꺼내 온 옛 글인용 URL 34개18개월+ 옛 글 1개 (3.6%)가장 오래된 인용 671일 전실제 HTTP 검진③ 답변 신선도 판정신선제조 D-35기준: 18개월+ 옛 글 10% 미만출처: GenRank.com · 측정 주 2026-12-20",
+        "overflow": 0,
+        "genrankLinks": 34,
+        "detailsOpen": false
+      }
+    },
+    {
+      "file": "docs/screenshots/v21-mobile320-home.png",
+      "bytes": 80543,
+      "overflow": 0,
+      "firstScreen": {
+        "vh": 568,
+        "h1": {
+          "top": 157,
+          "bottom": 214,
+          "left": 14,
+          "right": 306,
+          "h": 57
+        },
+        "h1Lines": 2,
+        "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+        "kicker": {
+          "top": 118,
+          "bottom": 151,
+          "left": 14,
+          "right": 306,
+          "h": 33
+        },
+        "sub": {
+          "top": 220,
+          "bottom": 283,
+          "left": 14,
+          "right": 306,
+          "h": 63
+        },
+        "form": {
+          "top": 293,
+          "bottom": 395,
+          "left": 14,
+          "right": 306,
+          "h": 102
+        },
+        "chips": {
+          "top": 403,
+          "bottom": 497,
+          "left": 14,
+          "right": 306,
+          "h": 94
+        },
+        "card": {
+          "top": 519,
+          "bottom": 1243,
+          "left": 14,
+          "right": 306,
+          "h": 724
+        },
+        "seal": {
+          "top": 589,
+          "bottom": 662,
+          "left": 183,
+          "right": 289,
+          "h": 73
+        },
+        "flow": {
+          "top": 1253,
+          "bottom": 1600,
+          "left": 14,
+          "right": 306,
+          "h": 347
+        },
+        "flowSvg": {
+          "top": 0,
+          "bottom": 0,
+          "left": 0,
+          "right": 0,
+          "h": 0
+        },
+        "deep": {
+          "top": 1608,
+          "bottom": 1693,
+          "left": 14,
+          "right": 306,
+          "h": 85
+        },
+        "status": "ready",
+        "kind": "question",
+        "verdict": "expired",
+        "sealLabel": "상함 경보",
+        "made": "제조 D-723",
+        "question": "중고거래 앱 뭐가 좋아?",
+        "flowText": "① 내 질문중고거래 앱 뭐가 좋아?중고거래 앱GenRank.com API v2② AI가 꺼내 온 옛 글인용 URL 28개18개월+ 옛 글 11개 (55%)가장 오래된 인용 2,276일 전실제 HTTP 검진③ 답변 신선도 판정상함 경보제조 D-723기준: 18개월+ 옛 글 30% 이상출처: GenRank.com · 측정 주 2026-12-20",
+        "overflow": 0,
+        "genrankLinks": 34,
+        "detailsOpen": false
+      }
+    }
+  ],
+  "desktop": {
+    "vh": 900,
+    "h1": {
+      "top": 154,
+      "bottom": 205,
+      "left": 128,
+      "right": 1312,
+      "h": 52
+    },
+    "h1Lines": 1,
+    "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+    "kicker": {
+      "top": 130,
+      "bottom": 148,
+      "left": 128,
+      "right": 1312,
+      "h": 18
+    },
+    "sub": {
+      "top": 211,
+      "bottom": 235,
+      "left": 128,
+      "right": 948,
+      "h": 24
+    },
+    "form": {
+      "top": 247,
+      "bottom": 299,
+      "left": 128,
+      "right": 1028,
+      "h": 52
+    },
+    "chips": {
+      "top": 307,
+      "bottom": 343,
+      "left": 128,
+      "right": 1312,
+      "h": 36
+    },
+    "card": {
+      "top": 369,
+      "bottom": 896,
+      "left": 128,
+      "right": 744,
+      "h": 526
+    },
+    "seal": {
+      "top": 425,
+      "bottom": 523,
+      "left": 578,
+      "right": 723,
+      "h": 98
+    },
+    "flow": {
+      "top": 369,
+      "bottom": 791,
+      "left": 766,
+      "right": 1312,
+      "h": 421
+    },
+    "flowSvg": {
+      "top": 369,
+      "bottom": 791,
+      "left": 766,
+      "right": 1312,
+      "h": 421
+    },
+    "deep": {
+      "open": true,
+      "halflife": {
+        "top": 298,
+        "bottom": 518
+      },
+      "chart": {
+        "top": -527,
+        "bottom": -265
+      },
+      "zombies": 5,
+      "zombieTop": "017,175일 전 · 2007-05-01 · HTTP 206Gemini 3.5 Flash-Lite30분 워크아웃 다이어트 프로그램 ‘커브스’ 4050여성들 사이에 인기 - 뉴스와이어newswire.co.kr 원문 ↗·GenRank.com 질문 원문 ↗·검진표"
+    },
+    "status": "ready",
+    "kind": "question",
+    "verdict": "expired",
+    "sealLabel": "상함 경보",
+    "made": "제조 D-723",
+    "question": "중고거래 앱 뭐가 좋아?",
+    "flowText": "① 내 질문중고거래 앱 뭐가 좋아?중고거래 앱GenRank.com API v2② AI가 꺼내 온 옛 글인용 URL 28개18개월+ 옛 글 11개 (55%)가장 오래된 인용 2,276일 전실제 HTTP 검진③ 답변 신선도 판정상함 경보제조 D-723기준: 18개월+ 옛 글 30% 이상출처: GenRank.com · 측정 주 2026-12-20",
+    "overflow": 0,
+    "genrankLinks": 34,
+    "detailsOpen": false,
+    "result": {
+      "vh": 900,
+      "h1": {
+        "top": 154,
+        "bottom": 205,
+        "left": 128,
+        "right": 1312,
+        "h": 52
+      },
+      "h1Lines": 1,
+      "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+      "kicker": {
+        "top": 130,
+        "bottom": 148,
+        "left": 128,
+        "right": 1312,
+        "h": 18
+      },
+      "sub": {
+        "top": 211,
+        "bottom": 235,
+        "left": 128,
+        "right": 948,
+        "h": 24
+      },
+      "form": {
+        "top": 247,
+        "bottom": 299,
+        "left": 128,
+        "right": 1028,
+        "h": 52
+      },
+      "chips": {
+        "top": 307,
+        "bottom": 343,
+        "left": 128,
+        "right": 1312,
+        "h": 36
+      },
+      "card": {
+        "top": 369,
+        "bottom": 896,
+        "left": 128,
+        "right": 744,
+        "h": 526
+      },
+      "seal": {
+        "top": 425,
+        "bottom": 523,
+        "left": 578,
+        "right": 723,
+        "h": 98
+      },
+      "flow": {
+        "top": 369,
+        "bottom": 791,
+        "left": 766,
+        "right": 1312,
+        "h": 421
+      },
+      "flowSvg": {
+        "top": 369,
+        "bottom": 791,
+        "left": 766,
+        "right": 1312,
+        "h": 421
+      },
+      "deep": {
+        "top": 908,
+        "bottom": 960,
+        "left": 128,
+        "right": 1312,
+        "h": 52
+      },
+      "status": "ready",
+      "kind": "question",
+      "verdict": "caution",
+      "sealLabel": "주의",
+      "made": "제조 D-197",
+      "question": "주식 초보한테 좋은 증권사 추천해 줘",
+      "flowText": "① 내 질문주식 초보한테 좋은 증권사추천해 줘투자 및 증권GenRank.com API v2② AI가 꺼내 온 옛 글인용 URL 30개18개월+ 옛 글 3개 (12.5%)가장 오래된 인용 719일 전실제 HTTP 검진③ 답변 신선도 판정주의제조 D-197기준: 18개월+ 옛 글 10~30%출처: GenRank.com · 측정 주 2026-12-20",
+      "overflow": 0,
+      "genrankLinks": 34,
+      "detailsOpen": false
+    },
+    "url": {
+      "vh": 900,
+      "h1": {
+        "top": 154,
+        "bottom": 205,
+        "left": 128,
+        "right": 1312,
+        "h": 52
+      },
+      "h1Lines": 1,
+      "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+      "kicker": {
+        "top": 130,
+        "bottom": 148,
+        "left": 128,
+        "right": 1312,
+        "h": 18
+      },
+      "sub": {
+        "top": 211,
+        "bottom": 235,
+        "left": 128,
+        "right": 948,
+        "h": 24
+      },
+      "form": {
+        "top": 247,
+        "bottom": 299,
+        "left": 128,
+        "right": 1028,
+        "h": 52
+      },
+      "chips": {
+        "top": 307,
+        "bottom": 343,
+        "left": 128,
+        "right": 1312,
+        "h": 36
+      },
+      "card": {
+        "top": 369,
+        "bottom": 703,
+        "left": 128,
+        "right": 744,
+        "h": 334
+      },
+      "seal": {
+        "top": 425,
+        "bottom": 523,
+        "left": 578,
+        "right": 723,
+        "h": 98
+      },
+      "flow": {
+        "top": 369,
+        "bottom": 791,
+        "left": 766,
+        "right": 1312,
+        "h": 421
+      },
+      "flowSvg": {
+        "top": 369,
+        "bottom": 791,
+        "left": 766,
+        "right": 1312,
+        "h": 421
+      },
+      "deep": {
+        "top": 803,
+        "bottom": 855,
+        "left": 128,
+        "right": 1312,
+        "h": 52
+      },
+      "status": "ready",
+      "kind": "url",
+      "verdict": "fresh",
+      "sealLabel": "신선",
+      "made": "제조 D-2",
+      "question": "Example Domain",
+      "flowText": "① 내 URLexample.comexample.com/URL② 실제 HTTP로 읽은 날짜HTTP 206 정상날짜 근거 header:last-modified기준일 2026-12-30GET③ 페이지 유통기한 판정신선제조 D-2실제 HTTP 응답 기준출처: GenRank.com · 측정 주 2026-12-20",
+      "overflow": 0,
+      "genrankLinks": 33,
+      "detailsOpen": false
+    },
+    "empty": {
+      "status": "empty",
+      "text": "EMPTY · 빈 결과“zzzz 없는 주제”에 맞는 실측 질문이 166개 중 없습니다. 다른 주제를 넣거나 URL을 직접 검진해 보세요.예시로 다시 찍기중고거래 앱주식 초보 증권사AI 이미지 도구직접 입력"
+    }
+  },
+  "mobile": {
+    "vh": 844,
+    "h1": {
+      "top": 157,
+      "bottom": 214,
+      "left": 14,
+      "right": 337,
+      "h": 57
+    },
+    "h1Lines": 2,
+    "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+    "kicker": {
+      "top": 118,
+      "bottom": 151,
+      "left": 14,
+      "right": 376,
+      "h": 33
+    },
+    "sub": {
+      "top": 220,
+      "bottom": 262,
+      "left": 14,
+      "right": 376,
+      "h": 42
+    },
+    "form": {
+      "top": 272,
+      "bottom": 374,
+      "left": 14,
+      "right": 376,
+      "h": 102
+    },
+    "chips": {
+      "top": 382,
+      "bottom": 426,
+      "left": 14,
+      "right": 376,
+      "h": 44
+    },
+    "card": {
+      "top": 448,
+      "bottom": 1077,
+      "left": 14,
+      "right": 376,
+      "h": 629
+    },
+    "seal": {
+      "top": 517,
+      "bottom": 591,
+      "left": 253,
+      "right": 359,
+      "h": 73
+    },
+    "flow": {
+      "top": 1087,
+      "bottom": 1517,
+      "left": 14,
+      "right": 376,
+      "h": 430
+    },
+    "flowSvg": {
+      "top": 0,
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "h": 0
+    },
+    "deep": {
+      "top": 1525,
+      "bottom": 1610,
+      "left": 14,
+      "right": 376,
+      "h": 85
+    },
+    "status": "ready",
+    "kind": "question",
+    "verdict": "expired",
+    "sealLabel": "상함 경보",
+    "made": "제조 D-723",
+    "question": "중고거래 앱 뭐가 좋아?",
+    "flowText": "① 내 질문중고거래 앱 뭐가 좋아?중고거래 앱GenRank.com API v2② AI가 꺼내 온 옛 글인용 URL 28개18개월+ 옛 글 11개 (55%)가장 오래된 인용 2,276일 전실제 HTTP 검진③ 답변 신선도 판정상함 경보제조 D-723기준: 18개월+ 옛 글 30% 이상출처: GenRank.com · 측정 주 2026-12-20",
+    "overflow": 0,
+    "genrankLinks": 34,
+    "detailsOpen": false,
+    "result": {
+      "vh": 844,
+      "h1": {
+        "top": 157,
+        "bottom": 214,
+        "left": 14,
+        "right": 337,
+        "h": 57
+      },
+      "h1Lines": 2,
+      "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+      "kicker": {
+        "top": 118,
+        "bottom": 151,
+        "left": 14,
+        "right": 376,
+        "h": 33
+      },
+      "sub": {
+        "top": 220,
+        "bottom": 262,
+        "left": 14,
+        "right": 376,
+        "h": 42
+      },
+      "form": {
+        "top": 272,
+        "bottom": 374,
+        "left": 14,
+        "right": 376,
+        "h": 102
+      },
+      "chips": {
+        "top": 382,
+        "bottom": 426,
+        "left": 14,
+        "right": 376,
+        "h": 44
+      },
+      "card": {
+        "top": 448,
+        "bottom": 1097,
+        "left": 14,
+        "right": 376,
+        "h": 650
+      },
+      "seal": {
+        "top": 517,
+        "bottom": 591,
+        "left": 253,
+        "right": 359,
+        "h": 73
+      },
+      "flow": {
+        "top": 1107,
+        "bottom": 1538,
+        "left": 14,
+        "right": 376,
+        "h": 430
+      },
+      "flowSvg": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0,
+        "h": 0
+      },
+      "deep": {
+        "top": 1546,
+        "bottom": 1630,
+        "left": 14,
+        "right": 376,
+        "h": 85
+      },
+      "status": "ready",
+      "kind": "question",
+      "verdict": "fresh",
+      "sealLabel": "신선",
+      "made": "제조 D-35",
+      "question": "가장 좋은 AI 이미지 생성 도구는?",
+      "flowText": "① 내 질문가장 좋은 AI 이미지생성 도구는?AI 및 자동화GenRank.com API v2② AI가 꺼내 온 옛 글인용 URL 34개18개월+ 옛 글 1개 (3.6%)가장 오래된 인용 671일 전실제 HTTP 검진③ 답변 신선도 판정신선제조 D-35기준: 18개월+ 옛 글 10% 미만출처: GenRank.com · 측정 주 2026-12-20",
+      "overflow": 0,
+      "genrankLinks": 34,
+      "detailsOpen": false
+    }
+  },
+  "mobile320": {
+    "vh": 568,
+    "h1": {
+      "top": 157,
+      "bottom": 214,
+      "left": 14,
+      "right": 306,
+      "h": 57
+    },
+    "h1Lines": 2,
+    "h1Text": "AI가 지금 당신에게 주는 답, 몇 년 전 정보일까요?",
+    "kicker": {
+      "top": 118,
+      "bottom": 151,
+      "left": 14,
+      "right": 306,
+      "h": 33
+    },
+    "sub": {
+      "top": 220,
+      "bottom": 283,
+      "left": 14,
+      "right": 306,
+      "h": 63
+    },
+    "form": {
+      "top": 293,
+      "bottom": 395,
+      "left": 14,
+      "right": 306,
+      "h": 102
+    },
+    "chips": {
+      "top": 403,
+      "bottom": 497,
+      "left": 14,
+      "right": 306,
+      "h": 94
+    },
+    "card": {
+      "top": 519,
+      "bottom": 1243,
+      "left": 14,
+      "right": 306,
+      "h": 724
+    },
+    "seal": {
+      "top": 589,
+      "bottom": 662,
+      "left": 183,
+      "right": 289,
+      "h": 73
+    },
+    "flow": {
+      "top": 1253,
+      "bottom": 1600,
+      "left": 14,
+      "right": 306,
+      "h": 347
+    },
+    "flowSvg": {
+      "top": 0,
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "h": 0
+    },
+    "deep": {
+      "top": 1608,
+      "bottom": 1693,
+      "left": 14,
+      "right": 306,
+      "h": 85
+    },
+    "status": "ready",
+    "kind": "question",
+    "verdict": "expired",
+    "sealLabel": "상함 경보",
+    "made": "제조 D-723",
+    "question": "중고거래 앱 뭐가 좋아?",
+    "flowText": "① 내 질문중고거래 앱 뭐가 좋아?중고거래 앱GenRank.com API v2② AI가 꺼내 온 옛 글인용 URL 28개18개월+ 옛 글 11개 (55%)가장 오래된 인용 2,276일 전실제 HTTP 검진③ 답변 신선도 판정상함 경보제조 D-723기준: 18개월+ 옛 글 30% 이상출처: GenRank.com · 측정 주 2026-12-20",
+    "overflow": 0,
+    "genrankLinks": 34,
+    "detailsOpen": false
+  }
+}
