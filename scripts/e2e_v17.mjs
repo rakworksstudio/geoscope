@@ -176,6 +176,8 @@ async function newPage(opts = {}) {
 async function waitHydrated(page, timeout = 30000) {
   await page.waitForFunction(() => document.documentElement.dataset.hydrated === '1', null, { timeout });
 }
+// v21 — the swap lab / watchlist / radar live inside the folded 「상세 실측 보기」 <details>.
+const openDetails = (page) => page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
 const txt = async (page, sel) => ((await page.locator(sel).first().textContent().catch(() => '')) || '').trim();
 const overflowOf = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 async function waitSwapReady(page) {
@@ -188,17 +190,20 @@ console.log('\n[1] F-1 ?q=<slug>#swap preselect');
   const { context, page } = await newPage({ tag: 'f1' });
   await page.goto(`${BASE}/?q=food-beer-best-wheat-beer#swap`, { waitUntil: 'domcontentloaded' });
   await waitHydrated(page);
+await openDetails(page);
   await waitSwapReady(page);
   await sleep(300);
   check('F-1 /?q=food-beer-best-wheat-beer#swap selects the question in SwapLab', (await page.inputValue('#swap-q')) === 'food-beer-best-wheat-beer' && (await txt(page, '.swap-qline')).includes('밀맥주'), `${await page.inputValue('#swap-q')} | ${await txt(page, '.swap-qline')}`);
   await page.goto(`${BASE}/?q=no-such-slug-xyz#swap`, { waitUntil: 'domcontentloaded' });
   await waitHydrated(page);
+await openDetails(page);
   await waitSwapReady(page);
   check('F-1 unknown ?q= falls back to a valid question (no crash)', !!(await page.inputValue('#swap-q')) && (await page.inputValue('#swap-q')) !== 'no-such-slug-xyz');
 
   // link from a question page: click “교체 랩에서 이 질문으로 시작 →”
   await page.goto(`${BASE}/q/food-beer-best-wheat-beer/`, { waitUntil: 'domcontentloaded' });
   await waitHydrated(page);
+await openDetails(page);
   await page.click('a[href="/?q=food-beer-best-wheat-beer#swap"]');
   await waitSwapReady(page);
   await sleep(400);
@@ -216,12 +221,14 @@ console.log('\n[2] F-3 /opportunities/?q= · F-3b /?url= prefill');
   const { context, page } = await newPage({ tag: 'f3' });
   await page.goto(`${BASE}/opportunities/?q=${encodeURIComponent('밀맥주')}`, { waitUntil: 'domcontentloaded' });
   await waitHydrated(page);
+await openDetails(page);
   await sleep(500);
   const rows = await page.locator('[data-radar-slug]').count();
   check('F-3 /opportunities/?q=밀맥주 filters the radar list + fills #opp-q', rows > 0 && rows < 166 && (await page.inputValue('#opp-q')) === '밀맥주', `rows=${rows} input=${await page.inputValue('#opp-q')}`);
 
   await page.goto(`${BASE}/?url=${encodeURIComponent('https://mybrand.example/guide')}#swap`, { waitUntil: 'domcontentloaded' });
   await waitHydrated(page);
+await openDetails(page);
   await waitSwapReady(page);
   await sleep(300);
   check('F-3b /?url= prefills #swap-my', (await page.inputValue('#swap-my')) === 'https://mybrand.example/guide', await page.inputValue('#swap-my'));
@@ -232,6 +239,7 @@ console.log('\n[2] F-3 /opportunities/?q= · F-3b /?url= prefill');
   check('F-3b unsafe URL is validated normally on run (MY_URL error, never executed)', (await page.getAttribute('[data-run-state]', 'data-run-state')) === 'error' && (await txt(page, '[data-run-error]')).includes('MY_URL'), await txt(page, '[data-run-error]'));
   await page.goto(`${BASE}/?url=${encodeURIComponent('http://127.0.0.1/')}#swap`, { waitUntil: 'domcontentloaded' });
   await waitHydrated(page);
+await openDetails(page);
   await waitSwapReady(page);
   await page.click('[data-swap-run="1"]');
   await page.waitForFunction(() => ['done', 'error'].includes(document.querySelector('[data-run-state]')?.getAttribute('data-run-state')), null, { timeout: 8000 });
@@ -310,6 +318,7 @@ console.log('\n[4] ⌘K / Ctrl+K / / command palette');
   const { context, page } = await newPage({ tag: 'palette' });
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
   await waitHydrated(page);
+await openDetails(page);
   await waitSwapReady(page);
   // wait for the prefetched index
   await page.waitForFunction(() => !document.querySelector('[data-palette]'), null, { timeout: 1000 }).catch(() => {});
@@ -343,6 +352,7 @@ console.log('\n[4] ⌘K / Ctrl+K / / command palette');
   check('hovering an option makes it aria-selected', (await page.locator('[data-palette-key="q:food-beer-best-wheat-beer"]').getAttribute('aria-selected')) === 'true');
   await page.keyboard.press('Shift+Enter');
   await waitHydrated(page);
+await openDetails(page);
   await waitSwapReady(page);
   await sleep(500);
   check('Shift+Enter on a question jumps to Swap Lab with ?q=<slug>#swap and selects it (F-1)', (await page.evaluate(() => location.search)).includes('q=food-beer-best-wheat-beer') && (await page.inputValue('#swap-q')) === 'food-beer-best-wheat-beer', `${await page.evaluate(() => location.href)} | ${await page.inputValue('#swap-q')}`);
@@ -404,6 +414,7 @@ let receiptPngPath = null;
   const { context, page } = await newPage({ tag: 'swap' });
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
   await waitHydrated(page);
+await openDetails(page);
   await waitSwapReady(page);
   await page.fill('#swap-my', 'https://mybrand.example/guide');
   await page.click('[data-swap-run="1"]');
@@ -472,6 +483,7 @@ console.log('\n[6] freshness uncertainty: unknown vs old');
   const { context, page } = await newPage({ tag: 'unknown-vs-old', state: { checkMode: 'unknown-vs-old' } });
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
   await waitHydrated(page);
+await openDetails(page);
   await waitSwapReady(page);
   await page.fill('#swap-my', 'https://mybrand.example/guide');
   await page.click('[data-swap-run="1"]');
@@ -491,6 +503,7 @@ console.log('\n[7] viewports 320×568 · 390×844 · 1440×900');
   const narrow = await newPage({ tag: 'vp320', viewport: { width: 320, height: 568 } });
   await narrow.page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
   await waitHydrated(narrow.page);
+await openDetails(narrow.page);
   await waitSwapReady(narrow.page);
   await sleep(600);
   const m = await narrow.page.evaluate(() => {
@@ -530,6 +543,7 @@ console.log('\n[7] viewports 320×568 · 390×844 · 1440×900');
   const mid = await newPage({ tag: 'vp390', viewport: { width: 390, height: 844 } });
   await mid.page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
   await waitHydrated(mid.page);
+await openDetails(mid.page);
   await waitSwapReady(mid.page);
   await sleep(500);
   check('390×844 home: overflow 0px', (await overflowOf(mid.page)) <= 0, await overflowOf(mid.page));
@@ -539,6 +553,7 @@ console.log('\n[7] viewports 320×568 · 390×844 · 1440×900');
   const wide = await newPage({ tag: 'vp1440', viewport: { width: 1440, height: 900 } });
   await wide.page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
   await waitHydrated(wide.page);
+await openDetails(wide.page);
   await waitSwapReady(wide.page);
   await sleep(400);
   check('1440×900 home: overflow 0px', (await overflowOf(wide.page)) <= 0, await overflowOf(wide.page));

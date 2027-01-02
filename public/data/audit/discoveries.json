@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-02T16:19:14.080Z",
+  "generatedAt": "2027-01-02T16:38:27.755Z",
   "source": "GenRank.com API v2 주간 응답 + GeoScope 실제 HTTP GET (측정 주 2026-12-20 · 실측 2026-12-23)",
   "script": "scripts/v16_discoveries.mjs",
   "command": "npm run discoveries",

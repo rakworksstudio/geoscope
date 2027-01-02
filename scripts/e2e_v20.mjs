@@ -45,6 +45,8 @@ function check(name, ok, detail = '') {
   if (!ok) console.log(`  ✗ ${name}${detail ? ` — ${String(detail).slice(0, 300)}` : ''}`);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// v21 — v19/v20 hero tools now live inside the folded 「상세 실측 보기」 <details>.
+const openDetails = (p) => p.evaluate(() => { const d = document.querySelector('[data-deep-details="1"]'); if (d) d.open = true; });
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8' };
 function startServer() {
@@ -263,9 +265,9 @@ console.log('\n[A] static HTML (no JS, no click)');
   const proofStart = head.indexOf('data-static-comparison="1"');
   const hero = heroStart >= 0 && proofStart > heroStart ? head.slice(heroStart, proofStart) : '';
   check('GET / → 200 HTML', r.status === 200 && /<div id="root">/.test(r.html), String(r.status));
-  check('home <title> carries the v19 finding (31배 · 인용 워룸)', /<title>[^<]*31배[^<]*인용 워룸[^<]*<\/title>/.test(head), (/<title>([^<]*)/.exec(head) || [])[1]);
-  check('home meta description carries 40.6% vs 1.3%', /<meta name="description" content="[^"]*40\.6%[^"]*1\.3%/.test(head));
-  check('hero v19 section + H1 “AI 6곳은 31배 다른 연식의 글을 인용한다”', hero.length > 0 && /<h1[^>]*>[\s\S]*AI 6곳은[\s\S]*31배[\s\S]*다른 연식의 글을 인용한다/.test(hero));
+  check('home <title> carries the v21 message (몇 년 전 정보일까요? · AI 답변 유통기한 스티커)', /<title>[^<]*몇 년 전 정보일까요\?[^<]*스티커[^<]*<\/title>/.test(head), (/<title>([^<]*)/.exec(head) || [])[1]);
+  check('home meta description carries v21 real numbers (16.0% · D-302 · D-15 · 7,175일)', /<meta name="description" content="[^"]*16\.0%[^"]*D-302[^"]*D-15[^"]*7,175일/.test(head));
+  check('folded hero v19 section keeps the 31배 finding as <h2> (single <h1> belongs to the v21 sticker message)', hero.length > 0 && /<h2[^>]*>[\s\S]*AI 6곳은[\s\S]*31배[\s\S]*다른 연식의 글을 인용한다/.test(hero) && (head.match(/<h1[\s>]/g) || []).length === 1);
   check('hero: own inline SVG chart with 6 engine rows (desktop variant)', hero.includes('data-gap-chart="1"') && hero.includes('data-gap-svg="desktop"') && (hero.match(/data-gap-row="/g) || []).length === 6 && hero.includes('data-gap-svg="mobile"'));
   const svgD = (hero.match(/<svg[^>]*data-gap-svg="desktop"[\s\S]*?<\/svg>/) || [''])[0];
   check(
@@ -300,6 +302,8 @@ console.log('\n[B] JavaScript disabled browser');
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await page.click('[data-deep-summary]');
+  await page.waitForTimeout(150);
   const text = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
   const svgText = (await page.locator('[data-gap-svg="desktop"]').textContent().catch(() => '')) || '';
   check('no-JS: headline + real engine numbers render as text', text.includes('AI 6곳은') && text.includes('31배') && text.includes('Google AI Overviews가 인용한 글은 40.6%') && text.includes('Naver AI Tab은 1.3%'));
@@ -342,6 +346,12 @@ console.log('\n[C] desktop 1440×900 hydrated');
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.waitForFunction(() => document.documentElement.dataset.hydrated === '1', null, { timeout: 30000 });
   await page.waitForFunction(() => document.querySelector('[data-swap-state]')?.getAttribute('data-swap-state') === 'ready', null, { timeout: 25000 });
+  const first = await page.evaluate(() => {
+    const g = (s) => document.querySelector(s)?.getBoundingClientRect() || null;
+    const r = (el) => (el ? { top: Math.round(el.top), bottom: Math.round(el.bottom) } : null);
+    return { h1: r(g('#hero-title')), form: r(g('[data-stamp-form]')), chips: r(g('[data-stamp-samples]')), card: r(g('[data-stamp-card]')), seal: r(g('[data-stamp-seal]')), flow: r(g('[data-stamp-flow]')), deep: r(g('[data-deep-summary]')), detailsOpen: document.querySelector('[data-deep-details]')?.open, overflow: document.documentElement.scrollWidth - window.innerWidth };
+  });
+  await openDetails(page);
   await page.waitForTimeout(400);
   const m = await page.evaluate(() => {
     const g = (s) => document.querySelector(s)?.getBoundingClientRect() || null;
@@ -359,14 +369,14 @@ console.log('\n[C] desktop 1440×900 hydrated');
       overflow: document.documentElement.scrollWidth - window.innerWidth,
     };
   });
-  check('desktop first viewport: H1 + hero chart (≤900)', m.h1 && m.h1.bottom <= 300 && m.chart && m.chart.top > 0 && m.chart.bottom <= 900, JSON.stringify(m));
-  check('desktop first viewport: all 6 engine buttons + simulator panel + expiry calc inside 900px', m.chipCount === 6 && m.chipsMaxBottom <= 900 && m.sim.bottom <= 900 && m.calc.bottom <= 900, JSON.stringify(m));
-  check('desktop first viewport: weekly diff strip inside 900px', m.weekly && m.weekly.bottom <= 900, JSON.stringify(m.weekly));
+  check('v21 desktop first viewport: H1 + input + chips + stamp card + flow inside 900px · details closed by default', first.h1 && first.h1.bottom <= 900 && first.form && first.form.bottom <= 900 && first.chips && first.chips.bottom <= 900 && first.card && first.card.bottom <= 900 && first.flow && first.flow.bottom <= 900 && first.detailsOpen === false && first.deep.top >= first.card.bottom - 2, JSON.stringify(first));
+  check('v21 desktop after opening 상세 실측 보기: chart + all 6 engine buttons + simulator + expiry calc laid out', m.chart && m.chart.top > 0 && m.chipCount === 6 && m.sim && m.calc && m.calc.top > 0 && m.weekly && m.weekly.top > 0, JSON.stringify({ chart: m.chart, sim: m.sim, calc: m.calc }));
+  check('v21 desktop: weekly diff strip laid out inside the opened details', m.weekly && m.weekly.top > 0, JSON.stringify(m.weekly));
   check('desktop: static comparison follows right below the hero (no overlap)', m.proof && m.proof.top >= m.weekly.bottom - 2, JSON.stringify({ proof: m.proof, weekly: m.weekly }));
   check('desktop 1440×900 overflow 0px', m.overflow === 0, String(m.overflow));
 
   const h1D = await measureLines(page, '#hero-title');
-  check('desktop v20: H1 balanced into 2 lines (last line >2 letters · widths within 2×)', h1D.lines === 2 && h1D.lastLetters > 2 && h1D.ratio <= 2, JSON.stringify(h1D));
+  check('desktop v21: single-line H1 question (몇 년 전 정보일까요?)', h1D.lines === 1 && h1D.widths[0] > 600, JSON.stringify(h1D));
   const noteD = await measureLines(page, '.hero-cta-note');
   check('desktop v20: CTA note wraps cleanly (≤2 lines · last line >2 letters · “브라우저에만” stays whole)', noteD.lines <= 2 && noteD.lastLetters > 2 && noteD.texts.join(' ').includes('브라우저에만'), JSON.stringify(noteD));
   const personD = await measureLines(page, '.hero-v19-foot .persona');
@@ -465,6 +475,13 @@ console.log('\n[D] mobile 390×844 + 320×568');
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.waitForFunction(() => document.documentElement.dataset.hydrated === '1', null, { timeout: 30000 });
   await page.waitForTimeout(800);
+  const mobFirst = await page.evaluate(() => {
+    const g = (s) => document.querySelector(s)?.getBoundingClientRect() || null;
+    const r = (el) => (el ? { top: Math.round(el.top), bottom: Math.round(el.bottom) } : null);
+    return { h1: r(g('#hero-title')), form: r(g('[data-stamp-form]')), seal: r(g('[data-stamp-seal]')), overflow: document.documentElement.scrollWidth - window.innerWidth };
+  });
+  await openDetails(page);
+  await page.waitForTimeout(300);
   const m = await page.evaluate(() => {
     const g = (s) => document.querySelector(s)?.getBoundingClientRect() || null;
     const r = (el) => (el ? { top: Math.round(el.top), bottom: Math.round(el.bottom) } : null);
@@ -482,13 +499,13 @@ console.log('\n[D] mobile 390×844 + 320×568');
     };
   });
   const svgMText = (await page.locator('[data-gap-svg="mobile"]').textContent().catch(() => '')) || '';
-  check('mobile 390×844: headline + CTA + chart inside the first viewport', m.h1 && m.h1.bottom <= 844 && m.cta && m.cta.bottom <= 844 && m.chart && m.chart.top > 0 && m.chart.top < 844, JSON.stringify(m));
+  check('v21 mobile 390×844: headline + input + stamp seal inside the first viewport', mobFirst.h1 && mobFirst.h1.bottom <= 844 && mobFirst.form && mobFirst.form.bottom <= 844 && mobFirst.seal && mobFirst.seal.bottom <= 844 && mobFirst.overflow === 0, JSON.stringify(mobFirst));
   check('mobile: mobile SVG shown · desktop SVG hidden', m.svgM === 'block' && m.svgD === 'none', JSON.stringify({ svgM: m.svgM, svgD: m.svgD }));
   check('mobile SVG carries all 6 engines with measured numbers', chart.every((c) => svgMText.includes(c.name) && svgMText.includes(`${c.oldPct}%`)));
-  check('mobile first viewport: engine chips reachable (first chip top ≤ 844) and ≥44px touch height', m.firstChipTop !== null && m.firstChipTop <= 844 && m.chipsMinH >= 44, JSON.stringify({ first: m.firstChipTop, h: m.chipsMinH }));
+  check('v21 mobile: 6 engine chips inside opened details are ≥44px touch height', m.firstChipTop !== null && m.chipsMinH >= 44, JSON.stringify({ first: m.firstChipTop, h: m.chipsMinH }));
   check('mobile 390×844 overflow 0px', m.overflow === 0, String(m.overflow));
   const h1M = await measureLines(page, '#hero-title');
-  check('mobile 390 v20: H1 balanced into 2 lines (last line >2 letters · widths within 2×)', h1M.lines === 2 && h1M.lastLetters > 2 && h1M.ratio <= 2, JSON.stringify(h1M));
+  check('mobile 390 v21: H1 wraps into 2 lines with no 1–2 char widow', h1M.lines === 2 && h1M.lastLetters > 2, JSON.stringify(h1M));
   const figM = await measureLines(page, '.gap-fig-k');
   check('mobile 390 v20: chart caption wraps into 2 clean lines (no orphan “준”)', figM.lines === 2 && figM.lastLetters > 2 && figM.texts.join('').includes('정상인용기준') && figM.ratio <= 2, JSON.stringify(figM));
   const noteM = await measureLines(page, '.hero-cta-note');
@@ -520,6 +537,7 @@ console.log('\n[D] mobile 390×844 + 320×568');
   watch(p2);
   await p2.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await p2.waitForFunction(() => document.documentElement.dataset.hydrated === '1', null, { timeout: 30000 });
+  await openDetails(p2);
   await p2.waitForTimeout(500);
   const ov = await overflowOf(p2);
   const small = await p2.evaluate(() =>
@@ -557,6 +575,8 @@ console.log('\n[E] simulated API error · slow response · empty result');
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.waitForFunction(() => document.documentElement.dataset.hydrated === '1', null, { timeout: 30000 });
   await page.waitForFunction(() => document.querySelector('[data-live-overview]')?.getAttribute('data-live-overview') === 'error', null, { timeout: 20000 });
+  await openDetails(page);
+  await page.waitForTimeout(200);
   const errBox = await txt(page, '[data-live-overview-error]');
   check('overview API 500 → error box with code + snapshot fallback sentence + “다시 시도” button', errBox.includes('GenRank.com API v2 연결 실패') && errBox.includes('GENRANK_UPSTREAM') && errBox.includes('실측 스냅샷') && (await page.locator('[data-live-retry]').count()) === 1, errBox);
   stub.setOverviewMode('ok');
@@ -594,6 +614,7 @@ console.log('\n[E] simulated API error · slow response · empty result');
   watch(page);
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.waitForFunction(() => document.documentElement.dataset.hydrated === '1', null, { timeout: 30000 });
+  await openDetails(page);
   await page.waitForTimeout(500);
   const empty = await txt(page, '[data-watch-empty]');
   check('watchlist empty state: “워치리스트 0개” + 예시 넣기 + 교체 랩 링크', empty.includes('워치리스트 0개') && (await page.locator('[data-watch-empty-preset]').count()) === 1 && (await page.locator('[data-watch-empty] a[href="#swap"]').count()) === 1, empty.slice(0, 160));

@@ -194,18 +194,31 @@ export default function App() {
   useEffect(() => {
     if (state.status !== 'ready') return undefined;
     const hash = typeof window !== 'undefined' ? window.location.hash : '';
-    if (!hash || hash.length < 2) return undefined;
+    if (!hash || hash.length < 2) {
+      // v21: leaving the hashed route (e.g. question page → “교체 랩에서 이 질문으로 시작 →”) must
+      // let the same #hash deep link scroll again when we come back to home.
+      hashDoneFor.current = '';
+      return undefined;
+    }
     const key = `${routeKeyOf(route)}|${hash}`;
-    if (hashDoneFor.current === key) return undefined;
     hashDoneFor.current = key;
     const id = hash.slice(1);
+    // v21: targets like #swap / #watch / #radar live inside the folded 「상세 실측 보기」 —
+    // a deep link (e.g. the question page's “교체 랩에서 이 질문으로 시작 →”) must open it first.
+    // The effect runs again when the route data finishes loading (loading → ready): the home
+    // subtree remounts with the <details> closed, so open + jump again on every ready pass.
+    const deep = document.querySelector('[data-deep-details="1"]');
+    if (deep && !deep.open) {
+      const target = document.getElementById(id);
+      if (target && deep.contains(target)) deep.open = true;
+    }
     const jump = () => {
       const el = document.getElementById(id);
       if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start', behavior: 'instant' });
     };
     jump();
-    setTimeout(jump, 80);
-    return undefined;
+    const timer = setTimeout(jump, 80);
+    return () => clearTimeout(timer);
   }, [state.status, route]);
 
   useEffect(() => {

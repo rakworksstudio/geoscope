@@ -435,6 +435,17 @@ console.log('\n[C] desktop 1440×900 hydrated');
   await page.waitForTimeout(250);
   h = await heroText(page);
   check('deep link /?q=food-beer-best-wheat-beer opens that question stamp (상함 경보 · D-999)', h.slug === 'food-beer-best-wheat-beer' && h.verdict === 'expired' && h.made === '제조 D-999' && (await page.inputValue('[data-stamp-input]')).includes('밀맥주'), JSON.stringify(h).slice(0, 300));
+  // deep link to a target inside the folded details (#swap from the question page) auto-opens it
+  await page.goto(`${BASE}/?q=food-beer-best-wheat-beer#swap`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await page.waitForFunction(() => document.documentElement.dataset.hydrated === '1', null, { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector('[data-swap-state]')?.getAttribute('data-swap-state') === 'ready', null, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const deepHash = await page.evaluate(() => {
+    const det = document.querySelector('[data-deep-details]');
+    const run = document.querySelector('[data-swap-run]')?.getBoundingClientRect();
+    return { open: det?.open, top: run ? Math.round(run.top) : null, bottom: run ? Math.round(run.bottom) : null, hash: location.hash };
+  });
+  check('deep link #swap auto-opens 「상세 실측 보기」 and the swap run button is in view', deepHash.open === true && deepHash.top !== null && deepHash.top >= 0 && deepHash.bottom <= 900 && deepHash.hash === '#swap', JSON.stringify(deepHash));
   await ctx.close();
 }
 

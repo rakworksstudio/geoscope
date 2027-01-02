@@ -28,6 +28,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const LIVE = (process.env.V16_URL || '').replace(/\/+$/, '');
 const REPORT = process.env.V16_REPORT || path.join(ROOT, LIVE ? 'raw/e2e-v16-live-report.json' : 'raw/e2e-v16-local-report.json');
 
+const openDetails = (p) => p.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
 const checks = [];
 function check(name, ok, detail = '') {
   checks.push({ name, ok: !!ok, detail: ok ? '' : String(detail).slice(0, 400) });
@@ -107,7 +108,7 @@ console.log('\n1) SSR HTML / meta / sitemap');
   const home = await get('/');
   const homeTitle = (/<title>([^<]+)<\/title>/.exec(home.html) || [])[1] || '';
   check('SSR / : 200', home.status === 200);
-  check('SSR / : title has 인용 워룸', /<title>[^<]*인용 워룸[^<]*<\/title>/.test(home.html));
+  check('SSR / : title has the v21 freshness-stamp message', /<title>[^<]*몇 년 전 정보일까요\?[^<]*스티커[^<]*<\/title>/.test(home.html));
   check('SSR / : meta description + og:image + canonical', /<meta name="description" content="[^"]{60,}"/.test(home.html) && /property="og:image" content="https:\/\/geoscope-21z\.pages\.dev\/og\/og-default\.png"/.test(home.html) && /rel="canonical" href="https:\/\/geoscope-21z\.pages\.dev\/"/.test(home.html));
   check('SSR / : swap lab controls + 166 question options rendered without JS', home.html.includes('data-swap-question="1"') && (home.html.match(/<option value="[a-z0-9-]+">/g) || []).length >= 166);
   check('SSR / : 3 discoveries + watchlist + radar in first HTML', (home.html.match(/data-discovery="/g) || []).length === 3 && home.html.includes('data-watch="1"') && home.html.includes('data-radar-section="1"'));
@@ -143,6 +144,7 @@ const page = await desk.newPage();
 watchPage(page, 'desktop');
 await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
 await waitHydrated(page);
+await openDetails(page);
 // live overview
 await page.waitForFunction(() => ['ready', 'error'].includes(document.querySelector('[data-live-overview]')?.getAttribute('data-live-overview')), null, { timeout: 20000 });
 check('live overview ready (GenRank.com API v2 /runs)', (await page.getAttribute('[data-live-overview]', 'data-live-overview')) === 'ready');
@@ -162,13 +164,14 @@ check('desktop home overflow 0px', (await overflowOf(page)) === 0, await overflo
 const heroBox = await page.evaluate(() => {
   const g = (s) => document.querySelector(s)?.getBoundingClientRect() || null;
   const rows = [...document.querySelectorAll('[data-demo-table] tbody tr')].map((r) => r.getBoundingClientRect().bottom);
-  const b = g('[data-hero-cta]');
+  const card = g('[data-stamp-card]');
+  const flow = g('[data-stamp-flow]');
   const proof = g('[data-static-comparison]');
   const chart = g('[data-gap-chart]');
   const sim = g('[data-gap-simulator]');
-  return { ctaBottom: b ? Math.round(b.bottom) : -1, proofTop: proof ? Math.round(proof.top) : -1, chartBottom: chart ? Math.round(chart.bottom) : -1, simBottom: sim ? Math.round(sim.bottom) : -1, lastRowBottom: rows.length ? Math.round(Math.max(...rows)) : -1, rows: rows.length };
+  return { cardBottom: card ? Math.round(card.bottom) : -1, flowBottom: flow ? Math.round(flow.bottom) : -1, proofTop: proof ? Math.round(proof.top) : -1, chartBottom: chart ? Math.round(chart.bottom) : -1, simBottom: sim ? Math.round(sim.bottom) : -1, lastRowBottom: rows.length ? Math.round(Math.max(...rows)) : -1, rows: rows.length };
 });
-check('v19 desktop 1440×900: hero SVG chart + engine simulator + CTA inside first viewport, v18 pre-computed comparison starts right below (≤900) with 5 signal rows', heroBox.ctaBottom > 0 && heroBox.ctaBottom <= 900 && heroBox.chartBottom > 0 && heroBox.chartBottom <= 900 && heroBox.simBottom > 0 && heroBox.simBottom <= 900 && heroBox.proofTop > 0 && heroBox.proofTop <= 900 && heroBox.rows === 5, JSON.stringify(heroBox));
+check('v21 desktop 1440×900: first viewport shows the freshness stamp + 3-step flow; opened details holds the v19 chart + simulator + v18 comparison (5 rows)', heroBox.cardBottom > 0 && heroBox.cardBottom <= 900 && heroBox.flowBottom > 0 && heroBox.flowBottom <= 900 && heroBox.chartBottom > 0 && heroBox.simBottom > 0 && heroBox.proofTop > 0 && heroBox.rows === 5, JSON.stringify(heroBox));
 await page.click('[data-hero-cta]');
 await page.waitForTimeout(500);
 const swapAfterCta = await page.evaluate(() => {
@@ -236,6 +239,7 @@ check('empty/invalid my URL → run error box with retry button', (await txt(pag
 console.log('\n4) Question page: live API v2 citation check + snapshot table + rescue band');
 await page.goto(`${BASE}/q/food-beer-best-wheat-beer/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
 await waitHydrated(page);
+await openDetails(page);
 await page.waitForFunction(() => ['ready', 'error'].includes(document.querySelector('[data-question-live]')?.getAttribute('data-question-live')), null, { timeout: 25000 });
 check('question live panel loads from GenRank.com API v2', (await page.getAttribute('[data-question-live]', 'data-question-live')) === 'ready', await txt(page, '[data-qlive-error]'));
 await page.waitForFunction(() => document.querySelectorAll('[data-qlive-row] .cell-src').length > 0 && [...document.querySelectorAll('[data-qlive-row] .cell-src')].filter((el) => ['실시간 HTTP', '실패'].includes(el.textContent.trim())).length >= 7, null, { timeout: 60000 }).catch(() => {});
@@ -252,9 +256,11 @@ check('question page overflow 0px', (await overflowOf(page)) === 0);
 console.log('\n5) Watchlist snapshot → diff → Monday report → localStorage → share link');
 await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
 await waitHydrated(page);
+await openDetails(page);
 await page.evaluate(() => localStorage.removeItem('geoscope.watch.v16'));
 await page.reload({ waitUntil: 'domcontentloaded' });
 await waitHydrated(page);
+await openDetails(page);
 await page.waitForSelector('[data-watch-empty="1"]');
 check('empty watchlist shows the empty state with preset + swap link', (await page.locator('[data-watch-empty-preset]').count()) === 1 && (await txt(page, '[data-watch-empty]')).includes('워치리스트 0개'));
 await page.click('[data-watch-empty-preset]');
@@ -279,6 +285,7 @@ const shareClip = await page.evaluate(() => navigator.clipboard.readText().catch
 check('share link is a permalink with ?watch=q:…,b:…', /\/\?watch=q:ecommerce-best-general-2%2Cq:.+%2Cb:blog\.naver\.com#watch$|\/\?watch=q:ecommerce-best-general-2,q:/.test(shareClip) && shareClip.includes('b:blog.naver.com'), shareClip);
 await page.reload({ waitUntil: 'domcontentloaded' });
 await waitHydrated(page);
+await openDetails(page);
 await page.waitForSelector('[data-watch-item]');
 check('items survive reload (localStorage)', (await page.locator('[data-watch-item]').count()) === 3 && (await txt(page, '[data-watch-list]')).includes('마지막 스냅샷'));
 // second snapshot → diff engine compares against the stored snapshot (“변화 없음”)
@@ -295,6 +302,7 @@ check('removing items drops them from localStorage', await page.evaluate(() => J
 console.log('\n6) Opportunities · brand · category · questions pages · 404');
 await page.goto(`${BASE}/opportunities/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
 await waitHydrated(page);
+await openDetails(page);
 check('opportunities: 166 ranked rows', (await page.locator('[data-radar-list] .radar-row').count()) === 166);
 await page.click('[data-opp-diff="easy"]');
 check('opportunities: easy filter → 80 questions', (await txt(page, '[data-opp-count]')).includes('80개 질문'), await txt(page, '[data-opp-count]'));
@@ -314,20 +322,25 @@ check('opportunities overflow 0px', (await overflowOf(page)) === 0);
 
 await page.goto(`${BASE}/b/blog.naver.com/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
 await waitHydrated(page);
+await openDetails(page);
 check('brand page: h1 + stats + urls + questions', (await txt(page, 'h1')).trim() === 'blog.naver.com' && (await page.locator('[data-brand-urls] tbody tr').count()) >= 5 && (await page.locator('[data-brand-questions] li').count()) >= 5);
 check('brand page: GenRank.com question links on rows', (await page.locator('[data-brand-questions] a[href^="https://www.genrank.com/ko-kr/q/"]').count()) >= 5);
 check('brand page overflow 0px', (await overflowOf(page)) === 0);
 await page.goto(`${BASE}/brands/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
 await waitHydrated(page);
+await openDetails(page);
 check('brands index: 72 rows with links', (await page.locator('[data-brand-table] tbody tr').count()) === 72 && (await page.locator('[data-brand-table] a[href^="/b/"]').count()) === 72);
 
 await page.goto(`${BASE}/categories/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
 await waitHydrated(page);
+await openDetails(page);
 check('categories index: 42 rows', (await page.locator('[data-cat-table] tbody tr').count()) === 42);
 await page.goto(`${BASE}/q/food-beer-best-wheat-beer/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
 await waitHydrated(page);
+await openDetails(page);
 await page.goto(`${BASE}/questions/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
 await waitHydrated(page);
+await openDetails(page);
 await page.fill('[data-qs-search]', '밀맥주');
 check('questions index: search filters to the beer question', (await page.locator('[data-qs-list] li').count()) >= 1 && (await page.locator('[data-qs-list]').innerText()).includes('밀맥주'));
 await page.fill('[data-qs-search]', 'zzzz-no-such');
@@ -335,6 +348,7 @@ await page.waitForSelector('[data-qs-empty="1"]');
 check('questions index: 0 results → empty state + suggestions', (await page.locator('[data-qs-empty] .state-actions a').count()) === 3);
 await page.goto(`${BASE}/definitely-not-a-page/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
 await waitHydrated(page);
+await openDetails(page);
 check('client 404 route renders NotFound page', (await page.locator('[data-notfound="1"]').count()) === 1);
 
 // ───────────────────────── 7) error / slow / fallback states (network intercepted) ─────────────────────────
@@ -347,6 +361,7 @@ console.log('\n7) API error → snapshot fallback, hard error + retry, 2s+ slow 
   await pa.route('**/api/genrank/question*', (route) => route.fulfill({ status: 502, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: false, code: 'GENRANK_UPSTREAM', error: 'GenRank.com API v2에 연결하지 못했습니다.' }) }));
   await pa.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await waitHydrated(pa);
+await openDetails(pa);
   await pa.waitForFunction(() => document.querySelector('[data-swap-state]')?.getAttribute('data-swap-state') === 'ready', null, { timeout: 25000 });
   check('API 502 → swap lab falls back to the measured snapshot', (await pa.getAttribute('[data-swap-question-meta]', 'data-source')) === 'snapshot' && (await txt(pa, '[data-swap-fallback]')).includes('실측 스냅샷'));
   check('fallback still lists competitor domains from the snapshot', (await pa.locator('#swap-comp option').count()) >= 5);
@@ -361,6 +376,7 @@ console.log('\n7) API error → snapshot fallback, hard error + retry, 2s+ slow 
   await pb.route('**/data/audit/questions-index.json', (route) => route.fulfill({ status: 500, body: 'err' }));
   await pb.goto(`${BASE}/?q=food-beer-best-wheat-beer`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await waitHydrated(pb);
+await openDetails(pb);
   await pb.waitForFunction(() => document.querySelector('[data-swap-state]')?.getAttribute('data-swap-state') === 'error', null, { timeout: 25000 });
   check('API + snapshot both failing → error box with code, message and retry button', (await txt(pb, '[data-swap-error]')).includes('GenRank.com API v2 연결 실패') && (await pb.locator('[data-swap-retry]').count()) === 1);
   await ctxB.close();
@@ -376,6 +392,7 @@ console.log('\n7) API error → snapshot fallback, hard error + retry, 2s+ slow 
   });
   await pc.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await waitHydrated(pc);
+await openDetails(pc);
   let sawSlow = false;
   for (let i = 0; i < 24 && !sawSlow; i += 1) {
     const label = await txt(pc, '[data-swap-state]');
@@ -396,6 +413,7 @@ console.log('\n8) Mobile 390×844: overflow 0 · touch ≥44px · first-screen s
   watchPage(mp, 'mobile');
   await mp.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await waitHydrated(mp);
+  await openDetails(mp);
   await mp.waitForFunction(() => document.querySelector('[data-swap-state]')?.getAttribute('data-swap-state') === 'ready', null, { timeout: 25000 });
   await mp.waitForTimeout(400);
   const m1 = await mp.evaluate(() => {
@@ -403,11 +421,12 @@ console.log('\n8) Mobile 390×844: overflow 0 · touch ≥44px · first-screen s
     const b = g('[data-hero-cta]');
     const proof = g('[data-static-comparison]');
     const cu = g('[data-demo-comp-url]');
-    const chart = g('[data-gap-chart]');
-    return { overflow: document.documentElement.scrollWidth - window.innerWidth, ctaBottom: b ? Math.round(b.bottom) : -1, chartTop: chart ? Math.round(chart.top) : -1, proofTop: proof ? Math.round(proof.top) : -1, compUrlBottom: cu ? Math.round(cu.bottom) : -1 };
+    const seal = g('[data-stamp-seal]');
+    const flow = g('[data-stamp-flow]');
+    return { overflow: document.documentElement.scrollWidth - window.innerWidth, ctaBottom: b ? Math.round(b.bottom) : -1, sealBottom: seal ? Math.round(seal.bottom) : -1, flowTop: flow ? Math.round(flow.top) : -1, proofTop: proof ? Math.round(proof.top) : -1, compUrlBottom: cu ? Math.round(cu.bottom) : -1 };
   });
   check('mobile 390×844 home overflow 0px', m1.overflow === 0, JSON.stringify(m1));
-  check('v19 mobile 390×844: hero CTA + SVG chart reach the first viewport, v18 comparison card + citation URL follow in static HTML', m1.ctaBottom > 0 && m1.ctaBottom <= 844 && m1.chartTop > 0 && m1.chartTop < 844 && m1.proofTop > 844 && m1.compUrlBottom > m1.proofTop, JSON.stringify(m1));
+  check('v21 mobile 390×844: first viewport holds the stamp verdict seal; the 3-step flow and v18 comparison + citation URL follow in static HTML', m1.sealBottom > 0 && m1.sealBottom <= 844 && m1.flowTop > 844 && m1.proofTop > m1.flowTop && m1.compUrlBottom > m1.proofTop, JSON.stringify(m1));
   await mp.click('[data-hero-cta]');
   await mp.waitForTimeout(900);
   const mAfter = await mp.evaluate(() => {
@@ -429,16 +448,19 @@ console.log('\n8) Mobile 390×844: overflow 0 · touch ≥44px · first-screen s
 
   await mp.goto(`${BASE}/opportunities/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await waitHydrated(mp);
+await openDetails(mp);
   check('mobile /opportunities/ overflow 0px + rows', (await overflowOf(mp)) === 0 && (await mp.locator('[data-radar-list] .radar-row').count()) === 166);
   check('mobile /opportunities/ touch targets ≥44px', (await smallTargets(mp)) === 0, await smallTargets(mp));
   await mp.goto(`${BASE}/q/food-beer-best-wheat-beer/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await waitHydrated(mp);
+await openDetails(mp);
   await mp.waitForTimeout(1200);
   check('mobile question page overflow 0px (incl. wide tables as scroll containers)', (await overflowOf(mp)) === 0, await overflowOf(mp));
   check('mobile question page touch targets ≥44px', (await smallTargets(mp)) === 0, await smallTargets(mp));
   await mp.screenshot({ path: path.join(OUT, 'mobile-question-viewport.png') });
   await mp.goto(`${BASE}/b/blog.naver.com/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await waitHydrated(mp);
+await openDetails(mp);
   check('mobile brand page overflow 0px', (await overflowOf(mp)) === 0, await overflowOf(mp));
   await ctx.close();
 }

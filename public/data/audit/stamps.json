@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-02T16:19:14.448Z",
+  "generatedAt": "2027-01-02T16:38:28.137Z",
   "script": "scripts/build_v21_stamp.mjs",
   "command": "npm run stamp",
   "source": "GenRank.com API v2 주간 응답(질문 168항목 × AI 6곳) + GeoScope 실제 HTTP 검진 4,428건 (측정 주 2026-12-20 · 실측 2026-12-23)",

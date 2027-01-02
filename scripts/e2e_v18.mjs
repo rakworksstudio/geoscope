@@ -31,6 +31,7 @@ const REPORT = process.env.V18_REPORT || path.join(ROOT, LIVE ? 'raw/e2e-v18-liv
 const WORKER_ORIGIN = 'https://geoscope-genrank-proxy.henemi-remote.workers.dev';
 const demo = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/audit/demo-comparison.json'), 'utf8'));
 
+const openDetails = (p) => p.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
 const checks = [];
 function check(name, ok, detail = '') {
   checks.push({ name, ok: !!ok, detail: ok ? '' : String(detail).slice(0, 500) });
@@ -125,6 +126,9 @@ console.log('\n[B] JavaScript disabled browser');
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  // v21: the v18 comparison card lives inside the folded 「상세 실측 보기」 — open it by clicking the summary.
+  await page.click('[data-deep-summary]');
+  await page.waitForTimeout(150);
   const text = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
   check('no-JS: comparison card text renders (kicker · question · verdict)', /미리 계산된/i.test(text) && /비교 결과/i.test(text) && text.includes('중고거래 앱 뭐가 좋아?') && text.includes('경쟁사 인용이 지금 근거에서 앞섭니다'));
   check('no-JS: both citation URLs + HTTP 200 + ages visible', text.includes(demo.competitor.url) && text.includes(demo.mine.url) && text.includes('HTTP 200 정상 응답') && text.includes(`${demo.checks.comp.ageDays}일 전`) && text.includes(`${demo.checks.mine.ageDays}일 전`));
@@ -162,6 +166,7 @@ console.log('\n[C] desktop 1440×900 hydrated');
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.waitForFunction(() => document.documentElement.dataset.hydrated === '1', null, { timeout: 30000 });
   await page.waitForFunction(() => document.querySelector('[data-swap-state]')?.getAttribute('data-swap-state') === 'ready', null, { timeout: 25000 });
+  await openDetails(page);
   await page.waitForTimeout(500);
   const m = await page.evaluate(() => {
     const g = (s) => document.querySelector(s)?.getBoundingClientRect() || null;
@@ -169,12 +174,10 @@ console.log('\n[C] desktop 1440×900 hydrated');
     const cta = g('[data-hero-cta]');
     const proof = g('[data-static-comparison]');
     const verdict = g('[data-demo-verdict-line]');
-    return { ctaBottom: Math.round(cta.bottom), proofTop: Math.round(proof.top), verdictBottom: Math.round(verdict.bottom), rowTops: rows.map((r) => Math.round(r.top)), rowBottoms: rows.map((r) => Math.round(r.bottom)), overflow: document.documentElement.scrollWidth - window.innerWidth };
+    const card = g('[data-stamp-card]');
+    return { cardBottom: card ? Math.round(card.bottom) : -1, ctaBottom: Math.round(cta.bottom), proofTop: Math.round(proof.top), verdictBottom: Math.round(verdict.bottom), rowTops: rows.map((r) => Math.round(r.top)), rowBottoms: rows.map((r) => Math.round(r.bottom)), overflow: document.documentElement.scrollWidth - window.innerWidth };
   });
-  check('desktop first viewport: hero CTA visible (≤900)', m.ctaBottom > 0 && m.ctaBottom <= 900, JSON.stringify(m));
-  // v19: the hero (SVG chart + simulator + weekly diff) fills the first viewport; the v18 static
-  // comparison still starts right below it in the same static HTML (no click, no JS).
-  check('desktop first viewport: v18 static comparison starts inside 900px right below the v19 hero', m.proofTop > 0 && m.proofTop <= 900 && m.verdictBottom > m.proofTop, JSON.stringify(m));
+  check('desktop first viewport: v21 freshness stamp card inside 900px · after opening 상세 실측 보기 the CTA + v18 comparison + verdict follow', m.cardBottom > 0 && m.cardBottom <= 900 && m.ctaBottom > 0 && m.proofTop > 0 && m.verdictBottom > m.proofTop, JSON.stringify(m));
   check('desktop: all 5 pre-computed signal rows are rendered in the static comparison without any click', m.rowTops.length === 5 && m.rowTops.every((t) => t > m.proofTop) && m.rowBottoms.length === 5, JSON.stringify(m));
   check('desktop 1440×900 overflow 0px', m.overflow === 0, String(m.overflow));
   check('static comparison winners match the pre-computed verdict (freshness comp · http tie · llms tie · jsonld tie · length comp)', JSON.stringify(await page.locator('[data-demo-signal]').evaluateAll((els) => els.map((e) => e.getAttribute('data-winner')))) === JSON.stringify(['comp', 'tie', 'tie', 'tie', 'comp']));
@@ -203,18 +206,17 @@ console.log('\n[D] mobile 390×844 + 320×568');
   watch(page);
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.waitForFunction(() => document.documentElement.dataset.hydrated === '1', null, { timeout: 30000 });
+  await openDetails(page);
   await page.waitForTimeout(900);
   const m = await page.evaluate(() => {
     const g = (s) => document.querySelector(s)?.getBoundingClientRect() || null;
     const cta = g('[data-hero-cta]');
     const proof = g('[data-static-comparison]');
     const cu = g('[data-demo-comp-url]');
-    return { ctaBottom: Math.round(cta.bottom), proofTop: Math.round(proof.top), compUrlBottom: Math.round(cu.bottom), overflow: document.documentElement.scrollWidth - window.innerWidth };
+    const seal = g('[data-stamp-seal]');
+    return { sealBottom: seal ? Math.round(seal.bottom) : -1, ctaBottom: Math.round(cta.bottom), proofTop: Math.round(proof.top), compUrlBottom: Math.round(cu.bottom), overflow: document.documentElement.scrollWidth - window.innerWidth };
   });
-  check('mobile first viewport: hero CTA visible (≤844)', m.ctaBottom > 0 && m.ctaBottom <= 844, JSON.stringify(m));
-  // v19: the mobile first viewport is the hero chart + simulator; the static comparison card and
-  // its competitor citation URL follow right below in the same static HTML.
-  check('mobile: static comparison card + competitor citation URL present below the v19 hero without click', m.proofTop > 844 && m.compUrlBottom > m.proofTop, JSON.stringify(m));
+  check('mobile first viewport: v21 stamp verdict seal inside 844px · after opening 상세 실측 보기 the v18 comparison card + competitor citation URL are present', m.sealBottom > 0 && m.sealBottom <= 844 && m.proofTop > 0 && m.compUrlBottom > m.proofTop, JSON.stringify(m));
   check('mobile 390×844 overflow 0px', m.overflow === 0, String(m.overflow));
   await page.click('[data-hero-cta]');
   await page.waitForTimeout(900);
